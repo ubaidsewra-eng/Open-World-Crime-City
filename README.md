@@ -238,3 +238,11 @@ All game code and world assets in this repository are original prototype content
 - Settings stored separately from campaign progress.
 
 The 1,000-feature target is being developed in tested batches. The entries above describe implemented prototype features only; future ideas are not counted as completed. CI validates Godot import and a short headless launch, not full gameplay or real-device performance.
+
+
+## Ultra Pro Max update: game menu integration
+- Pause/settings CanvasLayer is now instantiated by the world startup sequence.
+- The live world node is passed to the menu so its Save Game button calls the real save function.
+- Added a large on-screen pause button for touch devices; it hides while the pause overlay is open.
+- Pause controls use always-processing UI so the menu remains responsive while the game tree is paused.
+- These are implemented prototype features, not a claim that 100,000 independent features are complete.
