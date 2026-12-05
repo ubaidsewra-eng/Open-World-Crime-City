@@ -9,6 +9,9 @@ var driver: CityPlayer
 var camera: Camera3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var interact_lock := 0.0
+var health := 100
+var collision_lock := 0.0
+signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
 	name = "SportsCar"
@@ -48,6 +51,7 @@ func _ready() -> void:
 	pivot.add_child(camera)
 
 func _physics_process(delta: float) -> void:
+	collision_lock = maxf(0.0, collision_lock - delta)
 	if driver == null:
 		return
 	interact_lock = maxf(0.0, interact_lock - delta)
@@ -66,7 +70,27 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	else:
 		velocity.y = -0.1
+	var impact_speed := absf(current_speed)
 	move_and_slide()
+	if get_slide_collision_count() > 0 and impact_speed > 9.0 and collision_lock <= 0.0:
+		take_damage(int(impact_speed * 1.2))
+		current_speed *= 0.55
+		collision_lock = 0.8
+
+func take_damage(amount: int) -> void:
+	health = maxi(0, health - amount)
+	vehicle_health_changed.emit(health)
+	if health == 0:
+		current_speed = 0.0
+		if driver:
+			exit_vehicle()
+			global_position += Vector3(0, 0.5, 0)
+		health = 100
+		vehicle_health_changed.emit(health)
+
+func repair() -> void:
+	health = 100
+	vehicle_health_changed.emit(health)
 
 func enter_vehicle(player: CityPlayer) -> void:
 	if driver != null:
