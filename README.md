@@ -72,6 +72,14 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Pedestrians steer back toward the playable city when wandering near its outer boundary.
 - Defeated pedestrians drop a small randomized cash pickup.
 - Cash dropped by pedestrians uses the existing collectible and save/reward pipeline.
+- High wanted levels create two physical police roadblocks ahead of the chase.
+- Roadblocks use solid collision and alternating red/blue warning beacons.
+- Roadblocks are removed when the pursuit is escaped.
+- Vehicle drifting now increases steering response while the handbrake is held.
+- Handbrake deceleration is tuned to allow a short controlled slide.
+- Rear tire smoke particles activate during high-speed handbrake slides.
+- Critically damaged vehicles emit occasional orange spark particles.
+- Vehicle smoke, drift and spark particle counts are capped for mobile performance.
 - Vehicle wheels rotate with forward and reverse movement.
 - Reverse-light visibility is independent of brake-light state.
 - Added a mobile SIDE JOB action and J keyboard shortcut.
