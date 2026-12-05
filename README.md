@@ -33,6 +33,12 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Live minimap with player position, road grid, north indicator and garage marker.
 - Reverse lights, handbrake, speed-sensitive driving camera FOV, and active-vehicle police targeting.
 - Clock, fuel and nitro HUD indicators plus periodic save updates.
+- Three weather states: clear, fog and rain, with rain particle effects and fog/sky changes.
+- Safehouse checkpoint with health, ammo and vehicle repair service.
+- Bank account with cash deposit and withdrawal, saved between sessions.
+- Four world pickups for health and ammunition.
+- Pedestrians flee when the player approaches; police patrol when not chasing.
+- Minimap markers for the garage, safehouse and bank.
 - Garage, upgrade, paint, refuel and handbrake touch/keyboard actions.
 
 ## Run
@@ -45,6 +51,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - WASD / Arrow keys: move or drive
 - V: handbrake
 - C: garage; 1: speed upgrade; 2: handling upgrade; 3: paint; 4: refuel
+- Y: cycle clear/fog/rain weather; T: safehouse; U: deposit cash at bank; I: withdraw cash at bank
 - Space: jump (on foot)
 - E: enter/exit nearby car
 - Shift: sprint; N: nitro; G: horn
