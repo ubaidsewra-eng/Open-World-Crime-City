@@ -22,6 +22,8 @@ var cash_total := 0
 var saved_mission_index := 0
 var saved_missions_complete := false
 var saved_ammo := 12
+var saved_weapon_ammo: Array[int] = [12, 60, 8]
+var weapon_label: Label
 var wanted_level := 0
 var escape_time := 0.0
 var wanted_label: Label
@@ -169,6 +171,8 @@ func _process(delta: float) -> void:
 		if escape_time >= 12.0:
 			wanted_level = 0
 			escape_time = 0.0
+			if police and is_instance_valid(police):
+				police.begin_search(player.global_position)
 			police.target = null
 			for unit in get_tree().get_nodes_in_group("police_vehicles"):
 				unit.queue_free()
@@ -292,9 +296,11 @@ func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.position = Vector3(-3, 0.2, 5)
 	player.vehicle = car
-	player.ammo = saved_ammo
+	player.weapon_ammo = saved_weapon_ammo.duplicate()
+	player.ammo = player.weapon_ammo[0]
 	player.health_changed.connect(_on_health_changed)
 	player.ammo_changed.connect(_on_ammo_changed)
+	player.weapon_changed.connect(_on_weapon_changed)
 	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
 	add_child(player)
 
@@ -484,9 +490,14 @@ func _build_hud() -> void:
 	package_label.position = Vector2(18, 416)
 	package_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(package_label)
+	weapon_label = Label.new()
+	weapon_label.text = "WEAPON: PISTOL"
+	weapon_label.position = Vector2(18, 208)
+	weapon_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(weapon_label)
 	ammo_label = Label.new()
 	ammo_label.text = "AMMO: 12 / 12"
-	ammo_label.position = Vector2(18, 208)
+	ammo_label.position = Vector2(18, 230)
 	ammo_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(ammo_label)
 	mission_label.add_theme_font_size_override("font_size", 16)
@@ -513,6 +524,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "SHOOT", "shoot")
 	_add_touch_button(mobile, "RELOAD", "reload")
 	_add_touch_button(mobile, "DODGE", "dodge")
+	_add_touch_button(mobile, "NEXT WEAPON", "weapon_next")
 	_add_touch_button(mobile, "SIDE JOB", "side_job")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
@@ -869,6 +881,11 @@ func _load_save() -> void:
 		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 9)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
+		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
+		var capacities := [12, 60, 8]
+		for weapon_slot in range(mini(3, loaded_weapon_ammo.size())):
+			saved_weapon_ammo[weapon_slot] = clampi(int(loaded_weapon_ammo[weapon_slot]), 0, capacities[weapon_slot])
+		saved_weapon_ammo[0] = saved_ammo
 		world_clock = float(save.get_value("player", "clock", 0.25))
 		saved_fuel = clampf(float(save.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
 		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
@@ -888,6 +905,7 @@ func _save_game() -> void:
 	save.set_value("player", "mission_index", saved_mission_index)
 	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.set_value("player", "ammo", saved_ammo)
+	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "clock", world_clock)
 	save.set_value("player", "bank", bank_balance)
 	save.set_value("world", "weather", weather_mode)
@@ -900,7 +918,15 @@ func _save_game() -> void:
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
-	saved_ammo = value
+	if player:
+		saved_weapon_ammo[player.weapon_index] = value
+		saved_ammo = player.weapon_ammo[0]
 	if ammo_label:
-		ammo_label.text = "AMMO: " + str(value) + " / 12"
+		ammo_label.text = "AMMO: " + str(value) + " / " + str(player.weapon_capacity[player.weapon_index] if player else 12)
 	_save_game()
+
+func _on_weapon_changed(name: String, current_ammo: int, capacity: int) -> void:
+	if weapon_label:
+		weapon_label.text = "WEAPON: " + name
+	if ammo_label:
+		ammo_label.text = "AMMO: " + str(current_ammo) + " / " + str(capacity)
