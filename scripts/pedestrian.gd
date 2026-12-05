@@ -29,6 +29,12 @@ func _ready() -> void:
 	add_child(collision)
 
 func _physics_process(delta: float) -> void:
+	var player_node := get_tree().get_first_node_in_group("city_player")
+	if player_node and global_position.distance_to(player_node.global_position) < 7.0:
+		direction = (global_position - player_node.global_position).normalized()
+		speed = 3.8
+	else:
+		speed = 1.7
 	change_timer -= delta
 	if change_timer <= 0.0:
 		change_timer = rng.randf_range(2.0, 5.0)
