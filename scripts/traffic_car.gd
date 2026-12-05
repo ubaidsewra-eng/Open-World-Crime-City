@@ -3,7 +3,7 @@ class_name CityTrafficCar
 
 @export var speed := 7.0
 @export var travel_axis := Vector3.FORWARD
-@export var travel_limit := 105.0
+@export var travel_limit := 570.0
 var start_position := Vector3.ZERO
 var impact_cooldown := 0.0
 var near_miss_cooldown := 0.0
