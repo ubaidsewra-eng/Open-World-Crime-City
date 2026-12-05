@@ -347,3 +347,13 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added all 100 destinations to GPS cycling and added their nearby pins to the minimap.
 - Locations include Harborview Marina, Old Town Market, Metro Central Station, Northgate Mall, Coral Bay Resort, Eastgate Business Park, University Research Park, Grand Theatre, Steelworks Foundry, Green Valley Farm, Velocity Kart Track and many more.
 - These are lightweight landmark sites, not yet 100 fully explorable interiors or bespoke mission hubs; detailed interiors and activities remain future work.
+
+
+## Ultimate connected-world expansion
+- Preserved the original central mega-city and its 100 named landmark sites.
+- Expanded the continuous ground and collision footprint to 3.2 km x 3.2 km.
+- Added four cross-country highway corridors and a large outer loop connecting the existing city exits to eight new outer regions.
+- Added Pinewood National Forest, Mirror Lake Country, Redstone Mountain Range, Grand Canyonland, Suncoast Islands, Silvermist Wetlands, Dustland Desert and Greenhaven Farmlands.
+- Added distinct low-poly forest, lake, mountain, canyon, island/coastal, wetland, desert and farmland scenery.
+- Added GPS destinations, district names and minimap markers for all eight outer regions.
+- This is an original connected map expansion, not a recreation of GTA 6's copyrighted map. Region scenery is an initial world foundation; detailed roads, settlements, interiors, missions, boats, aircraft and environmental simulation remain to be developed and tested.
