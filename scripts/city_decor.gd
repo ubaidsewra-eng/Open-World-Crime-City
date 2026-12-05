@@ -11,8 +11,9 @@ func _build_props() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = CITY_SEED
 	_add_batch(_make_box(Vector3(0.35, 0.35, 0.35)), _mat(Color(0.18, 0.2, 0.22)), _positions(rng, 44, 10.0, 15.0), Vector3(1, 1, 1))
-	_add_batch(_make_cylinder(0.22, 2.8), _mat(Color(0.28, 0.16, 0.09)), _positions(rng, 48, 10.5, 15.5), Vector3(1, 1, 1))
-	_add_batch(_make_sphere(1.35), _mat(Color(0.12, 0.34, 0.16)), _positions(rng, 48, 10.5, 15.5, 2.8), Vector3(1, 1, 1))
+	var tree_positions := _positions(rng, 48, 10.5, 15.5, 1.4)
+	_add_batch(_make_cylinder(0.22, 2.8), _mat(Color(0.28, 0.16, 0.09)), tree_positions, Vector3(1, 1, 1))
+	_add_batch(_make_sphere(1.35), _mat(Color(0.12, 0.34, 0.16)), _raise_positions(tree_positions, 1.9), Vector3(1, 1, 1))
 	_add_batch(_make_box(Vector3(0.9, 0.9, 0.9)), _mat(Color(0.12, 0.14, 0.16)), _positions(rng, 34, 12.0, 12.0, 0.45), Vector3(1, 1, 1))
 	_add_batch(_make_box(Vector3(1.8, 0.18, 0.55)), _mat(Color(0.42, 0.28, 0.16)), _positions(rng, 28, 11.0, 14.0, 0.65), Vector3(1, 1, 1))
 	_add_batch(_make_cylinder(0.18, 0.85), _mat(Color(0.8, 0.16, 0.08)), _positions(rng, 24, 13.0, 13.0, 0.42), Vector3(1, 1, 1))
@@ -28,6 +29,14 @@ func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_o
 		var point := Vector3(block_x * BLOCK_SIZE + 20.0 + cos(angle) * radius_x, y, block_z * BLOCK_SIZE + 20.0 + sin(angle) * radius_z)
 		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
 		result.append(Transform3D(basis, point))
+	return result
+
+func _raise_positions(source: Array[Transform3D], amount: float) -> Array[Transform3D]:
+	var result: Array[Transform3D] = []
+	for transform in source:
+		var raised := transform
+		raised.origin.y += amount
+		result.append(raised)
 	return result
 
 func _add_batch(mesh: Mesh, material: Material, transforms: Array[Transform3D], scale: Vector3) -> void:
