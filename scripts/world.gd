@@ -33,7 +33,7 @@ var world_clock := 0.25
 var service_message := ""
 var service_timer := 0.0
 var save_timer := 0.0
-var garage_position := Vector3(0, 0, 20)
+var garage_position := Vector3(0, 0, 40)
 var paint_index := 0
 var paint_colors: Array[Color] = [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
 var minimap: Control
@@ -71,6 +71,8 @@ func _process(delta: float) -> void:
 			vehicle_node.set_headlights(sun.light_energy < 0.45)
 	if service_timer > 0.0:
 		service_timer -= delta
+		if service_timer <= 0.0 and status_label:
+			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
 	if Input.is_action_just_pressed("heal"):
