@@ -174,6 +174,10 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Near misses reward cash without applying collision damage.
 - Near-miss rewards have a cooldown to prevent repeated farming.
 - Near-miss cash also contributes to player XP.
+- Near-miss rewards only trigger for a driven vehicle above the speed threshold.
+- Near-miss detection has a two-second reward cooldown.
+- Engine temperature is clamped to a safe display range from 25°C to 125°C.
+- Overheat warnings do not repeat until the engine has cooled below 75°C.
 - Nitro boost creates a short blue exhaust particle effect.
 - Damaged vehicles emit smoke below the health threshold.
 - Critically damaged vehicles emit orange spark particles.
