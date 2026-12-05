@@ -9,6 +9,7 @@ var attack_cooldown := 0.0
 var health := 100
 
 func _ready() -> void:
+	add_to_group("city_police")
 	var body := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.48
@@ -29,6 +30,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	if target != null and not is_instance_valid(target):
+		target = null
 	if target == null:
 		patrol_angle += delta * 0.45
 		velocity.x = sin(patrol_angle) * 2.0
