@@ -18,6 +18,7 @@ var health_label: Label
 var cash_total := 0
 var saved_mission_index := 0
 var saved_missions_complete := false
+var saved_ammo := 12
 var wanted_level := 0
 var escape_time := 0.0
 var wanted_label: Label
@@ -28,8 +29,10 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
 	if Input.is_action_just_pressed("repair") and cash_total >= 50:
-		cash_total -= 50
-		car.repair()
+		var repair_target: CityVehicle = player.vehicle if player and player.vehicle is CityVehicle else car
+		if repair_target and repair_target.health < 100:
+			cash_total -= 50
+			repair_target.repair()
 		if money_label:
 			money_label.text = "CASH: $" + str(cash_total)
 		_save_game()
@@ -149,6 +152,7 @@ func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.position = Vector3(-3, 0.2, 5)
 	player.vehicle = car
+	player.ammo = saved_ammo
 	player.health_changed.connect(_on_health_changed)
 	player.ammo_changed.connect(_on_ammo_changed)
 	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
@@ -340,14 +344,18 @@ func _load_save() -> void:
 		cash_total = int(save.get_value("player", "cash", 0))
 		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 4)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
+		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
 	save.set_value("player", "cash", cash_total)
 	save.set_value("player", "mission_index", saved_mission_index)
 	save.set_value("player", "missions_complete", saved_missions_complete)
+	save.set_value("player", "ammo", saved_ammo)
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
+	saved_ammo = value
 	if ammo_label:
 		ammo_label.text = "AMMO: " + str(value) + " / 12"
+	_save_game()
