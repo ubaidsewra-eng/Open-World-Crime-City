@@ -17,7 +17,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Pedestrian and police health; defeated NPCs are removed.
 - Player health, respawn, saved cash, saved mission progress and saved ammunition.
 - Paid repair now targets the car currently being driven (or the main car when on foot), and only charges when repairs are needed.
-- Five linked city missions with a visible green objective marker.
+- Ten linked city missions with a visible green objective marker, route targets, escalating rewards and a final campaign bonus.
 - Mission completion rewards added to the saved cash balance.
 - Mobile-first touch controls, with performance and Android export still requiring real-device testing.
 - Sprint stamina that drains while running and regenerates at rest.
@@ -37,7 +37,18 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Safehouse checkpoint with health, ammo and vehicle repair service.
 - Bank account with cash deposit and withdrawal, saved between sessions.
 - Four world pickups for health and ammunition.
-- Pedestrians flee when the player approaches; police patrol when not chasing.
+- Pedestrians flee from nearby players and police, with a short panic state that no longer gets overwritten by wandering.
+- Police patrol when not chasing and safely clear invalid pursuit targets.
+- Expanded campaign route: plaza, docks, north, south, east, west, garage and safehouse driving objectives.
+- Mobile control panel is scrollable to prevent the large action list from running off-screen.
+- Minimap moved to the upper-right to avoid overlapping the lower-left HUD.
+- Low-fuel and critical-health warnings.
+- Safehouse only repairs the car when the player is actually driving it.
+- Vehicle brake lights respond to handbrake and deceleration.
+- Reverse and brake lighting are separate visual systems.
+- Mission objectives now require the player to drive the car to route destinations.
+- Mission rewards increase gradually across the campaign.
+- Campaign completion bonus increased to $300.
 - Minimap markers for the garage, safehouse and bank.
 - Garage, upgrade, paint, refuel and handbrake touch/keyboard actions.
 
