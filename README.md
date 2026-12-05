@@ -293,3 +293,5 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Building interiors use a separate off-map interior area, keeping the playable city lightweight.
 - Press K or use the mobile ENTER / EXIT BUILDING button near the safehouse or bank to enter and leave.
 - Players must exit their vehicle before entering a building; exit returns them to the exact outdoor entry position.
+- Safehouse rest action advances the in-game clock by eight hours, restores health, stamina and all weapon magazines, updates the respawn checkpoint and saves progress.
+- City bank interior now includes a visible ATM; deposit and withdraw actions work only while inside the bank, with mobile touch controls.
