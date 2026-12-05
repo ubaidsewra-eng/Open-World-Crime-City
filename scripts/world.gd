@@ -13,6 +13,7 @@ const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
 const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
 const MENU_SCRIPT = preload("res://scripts/game_menu.gd")
+const CITY_DECOR_SCRIPT = preload("res://scripts/city_decor.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
@@ -225,6 +226,9 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	var city_decor := CITY_DECOR_SCRIPT.new()
+	city_decor.name = "CityStreetDecor"
+	add_child(city_decor)
 	_build_garage()
 	_build_safehouse_and_bank()
 	_build_weather_system()
