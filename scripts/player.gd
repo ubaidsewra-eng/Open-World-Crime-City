@@ -19,6 +19,7 @@ var shoot_cooldown := 0.0
 var ammo := 12
 var stamina := 100.0
 var weapon_model: Node3D
+var respawn_position := Vector3(-3, 0.2, 5)
 
 func _ready() -> void:
 	name = "Player"
@@ -106,7 +107,7 @@ func take_damage(amount: int) -> void:
 	health_changed.emit(health)
 	if health == 0:
 		player_died.emit()
-		global_position = Vector3(-3, 0.2, 5)
+		global_position = respawn_position
 		health = 100
 		health_changed.emit(health)
 
