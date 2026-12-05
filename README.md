@@ -263,3 +263,10 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Expanded the batched street-detail set with additional poles, sign panels, bollards, street furniture, planters and utility props.
 - Street props are rendered in MultiMesh batches to limit scene-node overhead.
 - These props are visual decoration only; individual prop collision and interaction are not implemented yet.
+
+### Traffic signal system
+- Added 18 timed traffic signals along the main north/south traffic routes.
+- Signal heads cycle through green, amber, and red with staggered timing offsets.
+- Civilian traffic slows and stops for red/amber signals, then resumes on green.
+- Improved following-distance braking so cars queue more smoothly behind stopped traffic.
+- Signal props and logic use lightweight nodes; no extra physics bodies are created.
