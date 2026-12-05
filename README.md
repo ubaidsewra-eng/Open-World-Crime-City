@@ -1,0 +1,35 @@
+# Open World Crime City
+
+An original open-world action driving prototype built with **Godot 4**. This is not Rockstar's GTA 6 and contains no GTA copyrighted assets.
+
+## Current prototype
+- Procedurally generated small city with roads, sidewalks, buildings, streetlights and a sky.
+- Third-person player movement, jumping and camera.
+- A drivable car with acceleration, reverse and steering.
+- Enter/exit vehicle interaction (press **E**).
+- Keyboard controls and on-screen touch controls.
+- Mobile-friendly starting point; performance and Android export still need device testing.
+
+## Run
+1. Install Godot 4.3 or newer.
+2. Clone/download this repository.
+3. Open the folder containing `project.godot` in Godot.
+4. Press **F6** or **F5** to run.
+
+## Controls
+- WASD / Arrow keys: move or drive
+- Space: jump (on foot)
+- E: enter/exit nearby car
+- Shift: sprint
+- Touch buttons: mobile movement and driving
+
+## Android export
+Install Godot export templates, configure an Android SDK/JDK in Editor Settings, then use Project → Export → Android. An APK is not included yet.
+
+## Roadmap
+1. Add missions, traffic and police AI.
+2. Add interiors, shops and save/load.
+3. Improve character/car models, animations, sound and visual effects.
+4. Profile on real Android devices and produce a signed APK.
+
+All game code and world assets in this repository are original prototype content.
