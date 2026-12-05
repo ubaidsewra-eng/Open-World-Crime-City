@@ -13,6 +13,7 @@ var vehicle: Node3D
 var camera_pivot: Node3D
 var health := 100
 var damage_lock := 0.0
+var attack_cooldown := 0.0
 
 func _ready() -> void:
 	name = "Player"
@@ -45,8 +46,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if not active:
 		return
+	if Input.is_action_just_pressed("attack"):
+		attack()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
@@ -82,3 +86,15 @@ func take_damage(amount: int) -> void:
 		global_position = Vector3(-3, 0.2, 5)
 		health = 100
 		health_changed.emit(health)
+
+func attack() -> void:
+	if attack_cooldown > 0.0 or not active:
+		return
+	attack_cooldown = 0.55
+	var start := global_position + Vector3.UP * 1.0
+	var finish := start - global_transform.basis.z * 2.8
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit and hit.collider.has_method("take_damage"):
+		hit.collider.take_damage(35)
