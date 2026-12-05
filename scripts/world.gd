@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	if gps_label:
 		if gps and gps.has_target():
-			gps_label.text = "GPS: %s | %dm %s" % [gps.target_name, int(gps.get_distance()), gps.get_direction()]
+			gps_label.text = "GPS: %s | %dm %s | ETA %ds" % [gps.target_name, int(gps.get_distance()), gps.get_direction(), int(gps.get_distance() / 8.0)]
 		else:
 			gps_label.text = "GPS: P TO SELECT DESTINATION"
 	if weather_label:
@@ -907,10 +907,14 @@ func _start_gps() -> void:
 		{"name":"WEST DISTRICT","position":Vector3(-120,0,0)}
 	])
 	gps.target_changed.connect(_on_gps_target_changed)
+	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
 
 func _on_gps_target_changed(target_name: String) -> void:
 	_notify("GPS DESTINATION: " + target_name)
+
+func _on_gps_arrived(target_name: String) -> void:
+	_notify("GPS ARRIVED: " + target_name)
 
 func _award_xp(amount: int) -> void:
 	if amount <= 0:
