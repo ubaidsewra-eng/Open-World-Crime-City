@@ -139,3 +139,8 @@ side_job={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":74)]
 }
+
+dodge={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":88)]
+}
