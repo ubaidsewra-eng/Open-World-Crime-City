@@ -27,8 +27,9 @@ var ammo_label: Label
 var speed_label: Label
 var district_label: Label
 var stamina_label: Label
+var status_label: Label
 var sun: DirectionalLight3D
-var world_clock := 0.0
+var world_clock := 0.25
 var service_message := ""
 var service_timer := 0.0
 
@@ -37,6 +38,8 @@ func _process(delta: float) -> void:
 	if sun:
 		sun.rotation_degrees.x = -90.0 + world_clock * 360.0
 		sun.light_energy = 0.18 + maxf(0.0, sin(world_clock * TAU)) * 1.05
+		for vehicle_node in get_tree().get_nodes_in_group("drivable_vehicles"):
+			vehicle_node.set_headlights(sun.light_energy < 0.45)
 	if service_timer > 0.0:
 		service_timer -= delta
 	if Input.is_action_just_pressed("wanted"):
@@ -307,6 +310,11 @@ func _build_hud() -> void:
 	stamina_label.position = Vector2(18, 260)
 	stamina_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(stamina_label)
+	status_label = Label.new()
+	status_label.text = "CITY SERVICES: H = HEALTH  |  B = AMMO"
+	status_label.position = Vector2(18, 312)
+	status_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(status_label)
 	district_label = Label.new()
 	district_label.text = "DOWNTOWN"
 	district_label.position = Vector2(18, 286)
