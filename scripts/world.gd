@@ -16,6 +16,28 @@ var mission_label: Label
 var money_label: Label
 var health_label: Label
 var cash_total := 0
+var wanted_level := 0
+var escape_time := 0.0
+var wanted_label: Label
+
+func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("wanted"):
+		_start_police_chase()
+	if wanted_level > 0 and police and is_instance_valid(police) and police.target != null:
+		var target_position: Vector3 = police.target.global_position
+		var distance := police.global_position.distance_to(target_position)
+		if distance > 60.0:
+			escape_time += delta
+		else:
+			escape_time = 0.0
+		if escape_time >= 12.0:
+			wanted_level = 0
+			escape_time = 0.0
+			police.target = null
+			if wanted_label:
+				wanted_label.text = "WANTED: CLEAR — YOU ESCAPED"
+		if wanted_label and wanted_level > 0:
+			wanted_label.text = "WANTED: " + "★".repeat(wanted_level) + "   ESCAPE: " + str(int(maxf(0.0, 12.0 - escape_time))) + "s"
 
 func _ready() -> void:
 	_load_save()
@@ -146,11 +168,13 @@ func _on_mission_updated(title: String, progress: String) -> void:
 	if mission_label:
 		mission_label.text = title + " — " + progress
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
-		if police:
-			police.target = player
-			mission_label.text = "WANTED LEVEL 1 — ESCAPE THE POLICE!"
+func _start_police_chase() -> void:
+	if police and is_instance_valid(police):
+		wanted_level = mini(5, wanted_level + 1)
+		escape_time = 0.0
+		police.target = car if car.driver == player else player
+		if mission_label:
+			mission_label.text = "WANTED LEVEL " + str(wanted_level) + " — ESCAPE THE POLICE!"
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -173,10 +197,15 @@ func _build_hud() -> void:
 	health_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(health_label)
 	var hint := Label.new()
-	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   SHIFT: SPRINT   Q: ATTACK   F: POLICE"
+	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   SHIFT: SPRINT   Q: ATTACK   F: WANTED"
 	hint.position = Vector2(18, 106)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
+	wanted_label = Label.new()
+	wanted_label.text = "WANTED: CLEAR"
+	wanted_label.position = Vector2(18, 158)
+	wanted_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(wanted_label)
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
 	mission_label.position = Vector2(18, 132)
@@ -197,6 +226,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "ENTER / EXIT", "interact")
 	_add_touch_button(mobile, "JUMP", "jump")
 	_add_touch_button(mobile, "ATTACK", "attack")
+	_add_touch_button(mobile, "POLICE", "wanted")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
