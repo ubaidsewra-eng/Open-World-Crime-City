@@ -117,3 +117,20 @@ handbrake={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":86)]
 }
+
+weather={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":89)]
+}
+safehouse={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":84)]
+}
+bank_deposit={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":85)]
+}
+bank_withdraw={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":73)]
+}
