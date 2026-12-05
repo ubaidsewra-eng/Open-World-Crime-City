@@ -20,6 +20,10 @@ var ammo := 12
 var stamina := 100.0
 var weapon_model: Node3D
 var respawn_position := Vector3(-3, 0.2, 5)
+var dodge_timer := 0.0
+var dodge_cooldown := 0.0
+var dodge_direction := Vector3.FORWARD
+var fall_peak_speed := 0.0
 
 func _ready() -> void:
 	name = "Player"
@@ -56,6 +60,8 @@ func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
+	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+	dodge_timer = maxf(0.0, dodge_timer - delta)
 	if not active:
 		return
 	if Input.is_action_just_pressed("attack"):
@@ -70,6 +76,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and stamina >= 20.0 and is_on_floor():
+		dodge_direction = direction if direction.length() > 0.1 else -global_transform.basis.z
+		dodge_timer = 0.22
+		dodge_cooldown = 1.15
+		stamina -= 20.0
+		damage_lock = maxf(damage_lock, 0.35)
 	if direction.length() > 0.1:
 		var sprinting := Input.is_action_pressed("sprint") and stamina > 1.0
 		var speed := sprint_speed if sprinting else walk_speed
@@ -81,7 +93,17 @@ func _physics_process(delta: float) -> void:
 		stamina = minf(100.0, stamina + 18.0 * delta)
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+	if dodge_timer > 0.0:
+		velocity.x = dodge_direction.x * 15.0
+		velocity.z = dodge_direction.z * 15.0
+	var falling := not is_on_floor()
+	if falling:
+		fall_peak_speed = maxf(fall_peak_speed, -velocity.y)
 	move_and_slide()
+	if falling and is_on_floor():
+		if fall_peak_speed > 14.0:
+			take_damage(mini(45, int((fall_peak_speed - 12.0) * 3.0)))
+		fall_peak_speed = 0.0
 	if Input.is_action_just_pressed("interact"):
 		var nearest: CityVehicle
 		var nearest_distance := 4.0
