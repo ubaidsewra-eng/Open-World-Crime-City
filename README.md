@@ -338,3 +338,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Expanded the story campaign framework from 10 to 120 sequential mission stages across ten named chapters, with saved campaign progress and increasing rewards.
 - The current 120-stage campaign uses driving routes and waypoint objectives. Mission-specific heists, combat encounters, branching choices, cutscenes and bespoke objectives still need to be built; the 120-stage count is not a claim that all those mission mechanics are finished.
 - Godot CI import and short headless launch checks passed for the campaign and mega-city landmark code. Physical Android performance and full gameplay testing remain outstanding.
+
+
+## 100 additional named city locations
+- Added 100 distinct location names spread across a 10 x 10 grid throughout the city.
+- Added lightweight, batched landmark platforms and five visual landmark styles; text signs identify each location.
+- Reserved all 100 landmark blocks so procedural buildings and street decorations do not cover them.
+- Added all 100 destinations to GPS cycling and added their nearby pins to the minimap.
+- Locations include Harborview Marina, Old Town Market, Metro Central Station, Northgate Mall, Coral Bay Resort, Eastgate Business Park, University Research Park, Grand Theatre, Steelworks Foundry, Green Valley Farm, Velocity Kart Track and many more.
+- These are lightweight landmark sites, not yet 100 fully explorable interiors or bespoke mission hubs; detailed interiors and activities remain future work.
