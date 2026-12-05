@@ -6,6 +6,7 @@ var change_timer := 0.0
 var speed := 1.7
 var rng := RandomNumberGenerator.new()
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var health := 70
 
 func _ready() -> void:
 	rng.randomize()
@@ -40,3 +41,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+
+func take_damage(amount: int) -> void:
+	health -= amount
+	if health <= 0:
+		queue_free()
