@@ -283,3 +283,7 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Ammo Depot refills the currently selected weapon for $50.
 - Added an on-screen nearby-shop prompt, keyboard interaction (O), and a mobile SHOP / BUY touch control.
 - Store kiosks use simple geometry and a single collision body each to keep the feature lightweight.
+
+- Pedestrians can cross at marked signalized crossings when traffic has a red/amber phase.
+- Crossing pedestrians check nearby traffic before stepping into the road and return to normal sidewalk wandering afterward.
+- Pedestrian crossing behavior yields immediately to nearby threats and police panic reactions.
