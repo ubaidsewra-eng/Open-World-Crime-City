@@ -349,7 +349,8 @@ func _build_city() -> void:
 func _build_road_markings() -> void:
 	var sidewalk_mat := _material(Color(0.34, 0.35, 0.34))
 	var curb_mat := _material(Color(0.56, 0.56, 0.52))
-	var dash_mat := _material(Color(0.82, 0.83, 0.8))
+	var dash_transforms: Array[Transform3D] = []
+	var rotated := Basis(Vector3.UP, PI * 0.5)
 	for i in range(-7, 8):
 		var road := float(i) * 40.0
 		for side in [-1.0, 1.0]:
@@ -361,10 +362,23 @@ func _build_road_markings() -> void:
 			var mark := float(segment) * 20.0
 			if absf(mark - road) < 8.0:
 				continue
-			_box(Vector3(0.14, 0.045, 5.0), Vector3(road - 2.5, 0.06, mark), dash_mat)
-			_box(Vector3(0.14, 0.045, 5.0), Vector3(road + 2.5, 0.06, mark), dash_mat)
-			_box(Vector3(5.0, 0.045, 0.14), Vector3(mark, 0.06, road - 2.5), dash_mat)
-			_box(Vector3(5.0, 0.045, 0.14), Vector3(mark, 0.06, road + 2.5), dash_mat)
+			dash_transforms.append(Transform3D(Basis.IDENTITY, Vector3(road - 2.5, 0.06, mark)))
+			dash_transforms.append(Transform3D(Basis.IDENTITY, Vector3(road + 2.5, 0.06, mark)))
+			dash_transforms.append(Transform3D(rotated, Vector3(mark, 0.06, road - 2.5)))
+			dash_transforms.append(Transform3D(rotated, Vector3(mark, 0.06, road + 2.5)))
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3(0.14, 0.045, 5.0)
+	var dash_multi := MultiMesh.new()
+	dash_multi.transform_format = MultiMesh.TRANSFORM_3D
+	dash_multi.mesh = dash_mesh
+	dash_multi.instance_count = dash_transforms.size()
+	for i in range(dash_transforms.size()):
+		dash_multi.set_instance_transform(i, dash_transforms[i])
+	var dash_node := MultiMeshInstance3D.new()
+	dash_node.name = "CityLaneDashBatch"
+	dash_node.multimesh = dash_multi
+	dash_node.material_override = _material(Color(0.82, 0.83, 0.8))
+	add_child(dash_node)
 	# A continuous outer loop helps players recognize the city limits.
 	var ring_mat := _material(Color(0.065, 0.075, 0.085))
 	_box(Vector3(8, 0.08, 620), Vector3(-300, 0.01, 0), ring_mat)
@@ -398,6 +412,11 @@ func _build_airport_district() -> void:
 	_box(Vector3(12, 3.8, 7), center + Vector3(-9, 1.95, -12), _material(Color(0.52, 0.58, 0.63)))
 	_box(Vector3(13, 0.35, 8), center + Vector3(-9, 4.0, -12), _material(Color(0.18, 0.24, 0.31)))
 	_box(Vector3(7, 2.6, 5), center + Vector3(10, 1.35, 12), _material(Color(0.68, 0.7, 0.72)))
+	# Simple low-poly aircraft on the airport apron.
+	_box(Vector3(2.0, 0.8, 9.0), center + Vector3(10, 1.2, 0), _material(Color(0.82, 0.84, 0.86)))
+	_box(Vector3(11.0, 0.18, 2.0), center + Vector3(10, 1.35, 0), _material(Color(0.72, 0.76, 0.8)))
+	_box(Vector3(4.0, 0.16, 1.2), center + Vector3(10, 1.65, 4.0), _material(Color(0.72, 0.76, 0.8)))
+	_box(Vector3(1.8, 3.0, 1.8), center + Vector3(14, 1.5, -12), _material(Color(0.38, 0.48, 0.56)))
 	_add_landmark_sign(center + Vector3(0, 5.2, -16), "CITY AIRPORT")
 
 
@@ -431,6 +450,10 @@ func _build_waterfront_district() -> void:
 	_box(Vector3(31, 0.08, 13), center + Vector3(0, 0.1, 10), _material(Color(0.08, 0.34, 0.52)))
 	_box(Vector3(31, 0.12, 4), center + Vector3(0, 0.18, 1.5), _material(Color(0.55, 0.48, 0.35)))
 	_box(Vector3(18, 0.28, 5), center + Vector3(0, 0.35, 7), _material(Color(0.38, 0.25, 0.15)))
+	# Small low-poly boats tied to the waterfront pier.
+	_box(Vector3(5.5, 0.65, 2.0), center + Vector3(-8, 0.62, 11), _material(Color(0.88, 0.88, 0.82)))
+	_box(Vector3(1.8, 1.2, 1.5), center + Vector3(-8, 1.45, 11), _material(Color(0.18, 0.28, 0.38)))
+	_box(Vector3(4.8, 0.5, 1.8), center + Vector3(8, 0.55, 14), _material(Color(0.78, 0.28, 0.12)))
 	for x in [-8.0, 8.0]:
 		for z in [5.0, 9.0]:
 			_box(Vector3(0.3, 1.5, 0.3), center + Vector3(x, 1.1, z), _material(Color(0.24, 0.18, 0.12)))
