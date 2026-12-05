@@ -56,13 +56,13 @@ func _build_campaign() -> void:
 	for i in range(CAMPAIGN_LENGTH):
 		var chapter := mini(i / 12, CHAPTERS.size() - 1)
 		var chapter_mission := (i % 12) + 1
-		var point := route[(i * 7 + chapter * 3) % route.size()]
+		var point: Vector3 = route[(i * 7 + chapter * 3) % route.size()]
 		if i >= 18:
 			var ring := 120.0 + float((i * 83) % 430)
 			var angle := float(i) * 2.399963
 			point = Vector3(cos(angle) * ring, 0, sin(angle) * ring)
 		targets.append(point)
-		var mission_kind := ["RECON", "GETAWAY", "DELIVERY", "CHASE", "CREW JOB", "HEIST SETUP"][i % 6]
+		var mission_kind: String = ["RECON", "GETAWAY", "DELIVERY", "CHASE", "CREW JOB", "HEIST SETUP"][i % 6]
 		mission_titles.append("%02d. %s %02d — %s" % [i + 1, CHAPTERS[chapter], chapter_mission, mission_kind])
 
 func _process(delta: float) -> void:
