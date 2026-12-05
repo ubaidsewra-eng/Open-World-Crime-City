@@ -326,3 +326,15 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Extended the minimap to show the full road grid and nearby landmark markers.
 - Added GPS destinations for all new landmarks.
 - Map generation and traffic density still require hands-on gameplay and Android device performance testing; CI validation is not a substitute for those tests.
+
+
+## Mega-city and long campaign expansion
+- Expanded the playable ground to 1,280m x 1,280m, with physical boundaries around the larger world.
+- Expanded the road layout to a 31 x 31 intersection grid, with extended avenues, sidewalks, curbs and lane markings.
+- Expanded the procedural building area to 30 x 30 block positions, with eight additional reserved outer-district landmark sites.
+- Added eight outer-city destinations: North Suburbs, South Beach, East Hills, West Port, Hilltop Observatory, Grand Motor Circuit, Defence Complex and Stone Quarry.
+- Added GPS and minimap markers for the outer-city destinations.
+- Extended civilian traffic routes across the expanded avenues and distributed pedestrians through more city blocks.
+- Expanded the story campaign framework from 10 to 120 sequential mission stages across ten named chapters, with saved campaign progress and increasing rewards.
+- The current 120-stage campaign uses driving routes and waypoint objectives. Mission-specific heists, combat encounters, branching choices, cutscenes and bespoke objectives still need to be built; the 120-stage count is not a claim that all those mission mechanics are finished.
+- Godot CI import and short headless launch checks passed for the campaign and mega-city landmark code. Physical Android performance and full gameplay testing remain outstanding.
