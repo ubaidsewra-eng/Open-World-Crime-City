@@ -262,9 +262,10 @@ func _build_hud() -> void:
 	layer.add_child(mission_label)
 	var mobile := VBoxContainer.new()
 	mobile.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	mobile.position = Vector2(-190, -245)
-	mobile.size = Vector2(175, 225)
-	mobile.add_theme_constant_override("separation", 8)
+	mobile.position = Vector2(-188, -310)
+	mobile.size = Vector2(176, 292)
+	mobile.add_theme_constant_override("separation", 5)
+	mobile.scale = Vector2(0.92, 0.92)
 	layer.add_child(mobile)
 	_add_touch_button(mobile, "▲  FORWARD", "move_forward")
 	var row := HBoxContainer.new()
@@ -279,6 +280,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "RELOAD", "reload")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
+	_add_touch_button(mobile, "SPRINT", "sprint")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
