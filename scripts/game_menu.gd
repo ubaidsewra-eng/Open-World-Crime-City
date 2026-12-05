@@ -9,6 +9,7 @@ var volume_slider: HSlider
 var fps_option: OptionButton
 var ui_scale_slider: HSlider
 var is_open := false
+var pause_button: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -24,6 +25,8 @@ func toggle_pause() -> void:
 	shade.visible = is_open
 	settings_panel.visible = false
 	main_panel.visible = true
+	if pause_button:
+		pause_button.visible = not is_open
 	get_tree().paused = is_open
 
 func _build_interface() -> void:
@@ -56,6 +59,17 @@ func _build_interface() -> void:
 	main_box.add_child(hint)
 	settings_panel = _make_panel(Vector2(520, 470))
 	settings_panel.visible = false
+	pause_button = Button.new()
+	pause_button.text = "Ⅱ"
+	pause_button.tooltip_text = "Pause game"
+	pause_button.custom_minimum_size = Vector2(64, 58)
+	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pause_button.offset_left = -82
+	pause_button.offset_top = 18
+	pause_button.offset_right = -18
+	pause_button.offset_bottom = 76
+	pause_button.pressed.connect(toggle_pause)
+	add_child(pause_button)
 	var settings_box := VBoxContainer.new()
 	settings_box.add_theme_constant_override("separation", 12)
 	settings_panel.add_child(settings_box)
