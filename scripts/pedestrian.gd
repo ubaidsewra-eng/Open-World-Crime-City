@@ -13,6 +13,8 @@ var wander_direction := Vector3.FORWARD
 var sidewalk_axis := Vector3.FORWARD
 var home_position := Vector3.ZERO
 var walk_sign := 1.0
+var crossing_target := Vector3.ZERO
+var crossing_active := false
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
@@ -55,11 +57,20 @@ func _physics_process(delta: float) -> void:
 	if threat:
 		panic_timer = 1.6
 		panic_direction = (global_position - threat.global_position).normalized()
+		crossing_active = false
 	elif panic_timer > 0.0:
 		panic_timer = maxf(0.0, panic_timer - delta)
 	if panic_timer > 0.0:
 		direction = panic_direction
 		speed = 4.8
+	elif crossing_active:
+		direction = (crossing_target - global_position).normalized()
+		speed = 2.3
+		if global_position.distance_to(crossing_target) < 0.8:
+			crossing_active = false
+	elif _try_start_crossing():
+		direction = (crossing_target - global_position).normalized()
+		speed = 2.3
 	else:
 		speed = 1.7
 		change_timer -= delta
@@ -80,6 +91,27 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+
+func _try_start_crossing() -> bool:
+	if rng.randf() > 0.025:
+		return false
+	for light in get_tree().get_nodes_in_group("city_traffic_lights"):
+		if light.traffic_go:
+			continue
+		var offset: Vector3 = global_position - light.global_position
+		if absf(offset.x) > 5.0 or absf(offset.z) < 5.5 or absf(offset.z) > 11.5:
+			continue
+		var blocked := false
+		for vehicle in get_tree().get_nodes_in_group("city_traffic"):
+			if vehicle.global_position.distance_to(global_position) < 7.0:
+				blocked = true
+				break
+		if blocked:
+			return false
+		crossing_target = global_position + Vector3(0, 0, -signf(offset.z) * 14.0)
+		crossing_active = true
+		return true
+	return false
 
 func take_damage(amount: int) -> void:
 	health -= amount
