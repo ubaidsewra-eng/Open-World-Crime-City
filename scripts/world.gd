@@ -19,10 +19,17 @@ var cash_total := 0
 var wanted_level := 0
 var escape_time := 0.0
 var wanted_label: Label
+var vehicle_health_label: Label
 
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
+	if Input.is_action_just_pressed("repair") and cash_total >= 50:
+		cash_total -= 50
+		car.repair()
+		if money_label:
+			money_label.text = "CASH: $" + str(cash_total)
+		_save_game()
 	if wanted_level > 0 and police and is_instance_valid(police) and police.target != null:
 		var target_position: Vector3 = police.target.global_position
 		var distance := police.global_position.distance_to(target_position)
@@ -126,6 +133,7 @@ func _spawn_player() -> void:
 	player.position = Vector3(-3, 0.2, 5)
 	player.vehicle = car
 	player.health_changed.connect(_on_health_changed)
+	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
 	add_child(player)
 
 func _spawn_city_life() -> void:
@@ -191,6 +199,11 @@ func _build_hud() -> void:
 	money_label.position = Vector2(18, 54)
 	money_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(money_label)
+	vehicle_health_label = Label.new()
+	vehicle_health_label.text = "CAR: 100"
+	vehicle_health_label.position = Vector2(18, 102)
+	vehicle_health_label.add_theme_font_size_override("font_size", 18)
+	layer.add_child(vehicle_health_label)
 	health_label = Label.new()
 	health_label.text = "HEALTH: 100"
 	health_label.position = Vector2(18, 78)
@@ -227,6 +240,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "JUMP", "jump")
 	_add_touch_button(mobile, "ATTACK", "attack")
 	_add_touch_button(mobile, "POLICE", "wanted")
+	_add_touch_button(mobile, "REPAIR $50", "repair")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -261,6 +275,10 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.albedo_color = color
 	mat.roughness = 0.82
 	return mat
+
+func _on_vehicle_health_changed(value: int) -> void:
+	if vehicle_health_label:
+		vehicle_health_label.text = "CAR: " + str(value)
 
 func _on_health_changed(value: int) -> void:
 	if health_label:
