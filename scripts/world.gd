@@ -636,7 +636,10 @@ func _buy_health() -> void:
 		status_label.text = service_message
 
 func _buy_ammo() -> void:
-	if cash_total < 50 or player == null or player.ammo >= 12:
+	if cash_total < 50 or player == null:
+		return
+	if player.ammo >= player.weapon_capacity[player.weapon_index]:
+		_notify("CURRENT WEAPON AMMO IS FULL")
 		return
 	cash_total -= 50
 	player.reload_weapon()
