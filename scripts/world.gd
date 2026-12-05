@@ -83,6 +83,11 @@ var overheat_alerted := false
 var package_total := 12
 var city_shops: Array[Dictionary] = []
 var shop_prompt: Label
+var interior_prompt: Label
+var active_interior := ""
+var interior_return_position := Vector3.ZERO
+var safehouse_interior := Vector3(500, 0, 500)
+var bank_interior := Vector3(530, 0, 500)
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
@@ -105,6 +110,8 @@ func _process(delta: float) -> void:
 	if shop_prompt:
 		var nearby_shop := _nearest_city_shop()
 		shop_prompt.text = "SHOP: %s — O TO BUY" % nearby_shop.name if not nearby_shop.is_empty() else ""
+	if interior_prompt:
+		interior_prompt.text = "K: EXIT %s" % active_interior if not active_interior.is_empty() else _nearby_interior_prompt()
 	if progression_label:
 		var xp_goal := player_level * 500
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
@@ -163,6 +170,8 @@ func _process(delta: float) -> void:
 			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	if Input.is_action_just_pressed("shop_interact"):
 		_use_city_shop()
+	if Input.is_action_just_pressed("interior_toggle"):
+		_toggle_city_interior()
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
 	if Input.is_action_just_pressed("gps_next") and gps:
@@ -241,6 +250,7 @@ func _ready() -> void:
 	add_child(city_decor)
 	_build_garage()
 	_build_safehouse_and_bank()
+	_build_city_interiors()
 	_build_weather_system()
 	_spawn_vehicle()
 	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
@@ -730,6 +740,10 @@ func _build_hud() -> void:
 	shop_prompt.position = Vector2(18, 546)
 	shop_prompt.add_theme_font_size_override("font_size", 16)
 	layer.add_child(shop_prompt)
+	interior_prompt = Label.new()
+	interior_prompt.position = Vector2(18, 570)
+	interior_prompt.add_theme_font_size_override("font_size", 16)
+	layer.add_child(interior_prompt)
 	weapon_label = Label.new()
 	weapon_label.text = "WEAPON: PISTOL"
 	weapon_label.position = Vector2(18, 208)
@@ -760,6 +774,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "▼  REVERSE", "move_back")
 	_add_touch_button(mobile, "ENTER / EXIT", "interact")
 	_add_touch_button(mobile, "SHOP / BUY", "shop_interact")
+	_add_touch_button(mobile, "ENTER / EXIT BUILDING", "interior_toggle")
 	_add_touch_button(mobile, "JUMP", "jump")
 	_add_touch_button(mobile, "MELEE", "attack")
 	_add_touch_button(mobile, "SHOOT", "shoot")
@@ -985,6 +1000,88 @@ func _build_safehouse_and_bank() -> void:
 	bank_marker.position = bank_position + Vector3.UP * 0.2
 	bank_marker.material_override = _material(Color(0.2, 0.65, 1.0))
 	add_child(bank_marker)
+
+
+func _build_city_interiors() -> void:
+	_build_interior_room(safehouse_interior, "SAFEHOUSE")
+	_build_interior_room(bank_interior, "CITY BANK")
+	# Safehouse furniture: bed, bedside tables, sofa and warm lamps.
+	_box(Vector3(3.2, 0.42, 2.2), safehouse_interior + Vector3(-3.8, 0.28, 2.0), _material(Color(0.28, 0.34, 0.52)))
+	_box(Vector3(3.0, 0.22, 1.9), safehouse_interior + Vector3(-3.8, 0.58, 2.0), _material(Color(0.78, 0.82, 0.88)))
+	_box(Vector3(1.0, 0.7, 0.9), safehouse_interior + Vector3(-5.3, 0.35, 2.0), _material(Color(0.38, 0.24, 0.16)))
+	_box(Vector3(3.8, 0.55, 1.2), safehouse_interior + Vector3(3.7, 0.42, 2.5), _material(Color(0.16, 0.34, 0.28)))
+	_box(Vector3(2.4, 0.45, 0.8), safehouse_interior + Vector3(0.0, 0.3, -3.0), _material(Color(0.42, 0.25, 0.14)))
+	# Bank interior: teller counter, queue desk and secure vault.
+	_box(Vector3(8.0, 1.15, 1.0), bank_interior + Vector3(0, 0.58, 2.0), _material(Color(0.22, 0.28, 0.38)))
+	_box(Vector3(2.6, 0.18, 0.9), bank_interior + Vector3(-3.4, 1.28, 2.0), _material(Color(0.72, 0.75, 0.78)))
+	_box(Vector3(2.6, 0.18, 0.9), bank_interior + Vector3(3.4, 1.28, 2.0), _material(Color(0.72, 0.75, 0.78)))
+	_box(Vector3(2.2, 2.6, 0.5), bank_interior + Vector3(0, 1.3, 5.5), _material(Color(0.32, 0.36, 0.42)))
+	_box(Vector3(1.0, 1.0, 0.12), bank_interior + Vector3(0, 1.5, 5.18), _material(Color(0.12, 0.16, 0.22)))
+	_add_interior_sign(safehouse_interior + Vector3(0, 2.8, -5.75), "SAFEHOUSE")
+	_add_interior_sign(bank_interior + Vector3(0, 2.8, -5.75), "CITY BANK")
+
+func _build_interior_room(origin: Vector3, room_name: String) -> void:
+	var wall := _material(Color(0.62, 0.64, 0.66))
+	var trim := _material(Color(0.16, 0.2, 0.25))
+	var floor_mat := _material(Color(0.28, 0.3, 0.32))
+	_box(Vector3(14, 0.4, 12), origin + Vector3(0, -0.2, 0), floor_mat)
+	_box(Vector3(14, 0.25, 12), origin + Vector3(0, 3.65, 0), trim)
+	_box(Vector3(0.25, 3.6, 12), origin + Vector3(-6.9, 1.8, 0), wall)
+	_box(Vector3(0.25, 3.6, 12), origin + Vector3(6.9, 1.8, 0), wall)
+	_box(Vector3(14, 3.6, 0.25), origin + Vector3(0, 1.8, 5.9), wall)
+	# Keep a doorway open in the front wall so the entrance is visually clear.
+	_box(Vector3(5.0, 3.6, 0.25), origin + Vector3(-4.5, 1.8, -5.9), wall)
+	_box(Vector3(5.0, 3.6, 0.25), origin + Vector3(4.5, 1.8, -5.9), wall)
+	_box(Vector3(4.0, 0.65, 0.25), origin + Vector3(0, 3.28, -5.9), trim)
+	_box(Vector3(14, 0.18, 0.22), origin + Vector3(0, 0.08, -5.72), trim)
+	var lamp := OmniLight3D.new()
+	lamp.position = origin + Vector3(0, 3.0, 0)
+	lamp.light_color = Color(1.0, 0.84, 0.62) if room_name == "SAFEHOUSE" else Color(0.72, 0.84, 1.0)
+	lamp.light_energy = 1.1
+	lamp.omni_range = 15.0
+	add_child(lamp)
+
+func _add_interior_sign(at: Vector3, caption: String) -> void:
+	var sign := Label3D.new()
+	sign.text = caption
+	sign.font_size = 48
+	sign.position = at
+	sign.modulate = Color.WHITE
+	sign.outline_size = 8
+	add_child(sign)
+
+func _nearby_interior_prompt() -> String:
+	if player == null or (player.vehicle is CityVehicle and player.vehicle.driver == player):
+		return ""
+	if player.global_position.distance_to(safehouse_position) < 13.0:
+		return "K: ENTER SAFEHOUSE"
+	if player.global_position.distance_to(bank_position) < 13.0:
+		return "K: ENTER CITY BANK"
+	return ""
+
+func _toggle_city_interior() -> void:
+	if player == null:
+		return
+	if not active_interior.is_empty():
+		player.global_position = interior_return_position
+		active_interior = ""
+		_notify("EXITED BUILDING")
+		return
+	if player.vehicle is CityVehicle and player.vehicle.driver == player:
+		_notify("EXIT YOUR VEHICLE FIRST")
+		return
+	if player.global_position.distance_to(safehouse_position) < 13.0:
+		interior_return_position = player.global_position
+		player.global_position = safehouse_interior + Vector3(0, 0.25, -2.0)
+		active_interior = "SAFEHOUSE"
+	elif player.global_position.distance_to(bank_position) < 13.0:
+		interior_return_position = player.global_position
+		player.global_position = bank_interior + Vector3(0, 0.25, -2.0)
+		active_interior = "CITY BANK"
+	else:
+		_notify("MOVE CLOSE TO THE SAFEHOUSE OR BANK")
+		return
+	_notify("ENTERED " + active_interior)
 
 func _use_safehouse() -> void:
 	if player == null or player.global_position.distance_to(safehouse_position) > 12.0:
