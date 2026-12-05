@@ -1,0 +1,155 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+var player: CityPlayer
+var car: CityVehicle
+var time_label: Label
+
+func _ready() -> void:
+	_build_environment()
+	_build_city()
+	_spawn_vehicle()
+	_spawn_player()
+	_build_hud()
+
+func _build_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.12, 0.32, 0.58)
+	sky_mat.sky_horizon_color = Color(0.72, 0.82, 0.9)
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = env
+	add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.15
+	add_child(sun)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(240, 240)
+	ground.mesh = plane
+	ground.position.y = -0.12
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_color = Color(0.16, 0.32, 0.19)
+	ground.material_override = ground_mat
+	add_child(ground)
+	var ground_body := StaticBody3D.new()
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(240, 0.2, 240)
+	ground_collision.shape = ground_shape
+	ground_collision.position.y = -0.12
+	ground_body.add_child(ground_collision)
+	add_child(ground_body)
+
+func _build_city() -> void:
+	var road_mat := _material(Color(0.075, 0.085, 0.095))
+	var line_mat := _material(Color(0.92, 0.82, 0.35))
+	for i in range(-4, 5):
+		var road_x := _box(Vector3(10, 0.04, 220), Vector3(i * 40, 0.0, 0), road_mat)
+		var road_z := _box(Vector3(220, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
+		_box(Vector3(0.18, 0.045, 220), Vector3(i * 40, 0.035, 0), line_mat)
+		_box(Vector3(220, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261205
+	for x in range(-4, 4):
+		for z in range(-4, 4):
+			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
+			var h := rng.randf_range(8.0, 30.0)
+			var w := rng.randf_range(10.0, 17.0)
+			var d := rng.randf_range(10.0, 17.0)
+			var colors := [Color(0.55,0.57,0.6), Color(0.72,0.64,0.52), Color(0.34,0.43,0.5), Color(0.62,0.68,0.67)]
+			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), _material(colors[rng.randi_range(0, colors.size()-1)]))
+			building.name = "CityBuilding"
+			_box(Vector3(w + 0.35, 0.35, d + 0.35), center + Vector3(0, h + 0.18, 0), _material(Color(0.18,0.2,0.23)))
+			for floor_i in range(1, int(h / 3.5)):
+				for side in [-1, 1]:
+					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3,0.62,0.78)))
+	# Roadside lamps for a sense of scale.
+	for i in range(-4, 5):
+		for side in [-1, 1]:
+			var pole_x := i * 40 + side * 7.0
+			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16,0.17,0.18)))
+			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95,0.82,0.55)))
+
+func _spawn_vehicle() -> void:
+	car = CAR_SCRIPT.new()
+	car.position = Vector3(3, 0.8, 5)
+	add_child(car)
+
+func _spawn_player() -> void:
+	player = PLAYER_SCRIPT.new()
+	player.position = Vector3(-3, 0.2, 5)
+	player.vehicle = car
+	add_child(player)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(18, 18)
+	var label := Label.new()
+	label.text = "OPEN WORLD CRIME CITY   |   E: ENTER / EXIT CAR"
+	label.add_theme_font_size_override("font_size", 18)
+	panel.add_child(label)
+	layer.add_child(panel)
+	var hint := Label.new()
+	hint.text = "WASD: MOVE / DRIVE     SPACE: JUMP     SHIFT: SPRINT"
+	hint.position = Vector2(18, 58)
+	hint.add_theme_font_size_override("font_size", 15)
+	layer.add_child(hint)
+	var mobile := VBoxContainer.new()
+	mobile.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	mobile.position = Vector2(-190, -245)
+	mobile.size = Vector2(175, 225)
+	mobile.add_theme_constant_override("separation", 8)
+	layer.add_child(mobile)
+	_add_touch_button(mobile, "▲  FORWARD", "move_forward")
+	var row := HBoxContainer.new()
+	mobile.add_child(row)
+	_add_touch_button(row, "◀", "move_left")
+	_add_touch_button(row, "▶", "move_right")
+	_add_touch_button(mobile, "▼  REVERSE", "move_back")
+	_add_touch_button(mobile, "ENTER / EXIT", "interact")
+	_add_touch_button(mobile, "JUMP", "jump")
+
+func _add_touch_button(parent: Node, caption: String, action: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(76, 42)
+	button.add_theme_font_size_override("font_size", 13)
+	button.button_down.connect(func(): Input.action_press(action))
+	button.button_up.connect(func(): Input.action_release(action))
+	parent.add_child(button)
+
+func _box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = pos
+	mesh_instance.material_override = mat
+	add_child(mesh_instance)
+	if size.y > 0.2:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = size
+		shape.shape = box_shape
+		body.position = pos
+		body.add_child(shape)
+		add_child(body)
+	return mesh_instance
+
+func _material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.82
+	return mat
