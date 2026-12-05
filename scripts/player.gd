@@ -14,6 +14,7 @@ var active := true
 var vehicle: Node3D
 var camera_pivot: Node3D
 var health := 100
+var max_health := 100
 var damage_lock := 0.0
 var attack_cooldown := 0.0
 var shoot_cooldown := 0.0
@@ -140,7 +141,7 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		player_died.emit()
 		global_position = respawn_position
-		health = 100
+		health = max_health
 		health_changed.emit(health)
 
 func attack() -> void:
