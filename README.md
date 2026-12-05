@@ -28,6 +28,12 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Paid health restoration ($100) and ammunition refill ($50).
 - Horn action and mobile button.
 - Expanded population to 16 pedestrians, traffic to 12 cars and cash pickups to 20.
+- New garage service bay with three-level speed and handling upgrades, five paint colors, and paid refuelling.
+- Fuel consumption, empty-tank engine limitation, persistent fuel and tuning for the main car.
+- Live minimap with player position, road grid, north indicator and garage marker.
+- Reverse lights, handbrake, speed-sensitive driving camera FOV, and active-vehicle police targeting.
+- Clock, fuel and nitro HUD indicators plus periodic save updates.
+- Garage, upgrade, paint, refuel and handbrake touch/keyboard actions.
 
 ## Run
 1. Install Godot 4.3 or newer.
@@ -50,9 +56,9 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 ## Android export
 Install Godot export templates, configure an Android SDK/JDK in Editor Settings, then use Project → Export → Android. An APK is not included yet.
 
-## Roadmap
-1. Add missions, traffic and police AI.
-2. Add interiors, shops and save/load.
+## Next development priorities
+1. Add a real police vehicle pursuit and more mission types.
+2. Build enterable shops and interiors.
 3. Improve character/car models, animations, sound and visual effects.
 4. Profile on real Android devices and produce a signed APK.
 
