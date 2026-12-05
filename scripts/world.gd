@@ -1477,7 +1477,15 @@ func _start_gps() -> void:
 		{"name":"CITY AIRPORT","position":Vector3(180,0,-220)},
 		{"name":"INDUSTRIAL YARD","position":Vector3(-220,0,-220)},
 		{"name":"CENTRAL PARK","position":Vector3(180,0,180)},
-		{"name":"WESTERN WATERFRONT","position":Vector3(-220,0,180)}
+		{"name":"WESTERN WATERFRONT","position":Vector3(-220,0,180)},
+		{"name":"NORTH SUBURBS","position":Vector3(0,0,-440)},
+		{"name":"SOUTH BEACH","position":Vector3(0,0,440)},
+		{"name":"EAST HILLS","position":Vector3(440,0,0)},
+		{"name":"WEST PORT","position":Vector3(-440,0,0)},
+		{"name":"HILLTOP OBSERVATORY","position":Vector3(440,0,-440)},
+		{"name":"GRAND MOTOR CIRCUIT","position":Vector3(440,0,440)},
+		{"name":"DEFENCE COMPLEX","position":Vector3(-440,0,440)},
+		{"name":"STONE QUARRY","position":Vector3(-440,0,-440)}
 	])
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
