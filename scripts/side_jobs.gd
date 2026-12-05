@@ -63,12 +63,13 @@ func _process(delta: float) -> void:
 			return
 		if player.vehicle is CityVehicle and player.vehicle.driver == player:
 			if player.vehicle.global_position.distance_to(target_position) < 12.0:
-				var payout := int(jobs[job_index]["reward"])
+				var time_bonus := int(remaining * 1.5)
+				var payout := int(jobs[job_index]["reward"]) + time_bonus
 				active = false
 				marker.visible = false
 				reward_earned.emit(payout)
 				last_prompt = ""
-				status_changed.emit("JOB COMPLETE — $%d EARNED" % payout)
+				status_changed.emit("JOB COMPLETE — $%d EARNED (TIME BONUS $%d)" % [payout, time_bonus])
 	else:
 		for i in range(jobs.size()):
 			var start: Vector3 = jobs[i]["start"]
