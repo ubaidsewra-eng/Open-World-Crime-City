@@ -26,6 +26,7 @@ var brake_lamp_left: MeshInstance3D
 var brake_lamp_right: MeshInstance3D
 var previous_speed := 0.0
 var fuel_warning_sent := false
+var wheel_nodes: Array[MeshInstance3D] = []
 var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
@@ -76,6 +77,7 @@ func _ready() -> void:
 			wheel.position = Vector3(side * 1.02, 0.43, axle * 1.25)
 			wheel.material_override = wheel_mat
 			add_child(wheel)
+			wheel_nodes.append(wheel)
 	var lamp_mat := StandardMaterial3D.new()
 	front_lamp_material = lamp_mat
 	lamp_mat.albedo_color = Color(1.0, 0.92, 0.68)
@@ -184,7 +186,10 @@ func _physics_process(delta: float) -> void:
 		brake_lamp_left.visible = braking
 		brake_lamp_right.visible = braking
 	previous_speed = current_speed
+	if reverse_lamp_right:
 		reverse_lamp_right.visible = current_speed < -0.5
+	for wheel in wheel_nodes:
+		wheel.rotate_x(current_speed * delta / 0.43)
 	if camera:
 		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 	if abs(current_speed) > 0.5:
