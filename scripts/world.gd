@@ -75,6 +75,8 @@ var side_job_label: Label
 var active_roadblocks: Array[Node3D] = []
 var gps: CityGPSNavigation
 var gps_label: Label
+var engine_label: Label
+var overheat_alerted := false
 var package_total := 12
 
 func _process(delta: float) -> void:
@@ -108,6 +110,15 @@ func _process(delta: float) -> void:
 			gps_label.text = "GPS: %s | %dm %s | ETA %ds" % [gps.target_name, int(gps.get_distance()), gps.get_direction(), int(gps.get_distance() / 8.0)]
 		else:
 			gps_label.text = "GPS: P TO SELECT DESTINATION"
+	if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
+		engine_label.text = "ENGINE: %d°C%s" % [int(player.vehicle.engine_temperature), " — OVERHEAT" if player.vehicle.overheating else ""]
+		if player.vehicle.overheating and not overheat_alerted:
+			overheat_alerted = true
+			_notify("ENGINE OVERHEATING — RELEASE THE THROTTLE")
+		elif player.vehicle.engine_temperature < 75.0:
+			overheat_alerted = false
+	elif engine_label:
+		engine_label.text = "ENGINE: --"
 	if weather_label:
 		weather_label.text = ["WEATHER: CLEAR", "WEATHER: FOGGY", "WEATHER: RAIN"][weather_mode]
 	if player and safehouse_hint:
@@ -308,6 +319,7 @@ func _spawn_vehicle() -> void:
 	car.handling_upgrade_level = saved_handling_upgrade
 	car.max_speed = 28.0 + float(saved_speed_upgrade) * 4.0
 	add_child(car)
+	car.set_weather(weather_mode)
 	var blue_car = CAR_SCRIPT.new()
 	blue_car.vehicle_label = "BLUE COUPE"
 	blue_car.paint_color = Color(0.04, 0.22, 0.85)
@@ -357,6 +369,7 @@ func _spawn_traffic_and_cash() -> void:
 		traffic.travel_axis = Vector3.FORWARD if i % 2 == 0 else Vector3.BACK
 		traffic.speed = 5.0 + float(i % 4) * 1.2
 		traffic.travel_limit = 145.0
+		traffic.near_miss.connect(_on_near_miss_reward)
 		add_child(traffic)
 	var cash_spots: Array[Vector3] = [
 		Vector3(-3, 1, -22), Vector3(-3, 1, -50), Vector3(-3, 1, -78),
@@ -372,6 +385,10 @@ func _spawn_traffic_and_cash() -> void:
 		pickup.position = spot
 		pickup.collected.connect(_on_cash_collected)
 		add_child(pickup)
+
+func _on_near_miss_reward(amount: int) -> void:
+	_on_cash_collected(amount)
+	_notify("NEAR MISS BONUS +$%d" % amount)
 
 func _on_cash_collected(amount: int) -> void:
 	cash_total += amount
@@ -552,6 +569,11 @@ func _build_hud() -> void:
 	gps_label.position = Vector2(18, 468)
 	gps_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(gps_label)
+	engine_label = Label.new()
+	engine_label.text = "ENGINE: --"
+	engine_label.position = Vector2(18, 520)
+	engine_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(engine_label)
 	weapon_label = Label.new()
 	weapon_label.text = "WEAPON: PISTOL"
 	weapon_label.position = Vector2(18, 208)
@@ -783,6 +805,8 @@ func _cycle_weather() -> void:
 		sky_material.sky_horizon_color = [Color(0.72, 0.82, 0.9), Color(0.48, 0.5, 0.52), Color(0.28, 0.36, 0.45)][weather_mode]
 	if rain_particles:
 		rain_particles.emitting = weather_mode == 2
+	for vehicle_node in get_tree().get_nodes_in_group("drivable_vehicles"):
+		vehicle_node.set_weather(weather_mode)
 	_notify(["CLEAR WEATHER", "FOG HAS MOVED IN", "RAIN HAS STARTED"][weather_mode])
 	_save_game()
 
