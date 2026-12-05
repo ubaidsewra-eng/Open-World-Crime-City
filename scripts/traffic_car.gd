@@ -119,8 +119,11 @@ func _process(delta: float) -> void:
 		brake_lamp_left.visible = braking
 		brake_lamp_right.visible = braking
 	position += forward * safe_speed * delta
-	if position.distance_to(start_position) > travel_limit:
-		position = start_position
+	# Keep avenue traffic circulating inside the expanded playable city.
+	if position.z < -280.0:
+		position.z = 280.0
+	elif position.z > 280.0:
+		position.z = -280.0
 
 func _on_near_miss_body_entered(body: Node3D) -> void:
 	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
