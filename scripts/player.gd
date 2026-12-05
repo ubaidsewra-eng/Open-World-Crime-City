@@ -1,0 +1,65 @@
+extends CharacterBody3D
+class_name CityPlayer
+
+@export var walk_speed := 6.0
+@export var sprint_speed := 9.0
+@export var jump_velocity := 5.2
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var active := true
+var vehicle: Node3D
+var camera_pivot: Node3D
+
+func _ready() -> void:
+	name = "Player"
+	var collider := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.42
+	capsule.height = 1.8
+	collider.shape = capsule
+	collider.position.y = 0.9
+	add_child(collider)
+	var body_mesh := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.4
+	mesh.height = 1.8
+	body_mesh.mesh = mesh
+	body_mesh.position.y = 0.9
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.28, 0.8)
+	body_mesh.material_override = mat
+	add_child(body_mesh)
+	camera_pivot = Node3D.new()
+	camera_pivot.position = Vector3(0, 1.55, 0)
+	add_child(camera_pivot)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 2.0, 5.5)
+	camera.rotation_degrees.x = -14
+	camera.current = true
+	camera_pivot.add_child(camera)
+
+func _physics_process(delta: float) -> void:
+	if not active:
+		return
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("jump"):
+		velocity.y = jump_velocity
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if direction.length() > 0.1:
+		var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+	move_and_slide()
+	if Input.is_action_just_pressed("interact") and vehicle != null:
+		if global_position.distance_to(vehicle.global_position) < 4.0:
+			vehicle.call("enter_vehicle", self)
+
+func set_driving(value: bool) -> void:
+	active = not value
+	visible = not value
+	set_physics_process(not value)
