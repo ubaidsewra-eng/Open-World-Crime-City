@@ -99,7 +99,12 @@ func _try_start_crossing() -> bool:
 		if light.traffic_go:
 			continue
 		var offset: Vector3 = global_position - light.global_position
-		if absf(offset.x) > 5.0 or absf(offset.z) < 5.5 or absf(offset.z) > 11.5:
+		var cross_direction := Vector3.ZERO
+		if absf(offset.x) <= 5.0 and absf(offset.z) >= 5.5 and absf(offset.z) <= 11.5:
+			cross_direction = Vector3(0, 0, -signf(offset.z))
+		elif absf(offset.z) <= 5.0 and absf(offset.x) >= 5.5 and absf(offset.x) <= 11.5:
+			cross_direction = Vector3(-signf(offset.x), 0, 0)
+		else:
 			continue
 		var blocked := false
 		for vehicle in get_tree().get_nodes_in_group("city_traffic"):
@@ -108,7 +113,7 @@ func _try_start_crossing() -> bool:
 				break
 		if blocked:
 			return false
-		crossing_target = global_position + Vector3(0, 0, -signf(offset.z) * 14.0)
+		crossing_target = global_position + cross_direction * 14.0
 		crossing_active = true
 		return true
 	return false
