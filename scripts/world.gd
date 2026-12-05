@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 		var nearby_shop := _nearest_city_shop()
 		shop_prompt.text = "SHOP: %s — O TO BUY" % nearby_shop.name if not nearby_shop.is_empty() else ""
 	if interior_prompt:
-		interior_prompt.text = "K: EXIT %s" % active_interior if not active_interior.is_empty() else _nearby_interior_prompt()
+		interior_prompt.text = _interior_action_prompt()
 	if progression_label:
 		var xp_goal := player_level * 500
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
@@ -775,6 +775,9 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "ENTER / EXIT", "interact")
 	_add_touch_button(mobile, "SHOP / BUY", "shop_interact")
 	_add_touch_button(mobile, "ENTER / EXIT BUILDING", "interior_toggle")
+	_add_touch_button(mobile, "SLEEP / REST (SAFEHOUSE)", "safehouse")
+	_add_touch_button(mobile, "BANK DEPOSIT", "bank_deposit")
+	_add_touch_button(mobile, "BANK WITHDRAW", "bank_withdraw")
 	_add_touch_button(mobile, "JUMP", "jump")
 	_add_touch_button(mobile, "MELEE", "attack")
 	_add_touch_button(mobile, "SHOOT", "shoot")
@@ -1019,6 +1022,10 @@ func _build_city_interiors() -> void:
 	_box(Vector3(1.0, 1.0, 0.12), bank_interior + Vector3(0, 1.5, 5.18), _material(Color(0.12, 0.16, 0.22)))
 	_add_interior_sign(safehouse_interior + Vector3(0, 2.8, -5.75), "SAFEHOUSE")
 	_add_interior_sign(bank_interior + Vector3(0, 2.8, -5.75), "CITY BANK")
+	# A visible ATM terminal beside the teller counter.
+	_box(Vector3(1.0, 1.7, 0.65), bank_interior + Vector3(-4.7, 0.85, -1.2), _material(Color(0.12, 0.16, 0.2)))
+	_box(Vector3(0.72, 0.52, 0.08), bank_interior + Vector3(-4.7, 1.35, -1.56), _material(Color(0.08, 0.48, 0.68)))
+	_box(Vector3(0.4, 0.08, 0.08), bank_interior + Vector3(-4.7, 0.92, -1.56), _material(Color(0.72, 0.78, 0.82)))
 
 func _build_interior_room(origin: Vector3, room_name: String) -> void:
 	var wall := _material(Color(0.62, 0.64, 0.66))
@@ -1059,6 +1066,13 @@ func _nearby_interior_prompt() -> String:
 		return "K: ENTER CITY BANK"
 	return ""
 
+func _interior_action_prompt() -> String:
+	if active_interior == "SAFEHOUSE":
+		return "K: EXIT | T: SLEEP, HEAL, RESTOCK & SAVE"
+	if active_interior == "CITY BANK":
+		return "K: EXIT | U: DEPOSIT ALL | I: WITHDRAW ALL"
+	return _nearby_interior_prompt()
+
 func _toggle_city_interior() -> void:
 	if player == null:
 		return
@@ -1084,8 +1098,8 @@ func _toggle_city_interior() -> void:
 	_notify("ENTERED " + active_interior)
 
 func _use_safehouse() -> void:
-	if player == null or player.global_position.distance_to(safehouse_position) > 12.0:
-		_notify("SAFEHOUSE IS TOO FAR")
+	if player == null or (active_interior != "SAFEHOUSE" and player.global_position.distance_to(safehouse_position) > 12.0):
+		_notify("VISIT THE SAFEHOUSE FIRST")
 		return
 	checkpoint_position = safehouse_position + Vector3(0, 0.2, 7)
 	player.respawn_position = checkpoint_position
@@ -1095,14 +1109,17 @@ func _use_safehouse() -> void:
 		player.weapon_ammo[weapon_slot] = player.weapon_capacity[weapon_slot]
 	player.ammo = player.weapon_ammo[player.weapon_index]
 	player.ammo_changed.emit(player.ammo)
-	if player.vehicle is CityVehicle and player.vehicle.driver == player:
-		player.vehicle.repair()
-	_notify("SAFEHOUSE: HEALTH, AMMO AND CHECKPOINT RESTORED")
+	if active_interior == "SAFEHOUSE":
+		world_clock = fposmod(world_clock + (8.0 / 24.0), 1.0)
+		player.stamina = 100.0
+		_notify("RESTED: 8 HOURS PASSED — HEALTH, AMMO AND STAMINA RESTORED")
+	else:
+		_notify("SAFEHOUSE: HEALTH, AMMO AND CHECKPOINT RESTORED")
 	_save_game()
 
 func _bank_deposit() -> void:
-	if player == null or player.global_position.distance_to(bank_position) > 12.0:
-		_notify("VISIT THE BANK FIRST")
+	if player == null or active_interior != "CITY BANK":
+		_notify("ENTER THE CITY BANK TO USE THE ATM")
 		return
 	if cash_total <= 0:
 		_notify("NO CASH TO DEPOSIT")
@@ -1117,8 +1134,8 @@ func _bank_deposit() -> void:
 	_save_game()
 
 func _bank_withdraw() -> void:
-	if player == null or player.global_position.distance_to(bank_position) > 12.0:
-		_notify("VISIT THE BANK FIRST")
+	if player == null or active_interior != "CITY BANK":
+		_notify("ENTER THE CITY BANK TO USE THE ATM")
 		return
 	if bank_balance <= 0:
 		_notify("BANK BALANCE IS EMPTY")
