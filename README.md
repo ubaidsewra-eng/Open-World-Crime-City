@@ -313,3 +313,16 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Standing back up checks overhead clearance first, preventing the player from expanding into a low ceiling.
 - Jump input is disabled while crouching.
 - Touchscreen crouch control and additional parkour moves are planned for the next movement pass.
+
+## Expanded city map
+- Expanded the playable city to a 15-by-15 road grid across a 640-by-640 metre ground area.
+- Added continuous outer-loop roads, sidewalks, curbs, lane dashes and a city perimeter barrier.
+- Batched lane markings and street props with MultiMesh to reduce individual scene nodes.
+- Added named destinations and district detection for the airport, industrial yard, central park, western waterfront, stadium, hospital, university and fire station.
+- Added low-poly airport apron and aircraft, industrial buildings, park paths and trees, waterfront water and boats, stadium, hospital, university and fire station landmarks.
+- Expanded the procedural building plots and spread street props throughout the full city while reserving landmark blocks.
+- Increased city pedestrians to 48 and added traffic on both north/south and east/west avenues.
+- Added traffic lights and crosswalk markings on both road directions, with pedestrian crossing behavior for both orientations.
+- Extended the minimap to show the full road grid and nearby landmark markers.
+- Added GPS destinations for all new landmarks.
+- Map generation and traffic density still require hands-on gameplay and Android device performance testing; CI validation is not a substitute for those tests.
