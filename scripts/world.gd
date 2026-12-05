@@ -247,6 +247,7 @@ func _ready() -> void:
 	_build_city()
 	_build_road_markings()
 	_build_city_bounds()
+	_build_expansion_world()
 	_build_landmark_districts()
 	_build_city_shops()
 	_build_traffic_lights()
@@ -294,7 +295,7 @@ func _build_environment() -> void:
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1280, 1280)
+	plane.size = Vector2(3200, 3200)
 	ground.mesh = plane
 	ground.position.y = -0.12
 	var ground_mat := StandardMaterial3D.new()
@@ -304,7 +305,7 @@ func _build_environment() -> void:
 	var ground_body := StaticBody3D.new()
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(1280, 0.2, 1280)
+	ground_shape.size = Vector3(3200, 0.2, 3200)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.12
 	ground_body.add_child(ground_collision)
@@ -394,23 +395,23 @@ func _build_city_bounds() -> void:
 	var wall_mat := _material(Color(0.24, 0.27, 0.29))
 	for side in [-1.0, 1.0]:
 		var vertical := StaticBody3D.new()
-		vertical.position = Vector3(side * 615.0, 2.0, 0)
+		vertical.position = Vector3(side * 1575.0, 2.0, 0)
 		var vertical_shape := CollisionShape3D.new()
 		var vertical_box := BoxShape3D.new()
-		vertical_box.size = Vector3(2.0, 4.0, 1280.0)
+		vertical_box.size = Vector3(2.0, 4.0, 3200.0)
 		vertical_shape.shape = vertical_box
 		vertical.add_child(vertical_shape)
 		add_child(vertical)
-		_box(Vector3(2.0, 4.0, 1280.0), vertical.position, wall_mat)
+		_box(Vector3(2.0, 4.0, 3200.0), vertical.position, wall_mat)
 		var horizontal := StaticBody3D.new()
-		horizontal.position = Vector3(0, 2.0, side * 615.0)
+		horizontal.position = Vector3(0, 2.0, side * 1575.0)
 		var horizontal_shape := CollisionShape3D.new()
 		var horizontal_box := BoxShape3D.new()
-		horizontal_box.size = Vector3(1280.0, 4.0, 2.0)
+		horizontal_box.size = Vector3(3200.0, 4.0, 2.0)
 		horizontal_shape.shape = horizontal_box
 		horizontal.add_child(horizontal_shape)
 		add_child(horizontal)
-		_box(Vector3(1280.0, 4.0, 2.0), horizontal.position, wall_mat)
+		_box(Vector3(3200.0, 4.0, 2.0), horizontal.position, wall_mat)
 
 
 func _is_special_city_plot(block_x: int, block_z: int) -> bool:
@@ -421,6 +422,91 @@ func _is_special_city_plot(block_x: int, block_z: int) -> bool:
 				if block_z == location_z:
 					return true
 	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0) or (block_x == 0 and block_z == -11) or (block_x == 0 and block_z == 11) or (block_x == 11 and block_z == 0) or (block_x == -11 and block_z == 0) or (block_x == 11 and block_z == -11) or (block_x == 11 and block_z == 11) or (block_x == -11 and block_z == 11) or (block_x == -11 and block_z == -11)
+
+
+
+func _build_expansion_world() -> void:
+	var highway_mat := _material(Color(0.055, 0.065, 0.075))
+	var lane_mat := _material(Color(0.92, 0.78, 0.28))
+	_box(Vector3(18, 0.09, 3000), Vector3(0, 0.015, 0), highway_mat)
+	_box(Vector3(3000, 0.09, 18), Vector3(0, 0.015, 0), highway_mat)
+	_box(Vector3(0.22, 0.045, 3000), Vector3(0, 0.075, 0), lane_mat)
+	_box(Vector3(3000, 0.045, 0.22), Vector3(0, 0.075, 0), lane_mat)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(14, 0.09, 2000), Vector3(side * 1000.0, 0.02, 0), highway_mat)
+		_box(Vector3(2000, 0.09, 14), Vector3(0, 0.02, side * 1000.0), highway_mat)
+	_build_outer_region(Vector3(0, 0, -1250), "PINEWOOD NATIONAL FOREST", Color(0.12, 0.29, 0.16), 0)
+	_build_outer_region(Vector3(900, 0, -900), "MIRROR LAKE COUNTRY", Color(0.18, 0.42, 0.52), 1)
+	_build_outer_region(Vector3(1250, 0, 0), "REDSTONE MOUNTAIN RANGE", Color(0.39, 0.36, 0.29), 2)
+	_build_outer_region(Vector3(900, 0, 900), "GRAND CANYONLAND", Color(0.55, 0.34, 0.2), 3)
+	_build_outer_region(Vector3(0, 0, 1250), "SUNCOAST ISLANDS", Color(0.16, 0.43, 0.54), 4)
+	_build_outer_region(Vector3(-900, 0, 900), "SILVERMIST WETLANDS", Color(0.23, 0.37, 0.27), 5)
+	_build_outer_region(Vector3(-1250, 0, 0), "DUSTLAND DESERT", Color(0.58, 0.45, 0.28), 6)
+	_build_outer_region(Vector3(-900, 0, -900), "GREENHAVEN FARMLANDS", Color(0.34, 0.48, 0.25), 7)
+	for region in [Vector3(0, 0, -1250), Vector3(900, 0, -900), Vector3(1250, 0, 0), Vector3(900, 0, 900), Vector3(0, 0, 1250), Vector3(-900, 0, 900), Vector3(-1250, 0, 0), Vector3(-900, 0, -900)]:
+		var direction: Vector3 = region.normalized()
+		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
+		road.rotation.y = atan2(direction.x, direction.z)
+
+
+func _build_outer_region(center: Vector3, region_name: String, tint: Color, kind: int) -> void:
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(340, 340)
+	var ground_node := MeshInstance3D.new()
+	ground_node.mesh = ground_mesh
+	ground_node.position = center + Vector3(0, 0.015, 0)
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = tint
+	ground_material.roughness = 1.0
+	ground_node.material_override = ground_material
+	add_child(ground_node)
+	match kind:
+		0, 7:
+			for i in range(13):
+				var angle := float(i) * 2.399963
+				var radius := 28.0 + float((i * 17) % 105)
+				var tree_pos := center + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
+				_box(Vector3(1.2, 9.0, 1.2), tree_pos + Vector3(0, 4.5, 0), _material(Color(0.25, 0.15, 0.09)))
+				_box(Vector3(7.0, 8.0, 7.0), tree_pos + Vector3(0, 10.0, 0), _material(Color(0.12, 0.29, 0.13)))
+			if kind == 7:
+				_box(Vector3(24, 7, 18), center + Vector3(0, 3.5, 0), _material(Color(0.65, 0.53, 0.36)))
+				_box(Vector3(7, 12, 7), center + Vector3(25, 6, -18), _material(Color(0.72, 0.68, 0.55)))
+		1:
+			var lake := PlaneMesh.new()
+			lake.size = Vector2(175, 145)
+			var water := MeshInstance3D.new()
+			water.mesh = lake
+			water.position = center + Vector3(0, 0.22, 0)
+			water.material_override = _material(Color(0.08, 0.42, 0.62, 0.88))
+			add_child(water)
+			_box(Vector3(26, 5, 18), center + Vector3(110, 2.5, 70), _material(Color(0.66, 0.58, 0.43)))
+		2, 3:
+			for i in range(7):
+				var peak := center + Vector3(-120 + float(i) * 40, 0, float((i % 3) * 45 - 45))
+				var mountain := _box(Vector3(42, 48 + float(i % 3) * 18, 42), peak + Vector3(0, 24 + float(i % 3) * 9, 0), _material(tint.darkened(0.16)))
+				mountain.rotation.y = float(i) * 0.31
+			_box(Vector3(55, 2, 12), center + Vector3(0, 1, 105), _material(Color(0.2, 0.2, 0.19)))
+		4:
+			var lagoon := PlaneMesh.new()
+			lagoon.size = Vector2(230, 130)
+			var lagoon_node := MeshInstance3D.new()
+			lagoon_node.mesh = lagoon
+			lagoon_node.position = center + Vector3(0, 0.18, 0)
+			lagoon_node.material_override = _material(Color(0.06, 0.38, 0.55))
+			add_child(lagoon_node)
+			for i in range(5):
+				_box(Vector3(35, 0.7, 25), center + Vector3(-110 + float(i) * 55, 0.5, 100), _material(Color(0.72, 0.64, 0.42)))
+		5:
+			for i in range(10):
+				var marsh_tree := center + Vector3(-115 + float(i) * 25, 0, float((i % 4) * 28 - 40))
+				_box(Vector3(0.8, 6, 0.8), marsh_tree + Vector3(0, 3, 0), _material(Color(0.25, 0.19, 0.12)))
+				_box(Vector3(4.5, 3.5, 4.5), marsh_tree + Vector3(0, 7, 0), _material(Color(0.22, 0.31, 0.19)))
+		6:
+			for i in range(9):
+				var dune := _box(Vector3(42, 5 + float(i % 3) * 2, 30), center + Vector3(-100 + float(i) * 24, 2.5, float((i % 3) * 38 - 40)), _material(Color(0.69, 0.52, 0.31)))
+				dune.rotation.y = float(i) * 0.22
+			_box(Vector3(22, 10, 16), center + Vector3(0, 5, 0), _material(Color(0.52, 0.4, 0.29)))
+	_add_landmark_sign(center + Vector3(0, 28, -145), region_name)
 
 
 func _build_landmark_districts() -> void:
@@ -1624,6 +1710,22 @@ func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 
 func _district_name(pos: Vector3) -> String:
 
+	if pos.distance_to(Vector3(0, 0, -1250)) < 190.0:
+		return "PINEWOOD NATIONAL FOREST"
+	if pos.distance_to(Vector3(900, 0, -900)) < 190.0:
+		return "MIRROR LAKE COUNTRY"
+	if pos.distance_to(Vector3(1250, 0, 0)) < 190.0:
+		return "REDSTONE MOUNTAIN RANGE"
+	if pos.distance_to(Vector3(900, 0, 900)) < 190.0:
+		return "GRAND CANYONLAND"
+	if pos.distance_to(Vector3(0, 0, 1250)) < 190.0:
+		return "SUNCOAST ISLANDS"
+	if pos.distance_to(Vector3(-900, 0, 900)) < 190.0:
+		return "SILVERMIST WETLANDS"
+	if pos.distance_to(Vector3(-1250, 0, 0)) < 190.0:
+		return "DUSTLAND DESERT"
+	if pos.distance_to(Vector3(-900, 0, -900)) < 190.0:
+		return "GREENHAVEN FARMLANDS"
 	if pos.distance_to(Vector3(0, 0, -420)) < 34.0:
 		return "NORTH SUBURBS"
 	if pos.distance_to(Vector3(0, 0, 420)) < 34.0:
