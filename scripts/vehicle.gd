@@ -272,8 +272,6 @@ func _physics_process(delta: float) -> void:
 		damage_smoke.emitting = health < 55
 	if damage_sparks:
 		damage_sparks.emitting = health < 25
-	if damage_sparks:
-		damage_sparks.emitting = health < 25
 	if driver == null:
 		if drift_particles:
 			drift_particles.emitting = false
