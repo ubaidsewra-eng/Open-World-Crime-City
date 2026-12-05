@@ -173,7 +173,7 @@ func _build_hud() -> void:
 	health_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(health_label)
 	var hint := Label.new()
-	hint.text = "WASD: MOVE / DRIVE     SPACE: JUMP     SHIFT: SPRINT     F: POLICE CHASE"
+	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   SHIFT: SPRINT   Q: ATTACK   F: POLICE"
 	hint.position = Vector2(18, 106)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
@@ -196,6 +196,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "▼  REVERSE", "move_back")
 	_add_touch_button(mobile, "ENTER / EXIT", "interact")
 	_add_touch_button(mobile, "JUMP", "jump")
+	_add_touch_button(mobile, "ATTACK", "attack")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
