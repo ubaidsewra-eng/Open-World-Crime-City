@@ -244,6 +244,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_city()
 	_build_road_markings()
+	_build_city_bounds()
 	_build_landmark_districts()
 	_build_city_shops()
 	_build_traffic_lights()
@@ -387,6 +388,29 @@ func _build_road_markings() -> void:
 	_box(Vector3(620, 0.08, 8), Vector3(0, 0.01, 300), ring_mat)
 
 
+func _build_city_bounds() -> void:
+	var wall_mat := _material(Color(0.24, 0.27, 0.29))
+	for side in [-1.0, 1.0]:
+		var vertical := StaticBody3D.new()
+		vertical.position = Vector3(side * 315.0, 2.0, 0)
+		var vertical_shape := CollisionShape3D.new()
+		var vertical_box := BoxShape3D.new()
+		vertical_box.size = Vector3(2.0, 4.0, 640.0)
+		vertical_shape.shape = vertical_box
+		vertical.add_child(vertical_shape)
+		add_child(vertical)
+		_box(Vector3(2.0, 4.0, 640.0), vertical.position, wall_mat)
+		var horizontal := StaticBody3D.new()
+		horizontal.position = Vector3(0, 2.0, side * 315.0)
+		var horizontal_shape := CollisionShape3D.new()
+		var horizontal_box := BoxShape3D.new()
+		horizontal_box.size = Vector3(640.0, 4.0, 2.0)
+		horizontal_shape.shape = horizontal_box
+		horizontal.add_child(horizontal_shape)
+		add_child(horizontal)
+		_box(Vector3(640.0, 4.0, 2.0), horizontal.position, wall_mat)
+
+
 func _is_special_city_plot(block_x: int, block_z: int) -> bool:
 	# Reserve one complete city block in each outer district for a recognizable landmark.
 	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0)
@@ -466,6 +490,10 @@ func _build_stadium_district() -> void:
 	_box(Vector3(25, 4.0, 25), center + Vector3(0, 2.0, 0), _material(Color(0.58, 0.6, 0.62)))
 	_box(Vector3(20, 0.45, 20), center + Vector3(0, 4.2, 0), _material(Color(0.12, 0.36, 0.2)))
 	_box(Vector3(8, 0.3, 5), center + Vector3(0, 4.6, 0), _material(Color(0.82, 0.82, 0.76)))
+	for x in [-14.0, 14.0]:
+		for z in [-14.0, 14.0]:
+			_box(Vector3(0.35, 8.0, 0.35), center + Vector3(x, 4.0, z), _material(Color(0.2, 0.22, 0.24)))
+			_box(Vector3(1.8, 0.25, 1.8), center + Vector3(x, 8.2, z), _material(Color(0.95, 0.82, 0.55)))
 	_add_landmark_sign(center + Vector3(0, 7.0, -15), "CITY STADIUM")
 
 
@@ -476,6 +504,8 @@ func _build_hospital_district() -> void:
 	_box(Vector3(23, 0.5, 20), center + Vector3(0, 9.25, 0), _material(Color(0.18, 0.28, 0.36)))
 	_box(Vector3(5, 0.22, 1.2), center + Vector3(0, 7.0, -9.2), _material(Color(0.82, 0.08, 0.08)))
 	_box(Vector3(1.2, 0.22, 5), center + Vector3(0, 7.0, -9.2), _material(Color(0.82, 0.08, 0.08)))
+	_box(Vector3(2.2, 0.18, 1.2), center + Vector3(0, 10.1, 0), _material(Color(0.82, 0.08, 0.08)))
+	_box(Vector3(1.2, 0.18, 2.2), center + Vector3(0, 10.1, 0), _material(Color(0.82, 0.08, 0.08)))
 	_add_landmark_sign(center + Vector3(0, 11.0, -15), "CITY HOSPITAL")
 
 
@@ -485,6 +515,8 @@ func _build_university_district() -> void:
 	_box(Vector3(20, 7, 12), center + Vector3(0, 3.5, -5), _material(Color(0.68, 0.58, 0.43)))
 	_box(Vector3(22, 0.45, 14), center + Vector3(0, 7.2, -5), _material(Color(0.22, 0.25, 0.29)))
 	_box(Vector3(7, 5, 7), center + Vector3(0, 2.5, 8), _material(Color(0.72, 0.72, 0.66)))
+	_box(Vector3(2.0, 5.0, 2.0), center + Vector3(0, 2.5, -12), _material(Color(0.56, 0.46, 0.32)))
+	_box(Vector3(8.0, 0.3, 1.2), center + Vector3(0, 5.2, -12), _material(Color(0.2, 0.24, 0.28)))
 	_add_landmark_sign(center + Vector3(0, 9.0, -15), "CITY UNIVERSITY")
 
 
