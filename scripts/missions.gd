@@ -2,20 +2,51 @@ extends Node
 class_name CityMissionManager
 
 signal mission_updated(title: String, progress: String)
+signal reward_earned(amount: int)
+
 var mission_index := 0
 var completed := false
 var player: Node3D
 var car: Node3D
-var mission_titles := ["FIRST DRIVE: Get into your car", "CITY TOUR: Drive 250 metres", "DELIVERY: Reach the central plaza"]
+var mission_titles := [
+	"FIRST DRIVE: Get into your car",
+	"CITY TOUR: Drive 250 metres",
+	"PLAZA RUN: Reach the central plaza",
+	"DOCK DELIVERY: Reach the waterfront",
+	"NORTH CHECKPOINT: Reach the north district"
+]
+var targets := [
+	Vector3.ZERO,
+	Vector3.ZERO,
+	Vector3(0, 0, -40),
+	Vector3(-80, 0, -80),
+	Vector3(80, 0, 80)
+]
 var drive_distance := 0.0
 var last_position := Vector3.ZERO
+var marker: MeshInstance3D
 
 func _ready() -> void:
-	last_position = Vector3.ZERO
-
-func _process(_delta: float) -> void:
+	marker = MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 1.1
+	mesh.bottom_radius = 1.1
+	mesh.height = 0.18
+	marker.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.1, 0.95, 0.35)
+	material.emission_enabled = true
+	material.emission = Color(0.05, 0.8, 0.18)
+	marker.material_override = material
+	marker.position = targets[2] + Vector3.UP * 0.25
+	add_child(marker)
+	mission_updated.emit(mission_titles[0], "Enter the red car")
+	
+func _process(delta: float) -> void:
 	if completed or player == null or car == null:
 		return
+	if marker:
+		marker.rotate_y(delta * 1.8)
 	if mission_index == 0:
 		if car.get("driver") == player:
 			_advance()
@@ -25,13 +56,27 @@ func _process(_delta: float) -> void:
 			last_position = car.global_position
 			if drive_distance >= 250.0:
 				_advance()
-	elif mission_index == 2:
-		if car.global_position.distance_to(Vector3(0, car.global_position.y, -40)) < 8.0:
-			completed = true
-			mission_updated.emit("MISSION COMPLETE", "You finished the starter missions!")
+		else:
+			last_position = car.global_position
+	elif mission_index >= 2:
+		var target: Vector3 = targets[mission_index]
+		if car.global_position.distance_to(target) < 9.0:
+			if mission_index == targets.size() - 1:
+				completed = true
+				reward_earned.emit(250)
+				if marker:
+					marker.visible = false
+				mission_updated.emit("ALL MISSIONS COMPLETE", "You earned $250. City explorer!")
+			else:
+				_advance()
 
 func _advance() -> void:
 	mission_index += 1
+	reward_earned.emit(100)
 	if mission_index == 1:
 		last_position = car.global_position
-	mission_updated.emit(mission_titles[mission_index], "Follow the objective marker")
+	if mission_index < mission_titles.size():
+		if marker and mission_index >= 2:
+			marker.position = targets[mission_index] + Vector3.UP * 0.25
+		var progress := "Drive 250 metres" if mission_index == 1 else "Follow the green objective marker"
+		mission_updated.emit(mission_titles[mission_index], progress)
