@@ -14,7 +14,13 @@ var interact_lock := 0.0
 var health := 100
 var collision_lock := 0.0
 var nitro := 100.0
+var fuel := 100.0
+var speed_upgrade_level := 0
+var handling_upgrade_level := 0
 var boost_lock := 0.0
+var horn_flash_timer := 0.0
+var reverse_lamp_left: MeshInstance3D
+var reverse_lamp_right: MeshInstance3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
 signal vehicle_health_changed(value: int)
@@ -91,6 +97,24 @@ func _ready() -> void:
 	headlight_right.light_energy = 2.2
 	headlight_right.visible = false
 	add_child(headlight_right)
+	var reverse_mat := StandardMaterial3D.new()
+	reverse_mat.albedo_color = Color(1.0, 0.95, 0.8)
+	reverse_mat.emission_enabled = true
+	reverse_mat.emission = Color(0.8, 0.8, 0.65)
+	reverse_lamp_left = MeshInstance3D.new()
+	var reverse_mesh := BoxMesh.new()
+	reverse_mesh.size = Vector3(0.3, 0.12, 0.06)
+	reverse_lamp_left.mesh = reverse_mesh
+	reverse_lamp_left.position = Vector3(-0.62, 0.62, 2.02)
+	reverse_lamp_left.material_override = reverse_mat
+	reverse_lamp_left.visible = false
+	add_child(reverse_lamp_left)
+	reverse_lamp_right = MeshInstance3D.new()
+	reverse_lamp_right.mesh = reverse_mesh
+	reverse_lamp_right.position = Vector3(0.62, 0.62, 2.02)
+	reverse_lamp_right.material_override = reverse_mat
+	reverse_lamp_right.visible = false
+	add_child(reverse_lamp_right)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.6, 0)
 	add_child(pivot)
@@ -102,6 +126,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	collision_lock = maxf(0.0, collision_lock - delta)
 	boost_lock = maxf(0.0, boost_lock - delta)
+	horn_flash_timer = maxf(0.0, horn_flash_timer - delta)
 	if driver == null:
 		return
 	interact_lock = maxf(0.0, interact_lock - delta)
@@ -115,11 +140,24 @@ func _physics_process(delta: float) -> void:
 		nitro = minf(100.0, nitro + 10.0 * delta)
 	if Input.is_action_just_pressed("horn"):
 		boost_lock = 0.35
+		horn_flash_timer = 0.35
 	var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 	var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
-	current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
+	if fuel <= 0.0:
+		throttle = 0.0
+	elif absf(throttle) > 0.05:
+		fuel = maxf(0.0, fuel - 0.32 * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
+	if Input.is_action_pressed("handbrake"):
+		current_speed = move_toward(current_speed, 0.0, acceleration * 3.0 * delta)
+	else:
+		current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
+	if reverse_lamp_left:
+		reverse_lamp_left.visible = current_speed < -0.5
+		reverse_lamp_right.visible = current_speed < -0.5
+	if camera:
+		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 	if abs(current_speed) > 0.5:
-		rotate_y(-steer * steering_speed * delta * sign(current_speed))
+		rotate_y(-steer * steering_speed * (1.0 + handling_upgrade_level * 0.12) * delta * sign(current_speed))
 	var forward := -global_transform.basis.z
 	velocity.x = forward.x * current_speed
 	velocity.z = forward.z * current_speed
@@ -154,6 +192,26 @@ func set_headlights(enabled: bool) -> void:
 func repair() -> void:
 	health = 100
 	vehicle_health_changed.emit(health)
+
+func upgrade_speed() -> void:
+	speed_upgrade_level = mini(3, speed_upgrade_level + 1)
+	max_speed = 28.0 + float(speed_upgrade_level) * 4.0
+
+func upgrade_handling() -> void:
+	handling_upgrade_level = mini(3, handling_upgrade_level + 1)
+
+func repaint(color: Color) -> void:
+	paint_color = color
+	var body := get_child(1) as MeshInstance3D
+	if body:
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = color
+		paint.metallic = 0.55
+		paint.roughness = 0.28
+		body.material_override = paint
+
+func refuel() -> void:
+	fuel = 100.0
 
 func enter_vehicle(player: CityPlayer) -> void:
 	if driver != null:
