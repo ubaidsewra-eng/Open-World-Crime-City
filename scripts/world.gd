@@ -240,6 +240,7 @@ func _ready() -> void:
 	_start_missions()
 	_start_side_jobs()
 	_start_gps()
+	_build_game_menu()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
