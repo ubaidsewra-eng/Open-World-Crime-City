@@ -13,6 +13,7 @@ var housing: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("city_traffic_lights")
+	elapsed = phase_offset
 	var pole := MeshInstance3D.new()
 	var pole_mesh := BoxMesh.new()
 	pole_mesh.size = Vector3(0.16, 4.8, 0.16)
@@ -33,7 +34,7 @@ func _ready() -> void:
 	_update_lights()
 
 func _process(delta: float) -> void:
-	elapsed = fposmod(elapsed + delta + phase_offset, cycle_length)
+	elapsed = fposmod(elapsed + delta, cycle_length)
 	_update_lights()
 
 func _update_lights() -> void:
