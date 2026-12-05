@@ -588,6 +588,9 @@ func _spawn_city_life() -> void:
 		var pedestrian := PEDESTRIAN_SCRIPT.new()
 		var block_x := population_rng.randi_range(-7, 6)
 		var block_z := population_rng.randi_range(-7, 6)
+		while _is_special_city_plot(block_x, block_z):
+			block_x = population_rng.randi_range(-7, 6)
+			block_z = population_rng.randi_range(-7, 6)
 		var sidewalk_axis := population_rng.randi_range(0, 1)
 		var sidewalk_side := -1.0 if population_rng.randf() < 0.5 else 1.0
 		var offset := population_rng.randf_range(11.0, 14.0) * sidewalk_side
