@@ -23,7 +23,7 @@ func _draw() -> void:
 		draw_circle(garage_point, 4.0, Color(0.1, 0.85, 0.95))
 	var safe_point := center + Vector2(safehouse_position.x - player_position.x, safehouse_position.z - player_position.z) * 0.38
 	var bank_point := center + Vector2(bank_position.x - player_position.x, bank_position.z - player_position.z) * 0.38
-	var landmarks := [Vector3(180, 0, -220), Vector3(-220, 0, -220), Vector3(180, 0, 180), Vector3(-220, 0, 180), Vector3(220, 0, 220), Vector3(220, 0, 20), Vector3(-220, 0, 220), Vector3(-220, 0, 20)]
+	var landmarks := [Vector3(180, 0, -220), Vector3(-220, 0, -220), Vector3(180, 0, 180), Vector3(-220, 0, 180), Vector3(220, 0, 220), Vector3(220, 0, 20), Vector3(-220, 0, 220), Vector3(-220, 0, 20), Vector3(0, 0, -440), Vector3(0, 0, 440), Vector3(440, 0, 0), Vector3(-440, 0, 0), Vector3(440, 0, -440), Vector3(440, 0, 440), Vector3(-440, 0, 440), Vector3(-440, 0, -440)]
 	if Rect2(Vector2.ZERO, size).has_point(safe_point):
 		draw_circle(safe_point, 4.0, Color(0.15, 0.95, 0.35))
 	if Rect2(Vector2.ZERO, size).has_point(bank_point):
