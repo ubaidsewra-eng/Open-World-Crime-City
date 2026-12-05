@@ -20,6 +20,7 @@ var wanted_level := 0
 var escape_time := 0.0
 var wanted_label: Label
 var vehicle_health_label: Label
+var ammo_label: Label
 
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("wanted"):
@@ -133,6 +134,7 @@ func _spawn_player() -> void:
 	player.position = Vector3(-3, 0.2, 5)
 	player.vehicle = car
 	player.health_changed.connect(_on_health_changed)
+	player.ammo_changed.connect(_on_ammo_changed)
 	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
 	add_child(player)
 
@@ -225,7 +227,7 @@ func _build_hud() -> void:
 	health_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(health_label)
 	var hint := Label.new()
-	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   SHIFT: SPRINT   Q: ATTACK   F: WANTED"
+	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   Q: MELEE   CLICK: SHOOT   R: RELOAD"
 	hint.position = Vector2(18, 130)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
@@ -237,6 +239,11 @@ func _build_hud() -> void:
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
 	mission_label.position = Vector2(18, 182)
+	ammo_label = Label.new()
+	ammo_label.text = "AMMO: 12 / 12"
+	ammo_label.position = Vector2(18, 208)
+	ammo_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(ammo_label)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(mission_label)
 	var mobile := VBoxContainer.new()
@@ -253,7 +260,9 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "▼  REVERSE", "move_back")
 	_add_touch_button(mobile, "ENTER / EXIT", "interact")
 	_add_touch_button(mobile, "JUMP", "jump")
-	_add_touch_button(mobile, "ATTACK", "attack")
+	_add_touch_button(mobile, "MELEE", "attack")
+	_add_touch_button(mobile, "SHOOT", "shoot")
+	_add_touch_button(mobile, "RELOAD", "reload")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
 
@@ -308,3 +317,7 @@ func _save_game() -> void:
 	var save := ConfigFile.new()
 	save.set_value("player", "cash", cash_total)
 	save.save("user://city_save.cfg")
+
+func _on_ammo_changed(value: int) -> void:
+	if ammo_label:
+		ammo_label.text = "AMMO: " + str(value) + " / 12"
