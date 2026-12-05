@@ -28,6 +28,13 @@ func _draw() -> void:
 		draw_circle(safe_point, 4.0, Color(0.15, 0.95, 0.35))
 	if Rect2(Vector2.ZERO, size).has_point(bank_point):
 		draw_circle(bank_point, 4.0, Color(0.2, 0.65, 1.0))
+	var location_grid := [-14, -12, -9, -7, -4, -2, 1, 3, 8, 13]
+	for block_x in location_grid:
+		for block_z in location_grid:
+			var location_position := Vector3(block_x * 40.0 + 20.0, 0, block_z * 40.0 + 20.0)
+			var location_point := center + Vector2(location_position.x - player_position.x, location_position.z - player_position.z) * 0.38
+			if Rect2(Vector2.ZERO, size).has_point(location_point):
+				draw_circle(location_point, 2.0, Color(0.35, 0.85, 1.0))
 	for landmark in landmarks:
 		var landmark_point := center + Vector2(landmark.x - player_position.x, landmark.z - player_position.z) * 0.38
 		if Rect2(Vector2.ZERO, size).has_point(landmark_point):
