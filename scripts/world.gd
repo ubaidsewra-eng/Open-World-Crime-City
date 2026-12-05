@@ -315,6 +315,7 @@ func _spawn_city_life() -> void:
 	for i in range(16):
 		var pedestrian := PEDESTRIAN_SCRIPT.new()
 		pedestrian.position = Vector3(-12.0 + float(i % 5) * 5.0, 0.2, -8.0 - float(i / 5) * 5.0)
+		pedestrian.cash_dropped.connect(_spawn_cash_drop)
 		add_child(pedestrian)
 	police = POLICE_SCRIPT.new()
 	police.position = Vector3(0, 0.2, -28)
@@ -832,6 +833,13 @@ func _start_side_jobs() -> void:
 	side_jobs.reward_earned.connect(_on_mission_reward)
 	side_jobs.status_changed.connect(_notify)
 	add_child(side_jobs)
+
+func _spawn_cash_drop(drop_position: Vector3, amount: int) -> void:
+	var drop := CASH_SCRIPT.new()
+	drop.position = drop_position + Vector3.UP * 0.45
+	drop.amount = amount
+	drop.collected.connect(_on_cash_collected)
+	add_child(drop)
 
 func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 	var pickup := Area3D.new()
