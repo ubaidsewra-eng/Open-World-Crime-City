@@ -3,6 +3,7 @@ class_name CityPlayer
 
 signal health_changed(value: int)
 signal player_died
+signal ammo_changed(value: int)
 
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
@@ -14,6 +15,8 @@ var camera_pivot: Node3D
 var health := 100
 var damage_lock := 0.0
 var attack_cooldown := 0.0
+var shoot_cooldown := 0.0
+var ammo := 12
 
 func _ready() -> void:
 	name = "Player"
@@ -47,10 +50,15 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	if not active:
 		return
 	if Input.is_action_just_pressed("attack"):
 		attack()
+	if Input.is_action_pressed("shoot"):
+		shoot()
+	if Input.is_action_just_pressed("reload"):
+		reload_weapon()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
@@ -98,3 +106,21 @@ func attack() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider.has_method("take_damage"):
 		hit.collider.take_damage(35)
+
+func shoot() -> void:
+	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
+		return
+	shoot_cooldown = 0.28
+	ammo -= 1
+	ammo_changed.emit(ammo)
+	var start := global_position + Vector3.UP * 1.25
+	var finish := start - global_transform.basis.z * 45.0
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit and hit.collider.has_method("take_damage"):
+		hit.collider.take_damage(50)
+
+func reload_weapon() -> void:
+	ammo = 12
+	ammo_changed.emit(ammo)
