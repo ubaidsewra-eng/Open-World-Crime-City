@@ -5,6 +5,7 @@ var target: Node3D
 var speed := 10.5
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var patrol_angle := 0.0
+var attack_cooldown := 0.0
 
 func _ready() -> void:
 	var body := MeshInstance3D.new()
@@ -26,6 +27,7 @@ func _ready() -> void:
 	add_child(collision)
 
 func _physics_process(delta: float) -> void:
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if target == null:
 		return
 	var offset := target.global_position - global_position
@@ -35,6 +37,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = direction.z * speed
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 4.0)
 	else:
+		if attack_cooldown == 0.0 and target.has_method("take_damage"):
+			target.take_damage(8)
+			attack_cooldown = 1.2
 		velocity.x = move_toward(velocity.x, 0.0, speed * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * delta)
 	if not is_on_floor():
