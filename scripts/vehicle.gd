@@ -29,6 +29,8 @@ var fuel_warning_sent := false
 var wheel_nodes: Array[MeshInstance3D] = []
 var nitro_particles: CPUParticles3D
 var damage_smoke: CPUParticles3D
+var drift_particles: CPUParticles3D
+var damage_sparks: CPUParticles3D
 var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
@@ -179,6 +181,42 @@ func _ready() -> void:
 	damage_smoke.position = Vector3(0, 1.0, 1.65)
 	damage_smoke.emitting = false
 	add_child(damage_smoke)
+	drift_particles = CPUParticles3D.new()
+	drift_particles.amount = 14
+	drift_particles.lifetime = 0.55
+	drift_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	drift_particles.emission_box_extents = Vector3(1.1, 0.08, 0.55)
+	drift_particles.direction = Vector3(0, 1, 0)
+	drift_particles.spread = 25.0
+	drift_particles.initial_velocity_min = 0.3
+	drift_particles.initial_velocity_max = 1.0
+	drift_particles.gravity = Vector3(0, 0.5, 0)
+	drift_particles.color = Color(0.28, 0.28, 0.28, 0.4)
+	var tire_smoke := SphereMesh.new()
+	tire_smoke.radius = 0.1
+	tire_smoke.height = 0.2
+	drift_particles.mesh = tire_smoke
+	drift_particles.position = Vector3(0, 0.28, 1.15)
+	drift_particles.emitting = false
+	add_child(drift_particles)
+	damage_sparks = CPUParticles3D.new()
+	damage_sparks.amount = 8
+	damage_sparks.lifetime = 0.22
+	damage_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	damage_sparks.emission_sphere_radius = 0.18
+	damage_sparks.direction = Vector3(0, 0.2, 0)
+	damage_sparks.spread = 180.0
+	damage_sparks.initial_velocity_min = 1.5
+	damage_sparks.initial_velocity_max = 4.0
+	damage_sparks.gravity = Vector3(0, -8, 0)
+	damage_sparks.color = Color(1.0, 0.42, 0.06, 0.9)
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.035
+	spark_mesh.height = 0.07
+	damage_sparks.mesh = spark_mesh
+	damage_sparks.position = Vector3(0, 0.8, 1.7)
+	damage_sparks.emitting = false
+	add_child(damage_sparks)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.6, 0)
 	add_child(pivot)
@@ -195,12 +233,20 @@ func _physics_process(delta: float) -> void:
 		front_lamp_material.emission = Color(1.0, 0.85, 0.25) if horn_flash_timer > 0.0 else Color(1.0, 0.8, 0.42)
 	if damage_smoke:
 		damage_smoke.emitting = health < 55
+	if damage_sparks:
+		damage_sparks.emitting = health < 25
+	if damage_sparks:
+		damage_sparks.emitting = health < 25
 	if driver == null:
+		if drift_particles:
+			drift_particles.emitting = false
 		if nitro_particles:
 			nitro_particles.emitting = false
 		return
 	if nitro_particles:
 		nitro_particles.emitting = Input.is_action_pressed("nitro") and nitro > 0.0
+	if drift_particles:
+		drift_particles.emitting = Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0
 	interact_lock = maxf(0.0, interact_lock - delta)
 	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
@@ -220,7 +266,7 @@ func _physics_process(delta: float) -> void:
 	elif absf(throttle) > 0.05:
 		fuel = maxf(0.0, fuel - 0.32 * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
 	if Input.is_action_pressed("handbrake"):
-		current_speed = move_toward(current_speed, 0.0, acceleration * 3.0 * delta)
+		current_speed = move_toward(current_speed, 0.0, acceleration * 1.4 * delta)
 	else:
 		current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
 	if reverse_lamp_left:
@@ -237,7 +283,8 @@ func _physics_process(delta: float) -> void:
 	if camera:
 		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 	if abs(current_speed) > 0.5:
-		rotate_y(-steer * steering_speed * (1.0 + handling_upgrade_level * 0.12) * delta * sign(current_speed))
+		var drift_factor := 2.0 if Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0 else 1.0
+		rotate_y(-steer * steering_speed * (1.0 + handling_upgrade_level * 0.12) * drift_factor * delta * sign(current_speed))
 	var forward := -global_transform.basis.z
 	velocity.x = forward.x * current_speed
 	velocity.z = forward.z * current_speed
