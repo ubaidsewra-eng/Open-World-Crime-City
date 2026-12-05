@@ -1,6 +1,8 @@
 extends Control
 var player_position := Vector3.ZERO
 var garage_position := Vector3(0, 0, 20)
+var safehouse_position := Vector3(-40, 0, 40)
+var bank_position := Vector3(40, 0, 40)
 
 func _process(_delta: float) -> void:
 	queue_redraw()
@@ -19,6 +21,12 @@ func _draw() -> void:
 	var garage_point := center + Vector2(garage_position.x - player_position.x, garage_position.z - player_position.z) * 0.38
 	if Rect2(Vector2.ZERO, size).has_point(garage_point):
 		draw_circle(garage_point, 4.0, Color(0.1, 0.85, 0.95))
+	var safe_point := center + Vector2(safehouse_position.x - player_position.x, safehouse_position.z - player_position.z) * 0.38
+	var bank_point := center + Vector2(bank_position.x - player_position.x, bank_position.z - player_position.z) * 0.38
+	if Rect2(Vector2.ZERO, size).has_point(safe_point):
+		draw_circle(safe_point, 4.0, Color(0.15, 0.95, 0.35))
+	if Rect2(Vector2.ZERO, size).has_point(bank_point):
+		draw_circle(bank_point, 4.0, Color(0.2, 0.65, 1.0))
 	draw_circle(center, 5.0, Color(0.2, 1.0, 0.35))
 	draw_line(center, center + Vector2(0, -10), Color.WHITE, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(7, 15), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
