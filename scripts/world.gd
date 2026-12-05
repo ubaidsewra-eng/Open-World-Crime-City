@@ -243,6 +243,7 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_landmark_districts()
 	_build_city_shops()
 	_build_traffic_lights()
 	var city_decor := CITY_DECOR_SCRIPT.new()
@@ -324,6 +325,8 @@ func _build_city() -> void:
 	]
 	for x in range(-7, 7):
 		for z in range(-7, 7):
+			if _is_special_city_plot(x, z):
+				continue
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
 			var h := rng.randf_range(8.0, 34.0)
 			var w := rng.randf_range(10.0, 17.0)
@@ -334,12 +337,82 @@ func _build_city() -> void:
 			for floor_i in range(1, int(h / 3.5)):
 				for side in [-1, 1]:
 					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3, 0.62, 0.78)))
-	# Extend street lamps along the expanded central avenues.
+	# Extend street lamps along the expanded avenues.
 	for i in range(-7, 8):
 		for side in [-1, 1]:
 			var pole_x := i * 40 + side * 7.0
 			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16, 0.17, 0.18)))
 			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95, 0.82, 0.55)))
+
+
+func _is_special_city_plot(block_x: int, block_z: int) -> bool:
+	# Reserve one complete city block in each outer district for a recognizable landmark.
+	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4)
+
+
+func _build_landmark_districts() -> void:
+	_build_airport_district()
+	_build_industrial_district()
+	_build_city_park()
+	_build_waterfront_district()
+
+
+func _build_airport_district() -> void:
+	var center := Vector3(180, 0, -220)
+	_box(Vector3(35, 0.12, 35), center + Vector3.ZERO, _material(Color(0.24, 0.27, 0.29)))
+	_box(Vector3(29, 0.08, 7), center + Vector3(0, 0.11, 0), _material(Color(0.075, 0.085, 0.095)))
+	for i in range(9):
+		_box(Vector3(1.2, 0.035, 0.18), center + Vector3(-12.0 + float(i) * 3.0, 0.17, 0), _material(Color(0.95, 0.94, 0.82)))
+	_box(Vector3(12, 3.8, 7), center + Vector3(-9, 1.95, -12), _material(Color(0.52, 0.58, 0.63)))
+	_box(Vector3(13, 0.35, 8), center + Vector3(-9, 4.0, -12), _material(Color(0.18, 0.24, 0.31)))
+	_box(Vector3(7, 2.6, 5), center + Vector3(10, 1.35, 12), _material(Color(0.68, 0.7, 0.72)))
+	_add_landmark_sign(center + Vector3(0, 5.2, -16), "CITY AIRPORT")
+
+
+func _build_industrial_district() -> void:
+	var center := Vector3(-220, 0, -220)
+	_box(Vector3(35, 0.14, 35), center, _material(Color(0.29, 0.3, 0.29)))
+	for i in range(3):
+		var x := -11.0 + float(i) * 11.0
+		_box(Vector3(8, 6.5, 10), center + Vector3(x, 3.25, -6), _material(Color(0.38, 0.42, 0.43)))
+		_box(Vector3(8.5, 0.4, 10.5), center + Vector3(x, 6.7, -6), _material(Color(0.19, 0.22, 0.24)))
+		_box(Vector3(1.2, 8.5, 1.2), center + Vector3(x + 2.5, 4.25, 5), _material(Color(0.32, 0.34, 0.35)))
+	_box(Vector3(12, 1.2, 5), center + Vector3(8, 0.7, 11), _material(Color(0.68, 0.42, 0.16)))
+	_add_landmark_sign(center + Vector3(0, 8.0, -15), "INDUSTRIAL YARD")
+
+
+func _build_city_park() -> void:
+	var center := Vector3(180, 0, 180)
+	_box(Vector3(35, 0.16, 35), center, _material(Color(0.16, 0.38, 0.2)))
+	_box(Vector3(5, 0.08, 30), center + Vector3(0, 0.12, 0), _material(Color(0.68, 0.63, 0.48)))
+	_box(Vector3(30, 0.08, 5), center + Vector3(0, 0.13, 0), _material(Color(0.68, 0.63, 0.48)))
+	for point in [Vector3(-11, 0, -11), Vector3(11, 0, -11), Vector3(-11, 0, 11), Vector3(11, 0, 11)]:
+		_box(Vector3(0.55, 2.4, 0.55), center + point + Vector3.UP * 1.2, _material(Color(0.3, 0.18, 0.1)))
+		_box(Vector3(3.0, 2.8, 3.0), center + point + Vector3.UP * 3.2, _material(Color(0.12, 0.32, 0.14)))
+	_box(Vector3(5, 0.7, 1.1), center + Vector3(7, 0.55, -5), _material(Color(0.38, 0.25, 0.16)))
+	_add_landmark_sign(center + Vector3(0, 4.0, -15), "CENTRAL PARK")
+
+
+func _build_waterfront_district() -> void:
+	var center := Vector3(-220, 0, 180)
+	_box(Vector3(35, 0.12, 35), center, _material(Color(0.22, 0.34, 0.31)))
+	_box(Vector3(31, 0.08, 13), center + Vector3(0, 0.1, 10), _material(Color(0.08, 0.34, 0.52)))
+	_box(Vector3(31, 0.12, 4), center + Vector3(0, 0.18, 1.5), _material(Color(0.55, 0.48, 0.35)))
+	_box(Vector3(18, 0.28, 5), center + Vector3(0, 0.35, 7), _material(Color(0.38, 0.25, 0.15)))
+	for x in [-8.0, 8.0]:
+		for z in [5.0, 9.0]:
+			_box(Vector3(0.3, 1.5, 0.3), center + Vector3(x, 1.1, z), _material(Color(0.24, 0.18, 0.12)))
+	_add_landmark_sign(center + Vector3(0, 3.5, -15), "WESTERN WATERFRONT")
+
+
+func _add_landmark_sign(at: Vector3, caption: String) -> void:
+	var sign := Label3D.new()
+	sign.text = caption
+	sign.font_size = 36
+	sign.position = at
+	sign.modulate = Color(0.95, 0.95, 0.88)
+	sign.outline_size = 8
+	add_child(sign)
 
 
 func _build_city_shops() -> void:
@@ -438,7 +511,7 @@ func _build_traffic_lights() -> void:
 	var phase := 0.0
 	var stripe_transforms: Array[Transform3D] = []
 	for lane_x in [-2.5, 42.5]:
-		for road_index in range(-4, 5):
+		for road_index in range(-7, 8):
 			var road_z := road_index * 40.0
 			var light = TRAFFIC_LIGHT_SCRIPT.new()
 			light.position = Vector3(lane_x, 0.0, road_z)
@@ -511,10 +584,10 @@ func _spawn_player() -> void:
 func _spawn_city_life() -> void:
 	var population_rng := RandomNumberGenerator.new()
 	population_rng.seed = 20261207
-	for i in range(24):
+	for i in range(42):
 		var pedestrian := PEDESTRIAN_SCRIPT.new()
-		var block_x := population_rng.randi_range(-4, 3)
-		var block_z := population_rng.randi_range(-4, 3)
+		var block_x := population_rng.randi_range(-7, 6)
+		var block_z := population_rng.randi_range(-7, 6)
 		var sidewalk_axis := population_rng.randi_range(0, 1)
 		var sidewalk_side := -1.0 if population_rng.randf() < 0.5 else 1.0
 		var offset := population_rng.randf_range(11.0, 14.0) * sidewalk_side
@@ -530,15 +603,17 @@ func _spawn_city_life() -> void:
 	add_child(police)
 
 func _spawn_traffic_and_cash() -> void:
-	for i in range(12):
-		var traffic := TRAFFIC_SCRIPT.new()
-		var lane_x := -2.5 if i % 2 == 0 else 42.5
-		traffic.position = Vector3(lane_x, 0.15, -145.0 + float(i) * 40.0)
-		traffic.travel_axis = Vector3.FORWARD if i % 2 == 0 else Vector3.BACK
-		traffic.speed = 5.0 + float(i % 4) * 1.2
-		traffic.travel_limit = 145.0
-		traffic.near_miss.connect(_on_near_miss_reward)
-		add_child(traffic)
+	# Populate all fifteen north/south avenues, not only the original central streets.
+	for road_index in range(-7, 8):
+		for lane_index in range(2):
+			var traffic := TRAFFIC_SCRIPT.new()
+			var lane_x := float(road_index) * 40.0 + (-2.5 if lane_index == 0 else 2.5)
+			traffic.position = Vector3(lane_x, 0.15, -260.0 + float((road_index + 7) * 37 + lane_index * 18))
+			traffic.travel_axis = Vector3.FORWARD if (road_index + lane_index) % 2 == 0 else Vector3.BACK
+			traffic.speed = 5.0 + float((road_index + lane_index + 30) % 4) * 1.2
+			traffic.travel_limit = 270.0
+			traffic.near_miss.connect(_on_near_miss_reward)
+			add_child(traffic)
 	var cash_spots: Array[Vector3] = [
 		Vector3(-3, 1, -22), Vector3(-3, 1, -50), Vector3(-3, 1, -78),
 		Vector3(37, 1, -105), Vector3(-43, 1, -132), Vector3(77, 1, 65),
@@ -1205,7 +1280,11 @@ func _start_gps() -> void:
 		{"name":"NORTH DISTRICT","position":Vector3(0,0,-120)},
 		{"name":"SOUTH DISTRICT","position":Vector3(0,0,120)},
 		{"name":"EAST DISTRICT","position":Vector3(120,0,0)},
-		{"name":"WEST DISTRICT","position":Vector3(-120,0,0)}
+		{"name":"WEST DISTRICT","position":Vector3(-120,0,0)},
+		{"name":"CITY AIRPORT","position":Vector3(180,0,-220)},
+		{"name":"INDUSTRIAL YARD","position":Vector3(-220,0,-220)},
+		{"name":"CENTRAL PARK","position":Vector3(180,0,180)},
+		{"name":"WESTERN WATERFRONT","position":Vector3(-220,0,180)}
 	])
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
@@ -1279,6 +1358,14 @@ func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 	add_child(pickup)
 
 func _district_name(pos: Vector3) -> String:
+	if pos.x > 145.0 and pos.x < 215.0 and pos.z < -185.0 and pos.z > -255.0:
+		return "CITY AIRPORT"
+	if pos.x < -185.0 and pos.x > -255.0 and pos.z < -185.0 and pos.z > -255.0:
+		return "INDUSTRIAL YARD"
+	if pos.x > 145.0 and pos.x < 215.0 and pos.z > 145.0 and pos.z < 215.0:
+		return "CENTRAL PARK"
+	if pos.x < -185.0 and pos.x > -255.0 and pos.z > 145.0 and pos.z < 215.0:
+		return "WESTERN WATERFRONT"
 	if pos.z < -80.0:
 		return "NORTH DISTRICT"
 	if pos.z > 80.0:
