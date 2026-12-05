@@ -11,7 +11,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Ten basic wandering pedestrian NPCs.
 - Four lightweight moving traffic cars.
 - Collectible cash pickups that update the cash HUD.
-- Basic police pursuit trigger (press F on keyboard).
+- Five-level wanted system with police pursuit and escape timer (F or POLICE touch button).
 - Player melee attack with cooldown (press Q or tap ATTACK).
 - Pedestrian and police health; defeated NPCs are removed.
 - Player health, respawn and saved cash.
@@ -30,8 +30,9 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - E: enter/exit nearby car
 - Shift: sprint
 - Touch buttons: mobile movement and driving
-- F: trigger a basic police pursuit (keyboard)
+- F: raise wanted level / trigger police pursuit
 - Q: melee attack (keyboard) / ATTACK touch button
+- POLICE touch button: trigger a wanted level
 - Collect the gold cash tokens on foot or while driving
 
 ## Android export
