@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(collision)
 
 func _physics_process(delta: float) -> void:
-	var player_node := get_tree().get_first_node_in_group("city_player")
+	var player_node := get_tree().get_first_node_in_group("city_player") as Node3D
 	if player_node and global_position.distance_to(player_node.global_position) < 7.0:
 		direction = (global_position - player_node.global_position).normalized()
 		speed = 3.8
