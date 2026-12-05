@@ -66,6 +66,7 @@ var low_health_alerted := false
 var side_jobs: CitySideJobs
 var saved_packages: Array[int] = []
 var package_label: Label
+var side_job_label: Label
 var package_total := 12
 
 func _process(delta: float) -> void:
@@ -86,6 +87,11 @@ func _process(delta: float) -> void:
 		rain_particles.global_position = player.global_position + Vector3(0, 24, 0)
 	if package_label:
 		package_label.text = "HIDDEN PACKAGES: %d / %d" % [saved_packages.size(), package_total]
+	if side_job_label:
+		if side_jobs and side_jobs.active:
+			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
+		else:
+			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	if weather_label:
 		weather_label.text = ["WEATHER: CLEAR", "WEATHER: FOGGY", "WEATHER: RAIN"][weather_mode]
 	if player and safehouse_hint:
@@ -296,6 +302,7 @@ func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.position = Vector3(-3, 0.2, 5)
 	player.vehicle = car
+	player.respawn_position = checkpoint_position
 	player.weapon_ammo = saved_weapon_ammo.duplicate()
 	player.ammo = player.weapon_ammo[0]
 	player.health_changed.connect(_on_health_changed)
@@ -433,29 +440,29 @@ func _build_hud() -> void:
 	mission_label.position = Vector2(18, 182)
 	speed_label = Label.new()
 	speed_label.text = "SPEED: 0 km/h"
-	speed_label.position = Vector2(18, 234)
+	speed_label.position = Vector2(18, 256)
 	speed_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(speed_label)
 	stamina_label = Label.new()
 	stamina_label.text = "STAMINA: 100%"
-	stamina_label.position = Vector2(18, 260)
+	stamina_label.position = Vector2(18, 282)
 	stamina_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(stamina_label)
 	status_label = Label.new()
 	status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
-	status_label.position = Vector2(18, 312)
+	status_label.position = Vector2(18, 334)
 	status_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(status_label)
 	clock_hud = Label.new()
-	clock_hud.position = Vector2(18, 338)
+	clock_hud.position = Vector2(18, 360)
 	clock_hud.add_theme_font_size_override("font_size", 14)
 	layer.add_child(clock_hud)
 	fuel_label = Label.new()
-	fuel_label.position = Vector2(18, 364)
+	fuel_label.position = Vector2(18, 386)
 	fuel_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(fuel_label)
 	nitro_label = Label.new()
-	nitro_label.position = Vector2(18, 390)
+	nitro_label.position = Vector2(18, 412)
 	nitro_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(nitro_label)
 	garage_hint = Label.new()
@@ -490,6 +497,11 @@ func _build_hud() -> void:
 	package_label.position = Vector2(18, 416)
 	package_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(package_label)
+	side_job_label = Label.new()
+	side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
+	side_job_label.position = Vector2(18, 442)
+	side_job_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(side_job_label)
 	weapon_label = Label.new()
 	weapon_label.text = "WEAPON: PISTOL"
 	weapon_label.position = Vector2(18, 208)
@@ -848,7 +860,8 @@ func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 			player.health_changed.emit(player.health)
 			_notify("HEALTH PICKUP +30")
 		else:
-			player.ammo = mini(12, player.ammo + 6)
+			player.ammo = mini(player.weapon_capacity[player.weapon_index], player.ammo + 6)
+			player.weapon_ammo[player.weapon_index] = player.ammo
 			player.ammo_changed.emit(player.ammo)
 			_notify("AMMO PICKUP +6")
 		pickup.queue_free()
@@ -887,6 +900,7 @@ func _load_save() -> void:
 			saved_weapon_ammo[weapon_slot] = clampi(int(loaded_weapon_ammo[weapon_slot]), 0, capacities[weapon_slot])
 		saved_weapon_ammo[0] = saved_ammo
 		world_clock = float(save.get_value("player", "clock", 0.25))
+		checkpoint_position = save.get_value("player", "checkpoint", checkpoint_position)
 		saved_fuel = clampf(float(save.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
 		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
 		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
@@ -907,6 +921,7 @@ func _save_game() -> void:
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "clock", world_clock)
+	save.set_value("player", "checkpoint", checkpoint_position)
 	save.set_value("player", "bank", bank_balance)
 	save.set_value("world", "weather", weather_mode)
 	save.set_value("world", "packages", saved_packages)
