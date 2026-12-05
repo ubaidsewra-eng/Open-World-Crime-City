@@ -1,6 +1,6 @@
 extends Node3D
 ## Batched decorative props keep the city visually richer without hundreds of scene nodes.
-const BLOCKS := 14
+const BLOCKS := 30
 const BLOCK_SIZE := 40.0
 const CITY_SEED := 20261206
 
@@ -29,11 +29,11 @@ func _build_props() -> void:
 func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_offset: float, y: float = 0.0) -> Array[Transform3D]:
 	var result: Array[Transform3D] = []
 	for i in range(count):
-		var block_x := rng.randi_range(-7, 6)
-		var block_z := rng.randi_range(-7, 6)
+		var block_x := rng.randi_range(-15, 14)
+		var block_z := rng.randi_range(-15, 14)
 		while _is_special_plot(block_x, block_z):
-			block_x = rng.randi_range(-7, 6)
-			block_z = rng.randi_range(-7, 6)
+			block_x = rng.randi_range(-15, 14)
+			block_z = rng.randi_range(-15, 14)
 		var angle := rng.randf_range(0.0, TAU)
 		var radius_x := rng.randf_range(min_offset, max_offset)
 		var radius_z := rng.randf_range(min_offset, max_offset)
