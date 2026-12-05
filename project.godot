@@ -57,3 +57,7 @@ wanted={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":70)]
 }
+repair={
+"deadzone": 0.2,
+"events": []
+}
