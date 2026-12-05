@@ -211,17 +211,17 @@ func _build_hud() -> void:
 	layer.add_child(health_label)
 	var hint := Label.new()
 	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   SHIFT: SPRINT   Q: ATTACK   F: WANTED"
-	hint.position = Vector2(18, 106)
+	hint.position = Vector2(18, 130)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
 	wanted_label = Label.new()
 	wanted_label.text = "WANTED: CLEAR"
-	wanted_label.position = Vector2(18, 158)
+	wanted_label.position = Vector2(18, 156)
 	wanted_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(wanted_label)
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
-	mission_label.position = Vector2(18, 132)
+	mission_label.position = Vector2(18, 182)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(mission_label)
 	var mobile := VBoxContainer.new()
