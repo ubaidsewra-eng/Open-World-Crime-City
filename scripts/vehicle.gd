@@ -27,6 +27,8 @@ var brake_lamp_right: MeshInstance3D
 var previous_speed := 0.0
 var fuel_warning_sent := false
 var wheel_nodes: Array[MeshInstance3D] = []
+var nitro_particles: CPUParticles3D
+var damage_smoke: CPUParticles3D
 var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
@@ -141,6 +143,42 @@ func _ready() -> void:
 	brake_lamp_right.material_override = brake_mat
 	brake_lamp_right.visible = false
 	add_child(brake_lamp_right)
+	nitro_particles = CPUParticles3D.new()
+	nitro_particles.amount = 18
+	nitro_particles.lifetime = 0.28
+	nitro_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	nitro_particles.emission_sphere_radius = 0.12
+	nitro_particles.direction = Vector3(0, 0, 1)
+	nitro_particles.spread = 12.0
+	nitro_particles.initial_velocity_min = 3.0
+	nitro_particles.initial_velocity_max = 6.0
+	nitro_particles.gravity = Vector3.ZERO
+	nitro_particles.color = Color(0.15, 0.65, 1.0, 0.85)
+	var flame := SphereMesh.new()
+	flame.radius = 0.07
+	flame.height = 0.14
+	nitro_particles.mesh = flame
+	nitro_particles.position = Vector3(0, 0.35, 2.08)
+	nitro_particles.emitting = false
+	add_child(nitro_particles)
+	damage_smoke = CPUParticles3D.new()
+	damage_smoke.amount = 12
+	damage_smoke.lifetime = 1.4
+	damage_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	damage_smoke.emission_sphere_radius = 0.22
+	damage_smoke.direction = Vector3(0, 1, 0)
+	damage_smoke.spread = 28.0
+	damage_smoke.initial_velocity_min = 0.4
+	damage_smoke.initial_velocity_max = 1.2
+	damage_smoke.gravity = Vector3(0, 0.8, 0)
+	damage_smoke.color = Color(0.22, 0.22, 0.22, 0.45)
+	var smoke_mesh := SphereMesh.new()
+	smoke_mesh.radius = 0.12
+	smoke_mesh.height = 0.24
+	damage_smoke.mesh = smoke_mesh
+	damage_smoke.position = Vector3(0, 1.0, 1.65)
+	damage_smoke.emitting = false
+	add_child(damage_smoke)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.6, 0)
 	add_child(pivot)
@@ -155,8 +193,14 @@ func _physics_process(delta: float) -> void:
 	horn_flash_timer = maxf(0.0, horn_flash_timer - delta)
 	if front_lamp_material:
 		front_lamp_material.emission = Color(1.0, 0.85, 0.25) if horn_flash_timer > 0.0 else Color(1.0, 0.8, 0.42)
+	if damage_smoke:
+		damage_smoke.emitting = health < 55
 	if driver == null:
+		if nitro_particles:
+			nitro_particles.emitting = false
 		return
+	if nitro_particles:
+		nitro_particles.emitting = Input.is_action_pressed("nitro") and nitro > 0.0
 	interact_lock = maxf(0.0, interact_lock - delta)
 	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
@@ -210,6 +254,8 @@ func _physics_process(delta: float) -> void:
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
+	if damage_smoke:
+		damage_smoke.emitting = health < 55
 	vehicle_health_changed.emit(health)
 	if health == 0:
 		current_speed = 0.0
