@@ -17,6 +17,7 @@ var damage_lock := 0.0
 var attack_cooldown := 0.0
 var shoot_cooldown := 0.0
 var ammo := 12
+var weapon_model: Node3D
 
 func _ready() -> void:
 	name = "Player"
@@ -46,6 +47,7 @@ func _ready() -> void:
 	camera.rotation_degrees.x = -14
 	camera.current = true
 	camera_pivot.add_child(camera)
+	_build_weapon_model()
 
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
@@ -118,9 +120,52 @@ func shoot() -> void:
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var end_point: Vector3 = hit.position if hit else finish
+	_show_shot_tracer(start, end_point)
 	if hit and hit.collider.has_method("take_damage"):
 		hit.collider.take_damage(50)
 
 func reload_weapon() -> void:
 	ammo = 12
 	ammo_changed.emit(ammo)
+
+func _build_weapon_model() -> void:
+	weapon_model = Node3D.new()
+	weapon_model.position = Vector3(0.48, 1.12, -0.48)
+	add_child(weapon_model)
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(0.16, 0.18, 0.42)
+	body.mesh = body_mesh
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.12, 0.14, 0.17)
+	metal.metallic = 0.8
+	body.material_override = metal
+	weapon_model.add_child(body)
+	var barrel := MeshInstance3D.new()
+	var barrel_mesh := CylinderMesh.new()
+	barrel_mesh.top_radius = 0.035
+	barrel_mesh.bottom_radius = 0.035
+	barrel_mesh.height = 0.28
+	barrel.mesh = barrel_mesh
+	barrel.rotation_degrees.x = 90
+	barrel.position.z = -0.3
+	barrel.material_override = metal
+	weapon_model.add_child(barrel)
+
+func _show_shot_tracer(start_point: Vector3, end_point: Vector3) -> void:
+	var tracer := MeshInstance3D.new()
+	var line := ImmediateMesh.new()
+	line.surface_begin(Mesh.PRIMITIVE_LINES)
+	line.surface_add_vertex(to_local(start_point))
+	line.surface_add_vertex(to_local(end_point))
+	line.surface_end()
+	tracer.mesh = line
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.78, 0.25)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.48, 0.08)
+	tracer.material_override = glow
+	add_child(tracer)
+	get_tree().create_timer(0.07).timeout.connect(tracer.queue_free)
