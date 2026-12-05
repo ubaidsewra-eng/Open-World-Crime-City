@@ -154,3 +154,16 @@ gps_next={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":80)]
 }
+
+indicator_left={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":90)]
+}
+indicator_right={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":44)]
+}
+hazard_lights={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":46)]
+}
