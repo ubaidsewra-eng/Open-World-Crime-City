@@ -81,6 +81,8 @@ var gps_label: Label
 var engine_label: Label
 var overheat_alerted := false
 var package_total := 12
+var city_shops: Array[Dictionary] = []
+var shop_prompt: Label
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
@@ -100,6 +102,9 @@ func _process(delta: float) -> void:
 		rain_particles.global_position = player.global_position + Vector3(0, 24, 0)
 	if package_label:
 		package_label.text = "HIDDEN PACKAGES: %d / %d" % [saved_packages.size(), package_total]
+	if shop_prompt:
+		var nearby_shop := _nearest_city_shop()
+		shop_prompt.text = "SHOP: %s — O TO BUY" % nearby_shop.name if not nearby_shop.is_empty() else ""
 	if progression_label:
 		var xp_goal := player_level * 500
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
@@ -156,6 +161,8 @@ func _process(delta: float) -> void:
 		service_timer -= delta
 		if service_timer <= 0.0 and status_label:
 			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
+	if Input.is_action_just_pressed("shop_interact"):
+		_use_city_shop()
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
 	if Input.is_action_just_pressed("gps_next") and gps:
@@ -227,6 +234,7 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_city_shops()
 	_build_traffic_lights()
 	var city_decor := CITY_DECOR_SCRIPT.new()
 	city_decor.name = "CityStreetDecor"
@@ -316,6 +324,99 @@ func _build_city() -> void:
 			var pole_x := i * 40 + side * 7.0
 			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16,0.17,0.18)))
 			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95,0.82,0.55)))
+
+
+func _build_city_shops() -> void:
+	var definitions := [
+		{"name": "24/7 MARKET", "kind": "snack", "position": Vector3(9, 0, 9), "color": Color(0.12, 0.62, 0.28)},
+		{"name": "CITY PHARMACY", "kind": "health", "position": Vector3(49, 0, 9), "color": Color(0.08, 0.58, 0.78)},
+		{"name": "AMMO DEPOT", "kind": "ammo", "position": Vector3(-31, 0, 49), "color": Color(0.72, 0.2, 0.12)}
+	]
+	for data in definitions:
+		var at: Vector3 = data.position
+		var body := StaticBody3D.new()
+		body.position = at + Vector3(0, 2.0, 0)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(4.2, 4.0, 4.2)
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
+		_shop_mesh(Vector3(4.0, 3.8, 4.0), at + Vector3(0, 1.9, 0), _material(Color(0.16, 0.18, 0.2)))
+		_shop_mesh(Vector3(4.05, 0.22, 4.05), at + Vector3(0, 3.95, 0), _material(data.color))
+		_shop_mesh(Vector3(3.3, 1.4, 0.08), at + Vector3(0, 2.2, -2.04), _material(Color(0.12, 0.42, 0.55)))
+		_shop_mesh(Vector3(0.9, 2.1, 0.12), at + Vector3(-1.25, 1.1, -2.08), _material(Color(0.32, 0.2, 0.12)))
+		var sign := Label3D.new()
+		sign.text = data.name
+		sign.font_size = 42
+		sign.position = at + Vector3(0, 3.35, -2.12)
+		sign.modulate = Color.WHITE
+		sign.outline_size = 8
+		add_child(sign)
+		var marker := MeshInstance3D.new()
+		var ring := CylinderMesh.new()
+		ring.top_radius = 1.6
+		ring.bottom_radius = 1.6
+		ring.height = 0.08
+		marker.mesh = ring
+		marker.position = at + Vector3(0, 0.08, -3.2)
+		marker.material_override = _material(data.color)
+		add_child(marker)
+		city_shops.append({"name": data.name, "kind": data.kind, "position": at + Vector3(0, 0, -3.2)})
+
+func _shop_mesh(size: Vector3, at: Vector3, material: Material) -> void:
+	var mesh_node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_node.mesh = mesh
+	mesh_node.position = at
+	mesh_node.material_override = material
+	add_child(mesh_node)
+
+func _nearest_city_shop() -> Dictionary:
+	if player == null or not player.active:
+		return {}
+	var nearest: Dictionary = {}
+	var best_distance := 8.5
+	for shop in city_shops:
+		var distance: float = player.global_position.distance_to(shop.position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = shop
+	return nearest
+
+func _use_city_shop() -> void:
+	var shop := _nearest_city_shop()
+	if shop.is_empty():
+		_notify("MOVE CLOSER TO A SHOP")
+		return
+	match shop.kind:
+		"snack":
+			if cash_total < 35:
+				_notify("MARKET SNACK COSTS $35")
+				return
+			cash_total -= 35
+			player.stamina = 100.0
+			player.health = mini(player.max_health, player.health + 15)
+			_on_health_changed(player.health)
+			_notify("SNACK BOUGHT — HEALTH AND STAMINA RESTORED")
+		"health":
+			if cash_total < 100 or player.health >= player.max_health:
+				_notify("MEDKIT: $100 — HEALTH MUST BE LOW")
+				return
+			cash_total -= 100
+			player.health = player.max_health
+			_on_health_changed(player.health)
+			_notify("PHARMACY MEDKIT — HEALTH RESTORED")
+		"ammo":
+			if cash_total < 50 or player.ammo >= player.weapon_capacity[player.weapon_index]:
+				_notify("AMMO REFILL: $50")
+				return
+			cash_total -= 50
+			player.reload_weapon()
+			_notify("AMMO DEPOT — WEAPON REFILLED")
+	_on_cash_collected(0)
+
 
 func _build_traffic_lights() -> void:
 	var phase := 0.0
@@ -625,6 +726,10 @@ func _build_hud() -> void:
 	engine_label.position = Vector2(18, 520)
 	engine_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(engine_label)
+	shop_prompt = Label.new()
+	shop_prompt.position = Vector2(18, 546)
+	shop_prompt.add_theme_font_size_override("font_size", 16)
+	layer.add_child(shop_prompt)
 	weapon_label = Label.new()
 	weapon_label.text = "WEAPON: PISTOL"
 	weapon_label.position = Vector2(18, 208)
@@ -654,6 +759,7 @@ func _build_hud() -> void:
 	_add_touch_button(row, "▶", "move_right")
 	_add_touch_button(mobile, "▼  REVERSE", "move_back")
 	_add_touch_button(mobile, "ENTER / EXIT", "interact")
+	_add_touch_button(mobile, "SHOP / BUY", "shop_interact")
 	_add_touch_button(mobile, "JUMP", "jump")
 	_add_touch_button(mobile, "MELEE", "attack")
 	_add_touch_button(mobile, "SHOOT", "shoot")
