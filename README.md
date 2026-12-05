@@ -16,7 +16,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Player melee attack with cooldown (press Q or tap ATTACK).
 - Pedestrian and police health; defeated NPCs are removed.
 - Player health, respawn and saved cash.
-- Three starter mission stages.
+- Five linked city missions with a visible green objective marker.
+- Mission completion rewards added to the saved cash balance.
 - Mobile-friendly starting point; performance and Android export still need device testing.
 
 ## Run
