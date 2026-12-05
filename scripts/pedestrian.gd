@@ -10,11 +10,17 @@ var health := 70
 var panic_timer := 0.0
 var panic_direction := Vector3.ZERO
 var wander_direction := Vector3.FORWARD
+var sidewalk_axis := Vector3.FORWARD
+var home_position := Vector3.ZERO
+var walk_sign := 1.0
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
 func _ready() -> void:
 	rng.randomize()
+	home_position = global_position
+	var block_center := Vector3(floor((global_position.x - 20.0) / 40.0) * 40.0 + 20.0, 0.0, floor((global_position.z - 20.0) / 40.0) * 40.0 + 20.0)
+	sidewalk_axis = Vector3.FORWARD if absf(global_position.x - block_center.x) > absf(global_position.z - block_center.z) else Vector3.RIGHT
 	var body := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.32
@@ -59,7 +65,11 @@ func _physics_process(delta: float) -> void:
 		change_timer -= delta
 		if change_timer <= 0.0:
 			change_timer = rng.randf_range(2.0, 5.0)
-			wander_direction = Vector3(rng.randf_range(-1,1), 0, rng.randf_range(-1,1)).normalized()
+			walk_sign = -1.0 if rng.randf() < 0.5 else 1.0
+		var along_home := (global_position - home_position).dot(sidewalk_axis)
+		if absf(along_home) > 7.0:
+			walk_sign = -signf(along_home)
+		wander_direction = sidewalk_axis * walk_sign
 		direction = wander_direction
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
