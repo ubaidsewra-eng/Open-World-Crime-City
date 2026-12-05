@@ -167,3 +167,8 @@ hazard_lights={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":46)]
 }
+
+pause_menu={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194305)]
+}
