@@ -35,6 +35,7 @@ var service_timer := 0.0
 var save_timer := 0.0
 var garage_position := Vector3(0, 0, 20)
 var paint_index := 0
+var paint_colors: Array[Color] = [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
 var minimap: Control
 var clock_hud: Label
 var garage_hint: Label
@@ -56,6 +57,7 @@ func _process(delta: float) -> void:
 		clock_hud.text = "TIME: %02d:%02d" % [hour, int(fposmod(world_clock * 1440.0, 60.0))]
 	if player and minimap:
 		minimap.set("player_position", player.global_position)
+		minimap.set("garage_position", garage_position)
 	if player and fuel_label and player.vehicle is CityVehicle:
 		fuel_label.text = "FUEL: " + str(int(player.vehicle.fuel)) + "%"
 	if player and nitro_label and player.vehicle is CityVehicle:
@@ -199,7 +201,7 @@ func _build_city() -> void:
 func _spawn_vehicle() -> void:
 	car = CAR_SCRIPT.new()
 	car.vehicle_label = "RED SPORTS CAR"
-	car.paint_color = Color(0.85, 0.035, 0.025)
+	car.paint_color = paint_colors[paint_index]
 	car.position = Vector3(3, 0.8, 5)
 	car.fuel = saved_fuel
 	car.speed_upgrade_level = saved_speed_upgrade
@@ -418,6 +420,9 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "GARAGE", "garage")
 	_add_touch_button(mobile, "BRAKE", "handbrake")
 	_add_touch_button(mobile, "REFUEL", "refuel")
+	_add_touch_button(mobile, "SPEED UP", "upgrade_speed")
+	_add_touch_button(mobile, "HANDLING UP", "upgrade_handling")
+	_add_touch_button(mobile, "PAINT", "paint_car")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -530,9 +535,8 @@ func _garage_paint() -> void:
 	if cash_total < 100:
 		_notify("PAINT COSTS $100")
 		return
-	var colors := [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
-	paint_index = (paint_index + 1) % colors.size()
-	_garage_vehicle().repaint(colors[paint_index])
+	paint_index = (paint_index + 1) % paint_colors.size()
+	_garage_vehicle().repaint(paint_colors[paint_index])
 	cash_total -= 100
 	_on_cash_collected(0)
 	_notify("VEHICLE REPAINTED")
@@ -587,6 +591,7 @@ func _load_save() -> void:
 		saved_fuel = clampf(float(save.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
 		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
 		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
+		paint_index = clampi(int(save.get_value("vehicle", "paint_index", 0)), 0, 4)
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
@@ -599,6 +604,7 @@ func _save_game() -> void:
 		save.set_value("vehicle", "fuel", car.fuel)
 		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
 		save.set_value("vehicle", "handling_upgrade", car.handling_upgrade_level)
+		save.set_value("vehicle", "paint_index", paint_index)
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
