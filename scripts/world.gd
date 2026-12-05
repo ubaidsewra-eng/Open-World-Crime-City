@@ -15,6 +15,7 @@ const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
 const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
 const MENU_SCRIPT = preload("res://scripts/game_menu.gd")
 const CITY_DECOR_SCRIPT = preload("res://scripts/city_decor.gd")
+const WORLD_MAP_SCRIPT = preload("res://scripts/world_map.gd")
 const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
@@ -268,6 +269,7 @@ func _ready() -> void:
 	_spawn_traffic_and_cash()
 	_spawn_hidden_packages()
 	_build_hud()
+	_build_world_map()
 	_start_missions()
 	_start_side_jobs()
 	_start_gps()
@@ -1852,3 +1854,9 @@ func _build_game_menu() -> void:
 	var menu: CityGameMenu = MENU_SCRIPT.new()
 	menu.world = self
 	add_child(menu)
+
+func _build_world_map() -> void:
+	var world_map := WORLD_MAP_SCRIPT.new()
+	world_map.name = "FullScreenWorldMap"
+	world_map.world = self
+	add_child(world_map)
