@@ -24,10 +24,27 @@ var escape_time := 0.0
 var wanted_label: Label
 var vehicle_health_label: Label
 var ammo_label: Label
+var speed_label: Label
+var district_label: Label
+var stamina_label: Label
+var sun: DirectionalLight3D
+var world_clock := 0.0
+var service_message := ""
+var service_timer := 0.0
 
 func _process(delta: float) -> void:
+	world_clock = fmod(world_clock + delta * 0.012, 1.0)
+	if sun:
+		sun.rotation_degrees.x = -90.0 + world_clock * 360.0
+		sun.light_energy = 0.18 + maxf(0.0, sin(world_clock * TAU)) * 1.05
+	if service_timer > 0.0:
+		service_timer -= delta
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
+	if Input.is_action_just_pressed("heal"):
+		_buy_health()
+	if Input.is_action_just_pressed("buy_ammo"):
+		_buy_ammo()
 	if Input.is_action_just_pressed("repair") and cash_total >= 50:
 		var repair_target: CityVehicle = player.vehicle if player and player.vehicle is CityVehicle else car
 		if repair_target and repair_target.health < 100:
@@ -36,6 +53,15 @@ func _process(delta: float) -> void:
 		if money_label:
 			money_label.text = "CASH: $" + str(cash_total)
 		_save_game()
+	if player and speed_label:
+		var speed_value := 0.0
+		if player.vehicle is CityVehicle and player.vehicle.driver == player:
+			speed_value = absf(player.vehicle.current_speed) * 3.6
+		speed_label.text = "SPEED: " + str(int(speed_value)) + " km/h"
+	if player and stamina_label:
+		stamina_label.text = "STAMINA: " + str(int(player.stamina)) + "%"
+	if player and district_label:
+		district_label.text = _district_name(player.global_position)
 	if wanted_level > 0 and police and is_instance_valid(police) and police.target != null:
 		var target_position: Vector3 = police.target.global_position
 		var distance := police.global_position.distance_to(target_position)
@@ -77,7 +103,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.15
 	add_child(sun)
@@ -159,7 +185,7 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_city_life() -> void:
-	for i in range(10):
+	for i in range(16):
 		var pedestrian := PEDESTRIAN_SCRIPT.new()
 		pedestrian.position = Vector3(-12.0 + float(i % 5) * 5.0, 0.2, -8.0 - float(i / 5) * 5.0)
 		add_child(pedestrian)
@@ -169,7 +195,7 @@ func _spawn_city_life() -> void:
 	add_child(police)
 
 func _spawn_traffic_and_cash() -> void:
-	for i in range(8):
+	for i in range(12):
 		var traffic := TRAFFIC_SCRIPT.new()
 		var lane_x := -2.5 if i % 2 == 0 else 42.5
 		traffic.position = Vector3(lane_x, 0.15, -145.0 + float(i) * 40.0)
@@ -181,7 +207,10 @@ func _spawn_traffic_and_cash() -> void:
 		Vector3(-3, 1, -22), Vector3(-3, 1, -50), Vector3(-3, 1, -78),
 		Vector3(37, 1, -105), Vector3(-43, 1, -132), Vector3(77, 1, 65),
 		Vector3(-83, 1, 105), Vector3(117, 1, -25), Vector3(-123, 1, 25),
-		Vector3(37, 1, 145), Vector3(-43, 1, 65), Vector3(117, 1, 115)
+		Vector3(37, 1, 145), Vector3(-43, 1, 65), Vector3(117, 1, 115),
+		Vector3(157, 1, -115), Vector3(-163, 1, -85), Vector3(157, 1, 155),
+		Vector3(-163, 1, 145), Vector3(77, 1, -165), Vector3(-83, 1, -165),
+		Vector3(117, 1, 175), Vector3(-123, 1, -175)
 	]
 	for spot in cash_spots:
 		var pickup := CASH_SCRIPT.new()
@@ -225,6 +254,7 @@ func _start_police_chase() -> void:
 	if police and is_instance_valid(police):
 		wanted_level = mini(5, wanted_level + 1)
 		escape_time = 0.0
+		police.speed = 10.5 + wanted_level * 1.2
 		police.target = car if car.driver == player else player
 		if mission_label:
 			mission_label.text = "WANTED LEVEL " + str(wanted_level) + " — ESCAPE THE POLICE!"
@@ -267,6 +297,21 @@ func _build_hud() -> void:
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
 	mission_label.position = Vector2(18, 182)
+	speed_label = Label.new()
+	speed_label.text = "SPEED: 0 km/h"
+	speed_label.position = Vector2(18, 234)
+	speed_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(speed_label)
+	stamina_label = Label.new()
+	stamina_label.text = "STAMINA: 100%"
+	stamina_label.position = Vector2(18, 260)
+	stamina_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(stamina_label)
+	district_label = Label.new()
+	district_label.text = "DOWNTOWN"
+	district_label.position = Vector2(18, 286)
+	district_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(district_label)
 	ammo_label = Label.new()
 	ammo_label.text = "AMMO: 12 / 12"
 	ammo_label.position = Vector2(18, 208)
@@ -295,6 +340,10 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
 	_add_touch_button(mobile, "SPRINT", "sprint")
+	_add_touch_button(mobile, "NITRO", "nitro")
+	_add_touch_button(mobile, "HEAL $100", "heal")
+	_add_touch_button(mobile, "AMMO $50", "buy_ammo")
+	_add_touch_button(mobile, "HORN", "horn")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -330,6 +379,34 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.roughness = 0.82
 	return mat
 
+func _buy_health() -> void:
+	if cash_total < 100 or player == null or player.health >= 100:
+		return
+	cash_total -= 100
+	player.health = 100
+	_on_health_changed(100)
+	_on_cash_collected(0)
+	service_message = "HEALTH RESTORED"
+	service_timer = 2.0
+
+func _buy_ammo() -> void:
+	if cash_total < 50 or player == null or player.ammo >= 12:
+		return
+	cash_total -= 50
+	player.reload_weapon()
+	_on_cash_collected(0)
+
+func _district_name(pos: Vector3) -> String:
+	if pos.z < -80.0:
+		return "NORTH DISTRICT"
+	if pos.z > 80.0:
+		return "SOUTH DISTRICT"
+	if pos.x > 80.0:
+		return "EAST DISTRICT"
+	if pos.x < -80.0:
+		return "WEST DISTRICT"
+	return "DOWNTOWN"
+
 func _on_vehicle_health_changed(value: int) -> void:
 	if vehicle_health_label:
 		vehicle_health_label.text = "CAR: " + str(value)
@@ -345,6 +422,7 @@ func _load_save() -> void:
 		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 4)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
+		world_clock = float(save.get_value("player", "clock", 0.25))
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
@@ -352,6 +430,7 @@ func _save_game() -> void:
 	save.set_value("player", "mission_index", saved_mission_index)
 	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.set_value("player", "ammo", saved_ammo)
+	save.set_value("player", "clock", world_clock)
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
