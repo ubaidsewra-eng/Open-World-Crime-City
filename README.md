@@ -86,6 +86,86 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Minimap markers for the garage, safehouse and bank.
 - Garage, upgrade, paint, refuel and handbrake touch/keyboard actions.
 
+- Three selectable combat weapons: pistol, SMG and shotgun.
+- Pistol, SMG and shotgun have separate damage values.
+- Each weapon has its own effective firing range.
+- Each weapon has its own firing cooldown and magazine capacity.
+- Weapon cycling is available with M and the mobile NEXT WEAPON button.
+- Ammunition counts are tracked independently for each weapon.
+- Weapon ammunition is saved between sessions.
+- Ammo pickups refill the equipped weapon without exceeding its magazine capacity.
+- Paid ammo refills check the equipped weapon before charging.
+- Safehouse resupply fills all three weapon magazines.
+- Weapon name and current magazine are displayed in the HUD.
+- Player dodge burst is available with X and a mobile button.
+- Dodge uses stamina and has a cooldown.
+- Dodge provides a short damage-protection window.
+- Fall impacts apply damage based on landing speed.
+- Player XP is earned from cash collection.
+- Player XP is earned from mission and side-job rewards.
+- Hidden package discovery awards bonus XP.
+- Player level and XP are saved.
+- Level-ups increase maximum health.
+- Level-ups improve walking speed.
+- Level-ups improve sprint speed.
+- Level-ups restore health to the new maximum.
+- Player progression supports up to 50 levels.
+- Healing and health pickups respect upgraded maximum health.
+- GPS destination selector includes the garage.
+- GPS destination selector includes the safehouse.
+- GPS destination selector includes the bank.
+- GPS destination selector includes all five city districts.
+- GPS displays the selected destination name.
+- GPS displays live distance to the destination.
+- GPS displays cardinal direction.
+- GPS provides an approximate travel-time estimate.
+- GPS marker rotates and floats above the destination.
+- GPS automatically detects arrival within eight metres.
+- GPS clears the active destination after arrival.
+- Five timed side-job contracts can be replayed.
+- Side jobs require a nearby job board and an occupied vehicle.
+- Side jobs have individual target destinations and time limits.
+- Side jobs fail when the countdown expires.
+- Faster side-job completion increases the payout.
+- Side-job countdown and contract name appear in the HUD.
+- Twelve hidden packages are placed at accessible road locations.
+- Hidden packages rotate and float above the ground.
+- Hidden package collection is saved between sessions.
+- Collecting all twelve packages awards a completion bonus.
+- Police vehicles join the chase as wanted level increases.
+- Police pursuit fleet scales up to three cruisers.
+- Police cruisers use alternating red and blue emergency lights.
+- Police cruisers pursue the active player or driven vehicle.
+- Police cruisers can damage the player or vehicle at close range.
+- High wanted levels deploy physical police roadblocks.
+- Roadblocks have solid collision and flashing warning beacons.
+- Roadblocks are removed after escaping the pursuit.
+- Police foot patrols search the player's last known location.
+- Police return to patrol after their search timer ends.
+- Pedestrians react to nearby police pursuit vehicles.
+- Pedestrians drop randomized cash pickups when defeated.
+- Traffic vehicles use randomized paint colours.
+- Traffic vehicles align their visuals to their travel direction.
+- Traffic vehicles have front lamps and brake lights.
+- Traffic vehicles slow down when another car is too close ahead.
+- Traffic collision zones can damage the player.
+- Traffic collision zones can damage drivable vehicles.
+- Traffic collision cooldown prevents repeated impact damage.
+- Vehicle wheels rotate with forward and reverse movement.
+- Vehicles display separate reverse and brake lights.
+- Vehicles have front and rear left/right turn indicators.
+- Hazard lights flash on both sides of a vehicle.
+- Turn indicators automatically switch off after eight seconds.
+- Turn signals and hazard lights have mobile touch controls.
+- Nitro boost creates a short blue exhaust particle effect.
+- Damaged vehicles emit smoke below the health threshold.
+- Critically damaged vehicles emit orange spark particles.
+- Handbrake drifting increases steering response.
+- High-speed drifting creates rear tyre smoke.
+- Vehicle particle effects use capped counts for mobile performance.
+- Safehouse checkpoint position persists after restarting the game.
+- Side-job, GPS, weapon, dodge and vehicle signal controls are available on mobile.
+
 ## Run
 1. Install Godot 4.3 or newer.
 2. Clone/download this repository.
@@ -111,10 +191,11 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 Install Godot export templates, configure an Android SDK/JDK in Editor Settings, then use Project → Export → Android. An APK is not included yet.
 
 ## Next development priorities
-1. Add a real police vehicle pursuit and more mission types.
-2. Build enterable shops and interiors.
-3. Improve character/car models, animations, sound and visual effects.
-4. Profile on real Android devices and produce a signed APK.
+1. Improve police-car pathfinding, road awareness and pursuit tactics.
+2. Build enterable shops, interiors and additional mission chains.
+3. Replace prototype character and vehicle visuals with polished original models and animations.
+4. Add original engine, traffic, weapon and city ambience audio.
+5. Profile on real Android devices and produce a signed APK.
 
 All game code and world assets in this repository are original prototype content.
 
