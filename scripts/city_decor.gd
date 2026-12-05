@@ -30,7 +30,10 @@ func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_o
 	var result: Array[Transform3D] = []
 	for i in range(count):
 		var block_x := rng.randi_range(-7, 6)
-		var block_z := rng.randi_range(-4, 3)
+		var block_z := rng.randi_range(-7, 6)
+		while _is_special_plot(block_x, block_z):
+			block_x = rng.randi_range(-7, 6)
+			block_z = rng.randi_range(-7, 6)
 		var angle := rng.randf_range(0.0, TAU)
 		var radius_x := rng.randf_range(min_offset, max_offset)
 		var radius_z := rng.randf_range(min_offset, max_offset)
@@ -38,6 +41,10 @@ func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_o
 		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
 		result.append(Transform3D(basis, point))
 	return result
+
+func _is_special_plot(block_x: int, block_z: int) -> bool:
+	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0)
+
 
 func _raise_positions(source: Array[Transform3D], amount: float) -> Array[Transform3D]:
 	var result: Array[Transform3D] = []
