@@ -3,6 +3,7 @@ class_name CityMissionManager
 
 signal mission_updated(title: String, progress: String)
 signal reward_earned(amount: int)
+signal progress_changed(index: int, is_complete: bool)
 
 var mission_index := 0
 var completed := false
@@ -40,7 +41,11 @@ func _ready() -> void:
 	marker.material_override = material
 	marker.position = targets[2] + Vector3.UP * 0.25
 	add_child(marker)
-	mission_updated.emit(mission_titles[0], "Enter the red car")
+	if completed:
+		marker.visible = false
+		mission_updated.emit("ALL MISSIONS COMPLETE", "You earned $250. City explorer!")
+	else:
+		mission_updated.emit(mission_titles[mission_index], _progress_text())
 	
 func _process(delta: float) -> void:
 	if completed or player == null or car == null:
@@ -67,12 +72,14 @@ func _process(delta: float) -> void:
 				if marker:
 					marker.visible = false
 				mission_updated.emit("ALL MISSIONS COMPLETE", "You earned $250. City explorer!")
+				progress_changed.emit(mission_index, true)
 			else:
 				_advance()
 
 func _advance() -> void:
 	mission_index += 1
 	reward_earned.emit(100)
+	progress_changed.emit(mission_index, false)
 	if mission_index == 1:
 		last_position = car.global_position
 	if mission_index < mission_titles.size():
@@ -80,3 +87,10 @@ func _advance() -> void:
 			marker.position = targets[mission_index] + Vector3.UP * 0.25
 		var progress := "Drive 250 metres" if mission_index == 1 else "Follow the green objective marker"
 		mission_updated.emit(mission_titles[mission_index], progress)
+
+func _progress_text() -> String:
+	if mission_index == 0:
+		return "Enter the red car"
+	if mission_index == 1:
+		return "Drive 250 metres"
+	return "Follow the green objective marker"
