@@ -39,7 +39,7 @@ func _ready() -> void:
 	material.emission_enabled = true
 	material.emission = Color(0.05, 0.8, 0.18)
 	marker.material_override = material
-	marker.position = targets[2] + Vector3.UP * 0.25
+	marker.position = targets[mini(mission_index, targets.size() - 1)] + Vector3.UP * 0.25
 	add_child(marker)
 	if completed:
 		marker.visible = false
