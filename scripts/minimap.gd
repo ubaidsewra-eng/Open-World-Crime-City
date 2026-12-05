@@ -11,7 +11,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.04, 0.055, 0.9), true)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.75, 0.85), false, 2.0)
 	var center := size * 0.5
-	for i in range(-5, 6):
+	for i in range(-7, 8):
 		var road_x := center.x + (float(i * 40) - player_position.x) * 0.38
 		var road_y := center.y + (float(i * 40) - player_position.z) * 0.38
 		if road_x >= 0.0 and road_x <= size.x:
@@ -23,10 +23,15 @@ func _draw() -> void:
 		draw_circle(garage_point, 4.0, Color(0.1, 0.85, 0.95))
 	var safe_point := center + Vector2(safehouse_position.x - player_position.x, safehouse_position.z - player_position.z) * 0.38
 	var bank_point := center + Vector2(bank_position.x - player_position.x, bank_position.z - player_position.z) * 0.38
+	var landmarks := [Vector3(180, 0, -220), Vector3(-220, 0, -220), Vector3(180, 0, 180), Vector3(-220, 0, 180), Vector3(220, 0, 220), Vector3(220, 0, 20), Vector3(-220, 0, 220), Vector3(-220, 0, 20)]
 	if Rect2(Vector2.ZERO, size).has_point(safe_point):
 		draw_circle(safe_point, 4.0, Color(0.15, 0.95, 0.35))
 	if Rect2(Vector2.ZERO, size).has_point(bank_point):
 		draw_circle(bank_point, 4.0, Color(0.2, 0.65, 1.0))
+	for landmark in landmarks:
+		var landmark_point := center + Vector2(landmark.x - player_position.x, landmark.z - player_position.z) * 0.38
+		if Rect2(Vector2.ZERO, size).has_point(landmark_point):
+			draw_circle(landmark_point, 3.2, Color(1.0, 0.72, 0.22))
 	draw_circle(center, 5.0, Color(0.2, 1.0, 0.35))
 	draw_line(center, center + Vector2(0, -10), Color.WHITE, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(7, 15), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
