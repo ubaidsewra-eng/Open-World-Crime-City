@@ -167,6 +167,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Rain reduces vehicle steering grip.
 - Clear and fog weather retain normal steering grip.
 - Weather changes are applied to all drivable vehicles.
+- All three starting vehicles inherit saved weather conditions at game start.
+- Rain particle count is reduced for lower-cost mobile rendering.
 - New vehicles inherit the current weather handling state.
 - Traffic proximity areas detect high-speed near misses.
 - Near misses reward cash without applying collision damage.
