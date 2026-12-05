@@ -287,3 +287,9 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Pedestrians can cross at marked signalized crossings when traffic has a red/amber phase.
 - Crossing pedestrians check nearby traffic before stepping into the road and return to normal sidewalk wandering afterward.
 - Pedestrian crossing behavior yields immediately to nearby threats and police panic reactions.
+
+- Enterable safehouse interior with a bed, sofa, bedside furniture and warm indoor lighting.
+- Enterable city bank interior with teller counters, queue desks and a secure vault feature wall.
+- Building interiors use a separate off-map interior area, keeping the playable city lightweight.
+- Press K or use the mobile ENTER / EXIT BUILDING button near the safehouse or bank to enter and leave.
+- Players must exit their vehicle before entering a building; exit returns them to the exact outdoor entry position.
