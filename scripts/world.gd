@@ -15,6 +15,8 @@ const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
 const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
 const MENU_SCRIPT = preload("res://scripts/game_menu.gd")
 const CITY_DECOR_SCRIPT = preload("res://scripts/city_decor.gd")
+const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
+const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
@@ -413,6 +415,11 @@ func _build_city_bounds() -> void:
 
 func _is_special_city_plot(block_x: int, block_z: int) -> bool:
 	# Reserve one complete city block in each outer district for a recognizable landmark.
+	for location_x in LOCATION_BLOCK_GRID:
+		if block_x == location_x:
+			for location_z in LOCATION_BLOCK_GRID:
+				if block_z == location_z:
+					return true
 	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0) or (block_x == 0 and block_z == -11) or (block_x == 0 and block_z == 11) or (block_x == 11 and block_z == 0) or (block_x == -11 and block_z == 0) or (block_x == 11 and block_z == -11) or (block_x == 11 and block_z == 11) or (block_x == -11 and block_z == 11) or (block_x == -11 and block_z == -11)
 
 
@@ -426,6 +433,7 @@ func _build_landmark_districts() -> void:
 	_build_university_district()
 	_build_fire_station_district()
 	_build_outer_districts()
+	_build_100_city_locations()
 
 
 
@@ -469,6 +477,57 @@ func _build_outer_landmark(center: Vector3, label: String, tint: Color, kind: in
 			for i in range(4):
 				_box(Vector3(7, 2 + float(i % 2) * 3, 7), center + Vector3(-13 + float(i) * 8, 1.5, 0), _material(tint))
 	_add_landmark_sign(center + Vector3(0, 12, -24), label)
+
+
+func _build_100_city_locations() -> void:
+	var base_transforms: Array[Transform3D] = []
+	var type_transforms: Array = [[], [], [], [], []]
+	var type_colors := [
+		Color(0.24, 0.48, 0.72), Color(0.72, 0.42, 0.18),
+		Color(0.34, 0.58, 0.36), Color(0.52, 0.42, 0.68),
+		Color(0.68, 0.62, 0.34)
+	]
+	var building_sizes := [
+		Vector3(10, 8, 10), Vector3(15, 5, 10), Vector3(12, 4, 8),
+		Vector3(8, 10, 8), Vector3(14, 1.2, 14)
+	]
+	var building_heights := [4.0, 2.5, 2.0, 5.0, 0.6]
+	for x_index in range(LOCATION_BLOCK_GRID.size()):
+		for z_index in range(LOCATION_BLOCK_GRID.size()):
+			var location_index := x_index * LOCATION_BLOCK_GRID.size() + z_index
+			var block_x: int = LOCATION_BLOCK_GRID[x_index]
+			var block_z: int = LOCATION_BLOCK_GRID[z_index]
+			var center := Vector3(block_x * 40.0 + 20.0, 0, block_z * 40.0 + 20.0)
+			base_transforms.append(Transform3D(Basis.IDENTITY, center + Vector3(0, 0.08, 0)))
+			var kind := location_index % 5
+			type_transforms[kind].append(Transform3D(Basis.IDENTITY, center + Vector3(0, building_heights[kind], 0)))
+			var sign := Label3D.new()
+			sign.name = "LocationSign_%03d" % (location_index + 1)
+			sign.text = EXTRA_LOCATION_NAMES[location_index]
+			sign.font_size = 22
+			sign.position = center + Vector3(0, 12, -13)
+			sign.modulate = Color(0.96, 0.96, 0.88)
+			sign.outline_size = 6
+			add_child(sign)
+	var base_mesh := BoxMesh.new()
+	base_mesh.size = Vector3(26, 0.16, 26)
+	_add_location_multimesh(base_mesh, _material(Color(0.22, 0.25, 0.27)), base_transforms)
+	for kind in range(5):
+		var structure_mesh := BoxMesh.new()
+		structure_mesh.size = building_sizes[kind]
+		_add_location_multimesh(structure_mesh, _material(type_colors[kind]), type_transforms[kind])
+
+func _add_location_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multi.set_instance_transform(i, transforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.material_override = material
+	add_child(node)
 
 func _build_airport_district() -> void:
 	var center := Vector3(180, 0, -220)
@@ -1487,6 +1546,11 @@ func _start_gps() -> void:
 		{"name":"DEFENCE COMPLEX","position":Vector3(-440,0,440)},
 		{"name":"STONE QUARRY","position":Vector3(-440,0,-440)}
 	])
+	for x_index in range(LOCATION_BLOCK_GRID.size()):
+		for z_index in range(LOCATION_BLOCK_GRID.size()):
+			var location_index := x_index * LOCATION_BLOCK_GRID.size() + z_index
+			var location_position := Vector3(LOCATION_BLOCK_GRID[x_index] * 40.0 + 20.0, 0, LOCATION_BLOCK_GRID[z_index] * 40.0 + 20.0)
+			gps.destinations.append({"name": EXTRA_LOCATION_NAMES[location_index], "position": location_position})
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
