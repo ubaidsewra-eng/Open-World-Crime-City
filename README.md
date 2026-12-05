@@ -47,3 +47,10 @@ Install Godot export templates, configure an Android SDK/JDK in Editor Settings,
 4. Profile on real Android devices and produce a signed APK.
 
 All game code and world assets in this repository are original prototype content.
+
+
+## Combat controls
+- **Q / MELEE:** close-range attack.
+- **Left mouse / SHOOT:** fire a ranged shot (12-round magazine).
+- **R / RELOAD:** refill the magazine.
+- Mobile players can use the on-screen MELEE, SHOOT and RELOAD buttons.
