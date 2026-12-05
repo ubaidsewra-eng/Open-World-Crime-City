@@ -135,7 +135,8 @@ func _on_fps_selected(index: int) -> void:
 	_save_settings()
 
 func _on_ui_scale_changed(value: float) -> void:
-	shade.scale = Vector2.ONE * value
+	main_panel.scale = Vector2.ONE * value
+	settings_panel.scale = Vector2.ONE * value
 	_save_settings()
 
 func _save_settings() -> void:
@@ -162,4 +163,5 @@ func _load_settings() -> void:
 			Engine.max_fps = fps
 	if ui_scale_slider:
 		ui_scale_slider.value = scale
-		shade.scale = Vector2.ONE * scale
+		main_panel.scale = Vector2.ONE * scale
+		settings_panel.scale = Vector2.ONE * scale
