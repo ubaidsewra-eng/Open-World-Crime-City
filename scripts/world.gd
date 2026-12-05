@@ -69,6 +69,8 @@ func _process(delta: float) -> void:
 	if player and minimap:
 		minimap.set("player_position", player.global_position)
 		minimap.set("garage_position", garage_position)
+		minimap.set("safehouse_position", safehouse_position)
+		minimap.set("bank_position", bank_position)
 	if player and rain_particles:
 		rain_particles.global_position = player.global_position + Vector3(0, 24, 0)
 	if weather_label:
@@ -676,6 +678,7 @@ func _use_safehouse() -> void:
 		_notify("SAFEHOUSE IS TOO FAR")
 		return
 	checkpoint_position = safehouse_position + Vector3(0, 0.2, 7)
+	player.respawn_position = checkpoint_position
 	player.health = 100
 	player.health_changed.emit(100)
 	player.ammo = 12
