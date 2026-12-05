@@ -12,6 +12,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Four lightweight moving traffic cars.
 - Collectible cash pickups that update the cash HUD.
 - Five-level wanted system with police pursuit and escape timer (F or POLICE touch button).
+- Vehicle health, crash damage and paid repair button ($50).
 - Player melee attack with cooldown (press Q or tap ATTACK).
 - Pedestrian and police health; defeated NPCs are removed.
 - Player health, respawn and saved cash.
