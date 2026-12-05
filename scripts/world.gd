@@ -359,9 +359,19 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_city_life() -> void:
-	for i in range(16):
+	var population_rng := RandomNumberGenerator.new()
+	population_rng.seed = 20261207
+	for i in range(24):
 		var pedestrian := PEDESTRIAN_SCRIPT.new()
-		pedestrian.position = Vector3(-12.0 + float(i % 5) * 5.0, 0.2, -8.0 - float(i / 5) * 5.0)
+		var block_x := population_rng.randi_range(-4, 3)
+		var block_z := population_rng.randi_range(-4, 3)
+		var sidewalk_axis := population_rng.randi_range(0, 1)
+		var sidewalk_side := -1.0 if population_rng.randf() < 0.5 else 1.0
+		var offset := population_rng.randf_range(11.0, 14.0) * sidewalk_side
+		var along := population_rng.randf_range(-7.0, 7.0)
+		var local_x := offset if sidewalk_axis == 0 else along
+		var local_z := along if sidewalk_axis == 0 else offset
+		pedestrian.position = Vector3(block_x * 40.0 + 20.0 + local_x, 0.2, block_z * 40.0 + 20.0 + local_z)
 		pedestrian.cash_dropped.connect(_spawn_cash_drop)
 		add_child(pedestrian)
 	police = POLICE_SCRIPT.new()
