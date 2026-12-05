@@ -10,6 +10,7 @@ const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
 const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
+const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
@@ -67,6 +68,7 @@ var side_jobs: CitySideJobs
 var saved_packages: Array[int] = []
 var package_label: Label
 var side_job_label: Label
+var active_roadblocks: Array[Node3D] = []
 var package_total := 12
 
 func _process(delta: float) -> void:
@@ -182,6 +184,10 @@ func _process(delta: float) -> void:
 			police.target = null
 			for unit in get_tree().get_nodes_in_group("police_vehicles"):
 				unit.queue_free()
+			for barrier in active_roadblocks:
+				if is_instance_valid(barrier):
+					barrier.queue_free()
+			active_roadblocks.clear()
 			if wanted_label:
 				wanted_label.text = "WANTED: CLEAR — YOU ESCAPED"
 		if wanted_label and wanted_level > 0:
@@ -398,6 +404,15 @@ func _start_police_chase() -> void:
 			unit.set("target", chase_target)
 			unit.set("wanted_level", wanted_level)
 			active_cars.append(unit)
+		if wanted_level >= 4 and active_roadblocks.is_empty():
+			var chase_forward := -chase_target.global_transform.basis.z
+			var chase_right := chase_target.global_transform.basis.x
+			for road_index in range(2):
+				var barrier = ROADBLOCK_SCRIPT.new()
+				barrier.position = chase_target.global_position + chase_forward * (42.0 + float(road_index) * 28.0) + chase_right * (4.0 if road_index == 0 else -4.0)
+				barrier.rotation.y = chase_target.rotation.y
+				add_child(barrier)
+				active_roadblocks.append(barrier)
 		if mission_label:
 			mission_label.text = "WANTED LEVEL " + str(wanted_level) + " — ESCAPE THE POLICE!"
 
