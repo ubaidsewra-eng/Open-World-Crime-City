@@ -170,11 +170,18 @@ func _start_missions() -> void:
 	missions.player = player
 	missions.car = car
 	missions.mission_updated.connect(_on_mission_updated)
+	missions.reward_earned.connect(_on_mission_reward)
 	add_child(missions)
 
 func _on_mission_updated(title: String, progress: String) -> void:
 	if mission_label:
 		mission_label.text = title + " — " + progress
+
+func _on_mission_reward(amount: int) -> void:
+	cash_total += amount
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	_save_game()
 
 func _start_police_chase() -> void:
 	if police and is_instance_valid(police):
