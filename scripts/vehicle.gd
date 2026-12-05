@@ -22,6 +22,7 @@ var boost_lock := 0.0
 var horn_flash_timer := 0.0
 var reverse_lamp_left: MeshInstance3D
 var reverse_lamp_right: MeshInstance3D
+var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
 signal vehicle_health_changed(value: int)
@@ -72,6 +73,7 @@ func _ready() -> void:
 			wheel.material_override = wheel_mat
 			add_child(wheel)
 	var lamp_mat := StandardMaterial3D.new()
+	front_lamp_material = lamp_mat
 	lamp_mat.albedo_color = Color(1.0, 0.92, 0.68)
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1.0, 0.8, 0.42)
@@ -129,6 +131,8 @@ func _physics_process(delta: float) -> void:
 	collision_lock = maxf(0.0, collision_lock - delta)
 	boost_lock = maxf(0.0, boost_lock - delta)
 	horn_flash_timer = maxf(0.0, horn_flash_timer - delta)
+	if front_lamp_material:
+		front_lamp_material.emission = Color(1.0, 0.85, 0.25) if horn_flash_timer > 0.0 else Color(1.0, 0.8, 0.42)
 	if driver == null:
 		return
 	interact_lock = maxf(0.0, interact_lock - delta)
