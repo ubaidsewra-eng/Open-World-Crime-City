@@ -4,6 +4,7 @@ class_name CityPlayer
 signal health_changed(value: int)
 signal player_died
 signal ammo_changed(value: int)
+signal weapon_changed(name: String, current_ammo: int, capacity: int)
 
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
@@ -17,6 +18,13 @@ var damage_lock := 0.0
 var attack_cooldown := 0.0
 var shoot_cooldown := 0.0
 var ammo := 12
+var weapon_index := 0
+var weapon_names: Array[String] = ["PISTOL", "SMG", "SHOTGUN"]
+var weapon_capacity: Array[int] = [12, 60, 8]
+var weapon_damage: Array[int] = [50, 22, 95]
+var weapon_fire_delay: Array[float] = [0.28, 0.11, 0.82]
+var weapon_range: Array[float] = [45.0, 38.0, 26.0]
+var weapon_ammo: Array[int] = [12, 60, 8]
 var stamina := 100.0
 var weapon_model: Node3D
 var respawn_position := Vector3(-3, 0.2, 5)
@@ -70,6 +78,8 @@ func _physics_process(delta: float) -> void:
 		shoot()
 	if Input.is_action_just_pressed("reload"):
 		reload_weapon()
+	if Input.is_action_just_pressed("weapon_next"):
+		switch_weapon()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
@@ -148,21 +158,31 @@ func attack() -> void:
 func shoot() -> void:
 	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
 		return
-	shoot_cooldown = 0.28
+	shoot_cooldown = weapon_fire_delay[weapon_index]
 	ammo -= 1
+	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)
 	var start := global_position + Vector3.UP * 1.25
-	var finish := start - global_transform.basis.z * 45.0
+	var finish := start - global_transform.basis.z * weapon_range[weapon_index]
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var end_point: Vector3 = hit.position if hit else finish
 	_show_shot_tracer(start, end_point)
 	if hit and hit.collider.has_method("take_damage"):
-		hit.collider.take_damage(50)
+		hit.collider.take_damage(weapon_damage[weapon_index])
+
+func switch_weapon() -> void:
+	weapon_index = (weapon_index + 1) % weapon_names.size()
+	ammo = weapon_ammo[weapon_index]
+	if weapon_model:
+		weapon_model.scale = Vector3(1.0, 1.0, 1.0) if weapon_index == 0 else (Vector3(0.9, 0.9, 1.25) if weapon_index == 1 else Vector3(1.2, 1.0, 1.5))
+	weapon_changed.emit(weapon_names[weapon_index], ammo, weapon_capacity[weapon_index])
+	ammo_changed.emit(ammo)
 
 func reload_weapon() -> void:
-	ammo = 12
+	ammo = weapon_capacity[weapon_index]
+	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)
 
 func _build_weapon_model() -> void:
