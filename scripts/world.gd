@@ -413,7 +413,7 @@ func _build_city_bounds() -> void:
 
 func _is_special_city_plot(block_x: int, block_z: int) -> bool:
 	# Reserve one complete city block in each outer district for a recognizable landmark.
-	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0)
+	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0) or (block_x == 0 and block_z == -11) or (block_x == 0 and block_z == 11) or (block_x == 11 and block_z == 0) or (block_x == -11 and block_z == 0) or (block_x == 11 and block_z == -11) or (block_x == 11 and block_z == 11) or (block_x == -11 and block_z == 11) or (block_x == -11 and block_z == -11)
 
 
 func _build_landmark_districts() -> void:
@@ -430,17 +430,17 @@ func _build_landmark_districts() -> void:
 
 
 func _build_outer_districts() -> void:
-	_build_outer_landmark(Vector3(0, 0, -440), "NORTH SUBURBS", Color(0.42, 0.62, 0.42), 0)
-	_build_outer_landmark(Vector3(0, 0, 440), "SOUTH BEACH", Color(0.18, 0.55, 0.72), 1)
-	_build_outer_landmark(Vector3(440, 0, 0), "EAST HILLS", Color(0.38, 0.48, 0.3), 2)
-	_build_outer_landmark(Vector3(-440, 0, 0), "WEST PORT", Color(0.36, 0.42, 0.48), 3)
-	_build_outer_landmark(Vector3(440, 0, -440), "HILLTOP OBSERVATORY", Color(0.32, 0.34, 0.48), 4)
-	_build_outer_landmark(Vector3(440, 0, 440), "GRAND MOTOR CIRCUIT", Color(0.48, 0.34, 0.24), 5)
-	_build_outer_landmark(Vector3(-440, 0, 440), "DEFENCE COMPLEX", Color(0.34, 0.4, 0.3), 6)
-	_build_outer_landmark(Vector3(-440, 0, -440), "STONE QUARRY", Color(0.48, 0.43, 0.36), 7)
+	_build_outer_landmark(Vector3(0, 0, -420), "NORTH SUBURBS", Color(0.42, 0.62, 0.42), 0)
+	_build_outer_landmark(Vector3(0, 0, 420), "SOUTH BEACH", Color(0.18, 0.55, 0.72), 1)
+	_build_outer_landmark(Vector3(420, 0, 0), "EAST HILLS", Color(0.38, 0.48, 0.3), 2)
+	_build_outer_landmark(Vector3(-420, 0, 0), "WEST PORT", Color(0.36, 0.42, 0.48), 3)
+	_build_outer_landmark(Vector3(420, 0, -440), "HILLTOP OBSERVATORY", Color(0.32, 0.34, 0.48), 4)
+	_build_outer_landmark(Vector3(420, 0, 440), "GRAND MOTOR CIRCUIT", Color(0.48, 0.34, 0.24), 5)
+	_build_outer_landmark(Vector3(-420, 0, 440), "DEFENCE COMPLEX", Color(0.34, 0.4, 0.3), 6)
+	_build_outer_landmark(Vector3(-420, 0, -440), "STONE QUARRY", Color(0.48, 0.43, 0.36), 7)
 
 func _build_outer_landmark(center: Vector3, label: String, tint: Color, kind: int) -> void:
-	_box(Vector3(48, 0.16, 48), center, _material(tint.darkened(0.35)))
+	_box(Vector3(34, 0.16, 34), center, _material(tint.darkened(0.35)))
 	for side in [-1.0, 1.0]:
 		_box(Vector3(1.2, 2.8, 1.2), center + Vector3(side * 20.0, 1.4, -20.0), _material(Color(0.18, 0.2, 0.22)))
 		_box(Vector3(1.2, 2.8, 1.2), center + Vector3(side * 20.0, 1.4, 20.0), _material(Color(0.18, 0.2, 0.22)))
@@ -1560,21 +1560,21 @@ func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 
 func _district_name(pos: Vector3) -> String:
 
-	if pos.distance_to(Vector3(0, 0, -440)) < 34.0:
+	if pos.distance_to(Vector3(0, 0, -420)) < 34.0:
 		return "NORTH SUBURBS"
-	if pos.distance_to(Vector3(0, 0, 440)) < 34.0:
+	if pos.distance_to(Vector3(0, 0, 420)) < 34.0:
 		return "SOUTH BEACH"
-	if pos.distance_to(Vector3(440, 0, 0)) < 34.0:
+	if pos.distance_to(Vector3(420, 0, 0)) < 34.0:
 		return "EAST HILLS"
-	if pos.distance_to(Vector3(-440, 0, 0)) < 34.0:
+	if pos.distance_to(Vector3(-420, 0, 0)) < 34.0:
 		return "WEST PORT"
-	if pos.distance_to(Vector3(440, 0, -440)) < 34.0:
+	if pos.distance_to(Vector3(420, 0, -440)) < 34.0:
 		return "HILLTOP OBSERVATORY"
-	if pos.distance_to(Vector3(440, 0, 440)) < 34.0:
+	if pos.distance_to(Vector3(420, 0, 440)) < 34.0:
 		return "GRAND MOTOR CIRCUIT"
-	if pos.distance_to(Vector3(-440, 0, 440)) < 34.0:
+	if pos.distance_to(Vector3(-420, 0, 440)) < 34.0:
 		return "DEFENCE COMPLEX"
-	if pos.distance_to(Vector3(-440, 0, -440)) < 34.0:
+	if pos.distance_to(Vector3(-420, 0, -440)) < 34.0:
 		return "STONE QUARRY"
 	if pos.x > 145.0 and pos.x < 215.0 and pos.z < -185.0 and pos.z > -255.0:
 		return "CITY AIRPORT"
