@@ -243,6 +243,7 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_road_markings()
 	_build_landmark_districts()
 	_build_city_shops()
 	_build_traffic_lights()
@@ -345,9 +346,36 @@ func _build_city() -> void:
 			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95, 0.82, 0.55)))
 
 
+func _build_road_markings() -> void:
+	var sidewalk_mat := _material(Color(0.34, 0.35, 0.34))
+	var curb_mat := _material(Color(0.56, 0.56, 0.52))
+	var dash_mat := _material(Color(0.82, 0.83, 0.8))
+	for i in range(-7, 8):
+		var road := float(i) * 40.0
+		for side in [-1.0, 1.0]:
+			_box(Vector3(1.7, 0.12, 620), Vector3(road + side * 6.0, 0.02, 0), sidewalk_mat)
+			_box(Vector3(0.18, 0.18, 620), Vector3(road + side * 7.0, 0.08, 0), curb_mat)
+			_box(Vector3(620, 0.12, 1.7), Vector3(0, 0.02, road + side * 6.0), sidewalk_mat)
+			_box(Vector3(620, 0.18, 0.18), Vector3(0, 0.08, road + side * 7.0), curb_mat)
+		for segment in range(-15, 16):
+			var mark := float(segment) * 20.0
+			if absf(mark - road) < 8.0:
+				continue
+			_box(Vector3(0.14, 0.045, 5.0), Vector3(road - 2.5, 0.06, mark), dash_mat)
+			_box(Vector3(0.14, 0.045, 5.0), Vector3(road + 2.5, 0.06, mark), dash_mat)
+			_box(Vector3(5.0, 0.045, 0.14), Vector3(mark, 0.06, road - 2.5), dash_mat)
+			_box(Vector3(5.0, 0.045, 0.14), Vector3(mark, 0.06, road + 2.5), dash_mat)
+	# A continuous outer loop helps players recognize the city limits.
+	var ring_mat := _material(Color(0.065, 0.075, 0.085))
+	_box(Vector3(8, 0.08, 620), Vector3(-300, 0.01, 0), ring_mat)
+	_box(Vector3(8, 0.08, 620), Vector3(300, 0.01, 0), ring_mat)
+	_box(Vector3(620, 0.08, 8), Vector3(0, 0.01, -300), ring_mat)
+	_box(Vector3(620, 0.08, 8), Vector3(0, 0.01, 300), ring_mat)
+
+
 func _is_special_city_plot(block_x: int, block_z: int) -> bool:
 	# Reserve one complete city block in each outer district for a recognizable landmark.
-	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4)
+	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0)
 
 
 func _build_landmark_districts() -> void:
@@ -355,6 +383,10 @@ func _build_landmark_districts() -> void:
 	_build_industrial_district()
 	_build_city_park()
 	_build_waterfront_district()
+	_build_stadium_district()
+	_build_hospital_district()
+	_build_university_district()
+	_build_fire_station_district()
 
 
 func _build_airport_district() -> void:
@@ -403,6 +435,44 @@ func _build_waterfront_district() -> void:
 		for z in [5.0, 9.0]:
 			_box(Vector3(0.3, 1.5, 0.3), center + Vector3(x, 1.1, z), _material(Color(0.24, 0.18, 0.12)))
 	_add_landmark_sign(center + Vector3(0, 3.5, -15), "WESTERN WATERFRONT")
+
+
+func _build_stadium_district() -> void:
+	var center := Vector3(220, 0, 220)
+	_box(Vector3(35, 0.14, 35), center, _material(Color(0.22, 0.25, 0.27)))
+	_box(Vector3(25, 4.0, 25), center + Vector3(0, 2.0, 0), _material(Color(0.58, 0.6, 0.62)))
+	_box(Vector3(20, 0.45, 20), center + Vector3(0, 4.2, 0), _material(Color(0.12, 0.36, 0.2)))
+	_box(Vector3(8, 0.3, 5), center + Vector3(0, 4.6, 0), _material(Color(0.82, 0.82, 0.76)))
+	_add_landmark_sign(center + Vector3(0, 7.0, -15), "CITY STADIUM")
+
+
+func _build_hospital_district() -> void:
+	var center := Vector3(220, 0, 20)
+	_box(Vector3(35, 0.14, 35), center, _material(Color(0.7, 0.72, 0.72)))
+	_box(Vector3(21, 9, 18), center + Vector3(0, 4.5, 0), _material(Color(0.82, 0.85, 0.86)))
+	_box(Vector3(23, 0.5, 20), center + Vector3(0, 9.25, 0), _material(Color(0.18, 0.28, 0.36)))
+	_box(Vector3(5, 0.22, 1.2), center + Vector3(0, 7.0, -9.2), _material(Color(0.82, 0.08, 0.08)))
+	_box(Vector3(1.2, 0.22, 5), center + Vector3(0, 7.0, -9.2), _material(Color(0.82, 0.08, 0.08)))
+	_add_landmark_sign(center + Vector3(0, 11.0, -15), "CITY HOSPITAL")
+
+
+func _build_university_district() -> void:
+	var center := Vector3(-220, 0, 220)
+	_box(Vector3(35, 0.14, 35), center, _material(Color(0.36, 0.39, 0.32)))
+	_box(Vector3(20, 7, 12), center + Vector3(0, 3.5, -5), _material(Color(0.68, 0.58, 0.43)))
+	_box(Vector3(22, 0.45, 14), center + Vector3(0, 7.2, -5), _material(Color(0.22, 0.25, 0.29)))
+	_box(Vector3(7, 5, 7), center + Vector3(0, 2.5, 8), _material(Color(0.72, 0.72, 0.66)))
+	_add_landmark_sign(center + Vector3(0, 9.0, -15), "CITY UNIVERSITY")
+
+
+func _build_fire_station_district() -> void:
+	var center := Vector3(-220, 0, 20)
+	_box(Vector3(35, 0.14, 35), center, _material(Color(0.32, 0.3, 0.29)))
+	_box(Vector3(21, 5.5, 15), center + Vector3(0, 2.75, 0), _material(Color(0.58, 0.16, 0.12)))
+	for x in [-6.0, 6.0]:
+		_box(Vector3(7, 3.4, 0.18), center + Vector3(x, 1.9, -7.6), _material(Color(0.16, 0.19, 0.22)))
+		_box(Vector3(1.2, 1.2, 0.2), center + Vector3(x, 2.0, -7.75), _material(Color(0.88, 0.82, 0.62)))
+	_add_landmark_sign(center + Vector3(0, 7.0, -15), "FIRE STATION")
 
 
 func _add_landmark_sign(at: Vector3, caption: String) -> void:
@@ -510,18 +580,25 @@ func _use_city_shop() -> void:
 func _build_traffic_lights() -> void:
 	var phase := 0.0
 	var stripe_transforms: Array[Transform3D] = []
-	for lane_x in [-2.5, 42.5]:
-		for road_index in range(-7, 8):
-			var road_z := road_index * 40.0
-			var light = TRAFFIC_LIGHT_SCRIPT.new()
-			light.position = Vector3(lane_x, 0.0, road_z)
-			light.phase_offset = phase
-			phase += 1.7
-			add_child(light)
-			for side in [-1.0, 1.0]:
-				for stripe in range(5):
-					var stripe_z := road_z + side * (6.5 + float(stripe) * 0.85)
-					stripe_transforms.append(Transform3D(Basis.IDENTITY, Vector3(lane_x, 0.065, stripe_z)))
+	for road_index in range(-7, 8):
+		var road := float(road_index) * 40.0
+		for lane in [-2.5, 2.5]:
+			var vertical_light = TRAFFIC_LIGHT_SCRIPT.new()
+			vertical_light.position = Vector3(road + lane, 0.0, 0)
+			vertical_light.phase_offset = phase
+			phase += 1.1
+			add_child(vertical_light)
+			var horizontal_light = TRAFFIC_LIGHT_SCRIPT.new()
+			horizontal_light.position = Vector3(0, 0.0, road + lane)
+			horizontal_light.phase_offset = phase
+			phase += 1.1
+			add_child(horizontal_light)
+		for side in [-1.0, 1.0]:
+			for stripe in range(5):
+				var offset := side * (6.5 + float(stripe) * 0.85)
+				stripe_transforms.append(Transform3D(Basis.IDENTITY, Vector3(road, 0.065, offset)))
+				var rotated := Basis(Vector3.UP, PI * 0.5)
+				stripe_transforms.append(Transform3D(rotated, Vector3(offset, 0.065, road)))
 	var stripe_mesh := BoxMesh.new()
 	stripe_mesh.size = Vector3(8.0, 0.04, 0.42)
 	var crosswalks := MultiMesh.new()
@@ -1284,6 +1361,10 @@ func _start_gps() -> void:
 		{"name":"SOUTH DISTRICT","position":Vector3(0,0,120)},
 		{"name":"EAST DISTRICT","position":Vector3(120,0,0)},
 		{"name":"WEST DISTRICT","position":Vector3(-120,0,0)},
+		{"name":"CITY STADIUM","position":Vector3(220,0,220)},
+		{"name":"CITY HOSPITAL","position":Vector3(220,0,20)},
+		{"name":"CITY UNIVERSITY","position":Vector3(-220,0,220)},
+		{"name":"FIRE STATION","position":Vector3(-220,0,20)},
 		{"name":"CITY AIRPORT","position":Vector3(180,0,-220)},
 		{"name":"INDUSTRIAL YARD","position":Vector3(-220,0,-220)},
 		{"name":"CENTRAL PARK","position":Vector3(180,0,180)},
@@ -1369,6 +1450,14 @@ func _district_name(pos: Vector3) -> String:
 		return "CENTRAL PARK"
 	if pos.x < -185.0 and pos.x > -255.0 and pos.z > 145.0 and pos.z < 215.0:
 		return "WESTERN WATERFRONT"
+	if pos.x > 185.0 and pos.x < 255.0 and pos.z > 185.0 and pos.z < 255.0:
+		return "CITY STADIUM"
+	if pos.x > 185.0 and pos.x < 255.0 and pos.z > -15.0 and pos.z < 55.0:
+		return "CITY HOSPITAL"
+	if pos.x < -185.0 and pos.x > -255.0 and pos.z > 185.0 and pos.z < 255.0:
+		return "CITY UNIVERSITY"
+	if pos.x < -185.0 and pos.x > -255.0 and pos.z > -15.0 and pos.z < 55.0:
+		return "FIRE STATION"
 	if pos.z < -80.0:
 		return "NORTH DISTRICT"
 	if pos.z > 80.0:
