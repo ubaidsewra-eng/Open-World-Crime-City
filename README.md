@@ -20,6 +20,14 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Five linked city missions with a visible green objective marker.
 - Mission completion rewards added to the saved cash balance.
 - Mobile-first touch controls, with performance and Android export still requiring real-device testing.
+- Sprint stamina that drains while running and regenerates at rest.
+- Nitro boost with a rechargeable fuel meter while driving.
+- Dynamic day/night lighting cycle with a saved world time.
+- Speedometer and stamina HUD.
+- Five named city districts shown by player location.
+- Paid health restoration ($100) and ammunition refill ($50).
+- Horn action and mobile button.
+- Expanded population to 16 pedestrians, traffic to 12 cars and cash pickups to 20.
 
 ## Run
 1. Install Godot 4.3 or newer.
@@ -31,7 +39,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - WASD / Arrow keys: move or drive
 - Space: jump (on foot)
 - E: enter/exit nearby car
-- Shift: sprint
+- Shift: sprint; N: nitro; G: horn
+- H: restore health for $100; B: buy ammo for $50
 - Touch buttons: mobile movement and driving
 - F: raise wanted level / trigger police pursuit
 - Q: melee attack (keyboard) / ATTACK touch button
