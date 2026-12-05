@@ -436,14 +436,14 @@ func _build_expansion_world() -> void:
 		_box(Vector3(14, 0.09, 2000), Vector3(side * 1000.0, 0.02, 0), highway_mat)
 		_box(Vector3(2000, 0.09, 14), Vector3(0, 0.02, side * 1000.0), highway_mat)
 	_build_outer_region(Vector3(0, 0, -1250), "PINEWOOD NATIONAL FOREST", Color(0.12, 0.29, 0.16), 0)
-	_build_outer_region(Vector3(900, 0, -900), "MIRROR LAKE COUNTRY", Color(0.18, 0.42, 0.52), 1)
+	_build_outer_region(Vector3(1120, 0, -1120), "MIRROR LAKE COUNTRY", Color(0.18, 0.42, 0.52), 1)
 	_build_outer_region(Vector3(1250, 0, 0), "REDSTONE MOUNTAIN RANGE", Color(0.39, 0.36, 0.29), 2)
-	_build_outer_region(Vector3(900, 0, 900), "GRAND CANYONLAND", Color(0.55, 0.34, 0.2), 3)
+	_build_outer_region(Vector3(1120, 0, 1120), "GRAND CANYONLAND", Color(0.55, 0.34, 0.2), 3)
 	_build_outer_region(Vector3(0, 0, 1250), "SUNCOAST ISLANDS", Color(0.16, 0.43, 0.54), 4)
-	_build_outer_region(Vector3(-900, 0, 900), "SILVERMIST WETLANDS", Color(0.23, 0.37, 0.27), 5)
+	_build_outer_region(Vector3(-1120, 0, 1120), "SILVERMIST WETLANDS", Color(0.23, 0.37, 0.27), 5)
 	_build_outer_region(Vector3(-1250, 0, 0), "DUSTLAND DESERT", Color(0.58, 0.45, 0.28), 6)
-	_build_outer_region(Vector3(-900, 0, -900), "GREENHAVEN FARMLANDS", Color(0.34, 0.48, 0.25), 7)
-	for region in [Vector3(0, 0, -1250), Vector3(900, 0, -900), Vector3(1250, 0, 0), Vector3(900, 0, 900), Vector3(0, 0, 1250), Vector3(-900, 0, 900), Vector3(-1250, 0, 0), Vector3(-900, 0, -900)]:
+	_build_outer_region(Vector3(-1120, 0, -1120), "GREENHAVEN FARMLANDS", Color(0.34, 0.48, 0.25), 7)
+	for region in [Vector3(0, 0, -1250), Vector3(1120, 0, -1120), Vector3(1250, 0, 0), Vector3(1120, 0, 1120), Vector3(0, 0, 1250), Vector3(-1120, 0, 1120), Vector3(-1250, 0, 0), Vector3(-1120, 0, -1120)]:
 		var direction: Vector3 = region.normalized()
 		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
 		road.rotation.y = atan2(direction.x, direction.z)
@@ -1630,7 +1630,15 @@ func _start_gps() -> void:
 		{"name":"HILLTOP OBSERVATORY","position":Vector3(440,0,-440)},
 		{"name":"GRAND MOTOR CIRCUIT","position":Vector3(440,0,440)},
 		{"name":"DEFENCE COMPLEX","position":Vector3(-440,0,440)},
-		{"name":"STONE QUARRY","position":Vector3(-440,0,-440)}
+		{"name":"STONE QUARRY","position":Vector3(-440,0,-440)},
+		{"name":"PINEWOOD NATIONAL FOREST","position":Vector3(0,0,-1250)},
+		{"name":"MIRROR LAKE COUNTRY","position":Vector3(1120,0,-1120)},
+		{"name":"REDSTONE MOUNTAIN RANGE","position":Vector3(1250,0,0)},
+		{"name":"GRAND CANYONLAND","position":Vector3(1120,0,1120)},
+		{"name":"SUNCOAST ISLANDS","position":Vector3(0,0,1250)},
+		{"name":"SILVERMIST WETLANDS","position":Vector3(-1120,0,1120)},
+		{"name":"DUSTLAND DESERT","position":Vector3(-1250,0,0)},
+		{"name":"GREENHAVEN FARMLANDS","position":Vector3(-1120,0,-1120)}
 	])
 	for x_index in range(LOCATION_BLOCK_GRID.size()):
 		for z_index in range(LOCATION_BLOCK_GRID.size()):
@@ -1712,19 +1720,19 @@ func _district_name(pos: Vector3) -> String:
 
 	if pos.distance_to(Vector3(0, 0, -1250)) < 190.0:
 		return "PINEWOOD NATIONAL FOREST"
-	if pos.distance_to(Vector3(900, 0, -900)) < 190.0:
+	if pos.distance_to(Vector3(1120, 0, -1120)) < 190.0:
 		return "MIRROR LAKE COUNTRY"
 	if pos.distance_to(Vector3(1250, 0, 0)) < 190.0:
 		return "REDSTONE MOUNTAIN RANGE"
-	if pos.distance_to(Vector3(900, 0, 900)) < 190.0:
+	if pos.distance_to(Vector3(1120, 0, 1120)) < 190.0:
 		return "GRAND CANYONLAND"
 	if pos.distance_to(Vector3(0, 0, 1250)) < 190.0:
 		return "SUNCOAST ISLANDS"
-	if pos.distance_to(Vector3(-900, 0, 900)) < 190.0:
+	if pos.distance_to(Vector3(-1120, 0, 1120)) < 190.0:
 		return "SILVERMIST WETLANDS"
 	if pos.distance_to(Vector3(-1250, 0, 0)) < 190.0:
 		return "DUSTLAND DESERT"
-	if pos.distance_to(Vector3(-900, 0, -900)) < 190.0:
+	if pos.distance_to(Vector3(-1120, 0, -1120)) < 190.0:
 		return "GREENHAVEN FARMLANDS"
 	if pos.distance_to(Vector3(0, 0, -420)) < 34.0:
 		return "NORTH SUBURBS"
