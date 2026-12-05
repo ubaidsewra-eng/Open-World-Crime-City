@@ -344,7 +344,7 @@ func _build_city() -> void:
 	# Extend street lamps along the expanded avenues.
 	for i in range(-15, 16):
 		for side in [-1, 1]:
-			var pole_x := i * 40 + side * 7.0
+			var pole_x: float = float(i) * 40.0 + float(side) * 7.0
 			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16, 0.17, 0.18)))
 			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95, 0.82, 0.55)))
 
@@ -752,7 +752,7 @@ func _build_traffic_lights() -> void:
 			add_child(horizontal_light)
 		for side in [-1.0, 1.0]:
 			for stripe in range(5):
-				var offset := side * (6.5 + float(stripe) * 0.85)
+				var offset: float = float(side) * (6.5 + float(stripe) * 0.85)
 				stripe_transforms.append(Transform3D(Basis.IDENTITY, Vector3(road, 0.065, offset)))
 				var rotated := Basis(Vector3.UP, PI * 0.5)
 				stripe_transforms.append(Transform3D(rotated, Vector3(offset, 0.065, road)))
