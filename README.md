@@ -15,7 +15,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Vehicle health, crash damage and paid repair button ($50).
 - Player melee attack with cooldown (press Q or tap ATTACK).
 - Pedestrian and police health; defeated NPCs are removed.
-- Player health, respawn and saved cash.
+- Player health, respawn, saved cash, saved mission progress and saved ammunition.
+- Paid repair now targets the car currently being driven (or the main car when on foot), and only charges when repairs are needed.
 - Five linked city missions with a visible green objective marker.
 - Mission completion rewards added to the saved cash balance.
 - Mobile-first touch controls, with performance and Android export still requiring real-device testing.
