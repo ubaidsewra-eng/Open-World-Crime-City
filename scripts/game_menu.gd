@@ -141,7 +141,7 @@ func _add_setting_label(parent: VBoxContainer, caption: String) -> void:
 func _on_volume_changed(value: float) -> void:
 	var master := AudioServer.get_bus_index("Master")
 	if master >= 0:
-		AudioServer.set_bus_volume_linear(master, value)
+		AudioServer.set_bus_volume_db(master, linear_to_db(maxf(value, 0.0001)))
 	_save_settings()
 
 func _on_fps_selected(index: int) -> void:
