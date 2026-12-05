@@ -7,6 +7,9 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/traffic_car.gd")
 const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
+const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
+const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
+const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
@@ -58,6 +61,10 @@ var safehouse_hint: Label
 var checkpoint_position := Vector3(-3, 0.2, 5)
 var low_fuel_alerted := false
 var low_health_alerted := false
+var side_jobs: CitySideJobs
+var saved_packages: Array[int] = []
+var package_label: Label
+var package_total := 12
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
@@ -75,6 +82,8 @@ func _process(delta: float) -> void:
 		minimap.set("bank_position", bank_position)
 	if player and rain_particles:
 		rain_particles.global_position = player.global_position + Vector3(0, 24, 0)
+	if package_label:
+		package_label.text = "HIDDEN PACKAGES: %d / %d" % [saved_packages.size(), package_total]
 	if weather_label:
 		weather_label.text = ["WEATHER: CLEAR", "WEATHER: FOGGY", "WEATHER: RAIN"][weather_mode]
 	if player and safehouse_hint:
@@ -111,6 +120,8 @@ func _process(delta: float) -> void:
 			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
+	if Input.is_action_just_pressed("side_job") and side_jobs and not side_jobs.active:
+		side_jobs._process(0.0)
 	if Input.is_action_just_pressed("weather"):
 		_cycle_weather()
 	if Input.is_action_just_pressed("safehouse"):
@@ -161,6 +172,8 @@ func _process(delta: float) -> void:
 			wanted_level = 0
 			escape_time = 0.0
 			police.target = null
+			for unit in get_tree().get_nodes_in_group("police_vehicles"):
+				unit.queue_free()
 			if wanted_label:
 				wanted_label.text = "WANTED: CLEAR — YOU ESCAPED"
 		if wanted_label and wanted_level > 0:
@@ -181,8 +194,10 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_city_life()
 	_spawn_traffic_and_cash()
+	_spawn_hidden_packages()
 	_build_hud()
 	_start_missions()
+	_start_side_jobs()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -355,8 +370,22 @@ func _start_police_chase() -> void:
 	if police and is_instance_valid(police):
 		wanted_level = mini(5, wanted_level + 1)
 		escape_time = 0.0
+		var chase_target: Node3D = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
 		police.speed = 10.5 + wanted_level * 1.2
-		police.target = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
+		police.target = chase_target
+		var desired_cars := 1 if wanted_level < 3 else (2 if wanted_level < 5 else 3)
+		var active_cars := get_tree().get_nodes_in_group("police_vehicles")
+		for unit in active_cars:
+			unit.set("target", chase_target)
+			unit.set("wanted_level", wanted_level)
+		while active_cars.size() < desired_cars:
+			var unit = POLICE_VEHICLE_SCRIPT.new()
+			var offset_index := active_cars.size()
+			unit.position = chase_target.global_position + Vector3(float(offset_index - 1) * 7.0, 0.8, 14.0 + float(offset_index) * 5.0)
+			add_child(unit)
+			unit.set("target", chase_target)
+			unit.set("wanted_level", wanted_level)
+			active_cars.append(unit)
 		if mission_label:
 			mission_label.text = "WANTED LEVEL " + str(wanted_level) + " — ESCAPE THE POLICE!"
 
@@ -452,6 +481,11 @@ func _build_hud() -> void:
 	district_label.position = Vector2(18, 286)
 	district_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(district_label)
+	package_label = Label.new()
+	package_label.text = "HIDDEN PACKAGES: %d / %d" % [saved_packages.size(), package_total]
+	package_label.position = Vector2(18, 416)
+	package_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(package_label)
 	ammo_label = Label.new()
 	ammo_label.text = "AMMO: 12 / 12"
 	ammo_label.position = Vector2(18, 208)
@@ -480,6 +514,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "MELEE", "attack")
 	_add_touch_button(mobile, "SHOOT", "shoot")
 	_add_touch_button(mobile, "RELOAD", "reload")
+	_add_touch_button(mobile, "SIDE JOB", "side_job")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
 	_add_touch_button(mobile, "SPRINT", "sprint")
@@ -737,6 +772,44 @@ func _bank_withdraw() -> void:
 	_notify("BANK CASH WITHDRAWN")
 	_save_game()
 
+func _spawn_hidden_packages() -> void:
+	var spots: Array[Vector3] = [
+		Vector3(150, 1, 150), Vector3(-150, 1, 150), Vector3(150, 1, -150),
+		Vector3(-150, 1, -150), Vector3(80, 1, 80), Vector3(-80, 1, 80),
+		Vector3(80, 1, -80), Vector3(-80, 1, -80), Vector3(0, 1, 160),
+		Vector3(160, 1, 0), Vector3(0, 1, -160), Vector3(-160, 1, 0)
+	]
+	for i in range(spots.size()):
+		if saved_packages.has(i):
+			continue
+		var package = PACKAGE_SCRIPT.new()
+		package.package_id = i
+		package.reward = 150 + (i % 4) * 50
+		package.position = spots[i]
+		package.collected.connect(_on_hidden_package_collected)
+		add_child(package)
+
+func _on_hidden_package_collected(package_id: int, reward: int) -> void:
+	if saved_packages.has(package_id):
+		return
+	saved_packages.append(package_id)
+	cash_total += reward
+	if saved_packages.size() == package_total:
+		cash_total += 1000
+		_notify("ALL 12 PACKAGES FOUND — $1000 BONUS!")
+	else:
+		_notify("HIDDEN PACKAGE FOUND — $%d" % reward)
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	_save_game()
+
+func _start_side_jobs() -> void:
+	side_jobs = SIDE_JOBS_SCRIPT.new()
+	side_jobs.player = player
+	side_jobs.reward_earned.connect(_on_mission_reward)
+	side_jobs.status_changed.connect(_notify)
+	add_child(side_jobs)
+
 func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 	var pickup := Area3D.new()
 	pickup.position = pos
@@ -803,6 +876,11 @@ func _load_save() -> void:
 		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
 		paint_index = clampi(int(save.get_value("vehicle", "paint_index", 0)), 0, 4)
 		bank_balance = maxi(0, int(save.get_value("player", "bank", 0)))
+		var loaded_packages: Array = save.get_value("world", "packages", [])
+		for package_id in loaded_packages:
+			var safe_id := int(package_id)
+			if safe_id >= 0 and safe_id < package_total and not saved_packages.has(safe_id):
+				saved_packages.append(safe_id)
 		weather_mode = clampi(int(save.get_value("world", "weather", 0)), 0, 2)
 
 func _save_game() -> void:
@@ -814,6 +892,7 @@ func _save_game() -> void:
 	save.set_value("player", "clock", world_clock)
 	save.set_value("player", "bank", bank_balance)
 	save.set_value("world", "weather", weather_mode)
+	save.set_value("world", "packages", saved_packages)
 	if car:
 		save.set_value("vehicle", "fuel", car.fuel)
 		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
