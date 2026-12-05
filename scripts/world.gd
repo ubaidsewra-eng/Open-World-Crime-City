@@ -5,12 +5,16 @@ const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 const POLICE_SCRIPT = preload("res://scripts/police.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
+const TRAFFIC_SCRIPT = preload("res://scripts/traffic_car.gd")
+const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
 var police: CityPolice
 var missions: CityMissionManager
 var mission_label: Label
+var money_label: Label
+var cash_total := 0
 
 func _ready() -> void:
 	_build_environment()
@@ -18,6 +22,7 @@ func _ready() -> void:
 	_spawn_vehicle()
 	_spawn_player()
 	_spawn_city_life()
+	_spawn_traffic_and_cash()
 	_build_hud()
 	_start_missions()
 
@@ -108,6 +113,24 @@ func _spawn_city_life() -> void:
 	police.target = null
 	add_child(police)
 
+func _spawn_traffic_and_cash() -> void:
+	for i in range(4):
+		var traffic := TRAFFIC_SCRIPT.new()
+		traffic.position = Vector3(-2.5 if i % 2 == 0 else 42.5, 0.15, -85.0 + float(i) * 42.0)
+		traffic.travel_axis = Vector3.FORWARD
+		traffic.speed = 5.0 + float(i) * 1.2
+		add_child(traffic)
+	for i in range(3):
+		var pickup := CASH_SCRIPT.new()
+		pickup.position = Vector3(-3.0, 1.0, -22.0 - float(i) * 28.0)
+		pickup.collected.connect(_on_cash_collected)
+		add_child(pickup)
+
+func _on_cash_collected(amount: int) -> void:
+	cash_total += amount
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+
 func _start_missions() -> void:
 	missions = MISSION_SCRIPT.new()
 	missions.player = player
@@ -135,14 +158,19 @@ func _build_hud() -> void:
 	label.add_theme_font_size_override("font_size", 18)
 	panel.add_child(label)
 	layer.add_child(panel)
+	money_label = Label.new()
+	money_label.text = "CASH: $0"
+	money_label.position = Vector2(18, 54)
+	money_label.add_theme_font_size_override("font_size", 18)
+	layer.add_child(money_label)
 	var hint := Label.new()
 	hint.text = "WASD: MOVE / DRIVE     SPACE: JUMP     SHIFT: SPRINT     F: POLICE CHASE"
-	hint.position = Vector2(18, 58)
+	hint.position = Vector2(18, 82)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
-	mission_label.position = Vector2(18, 88)
+	mission_label.position = Vector2(18, 108)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(mission_label)
 	var mobile := VBoxContainer.new()
