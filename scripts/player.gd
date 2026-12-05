@@ -1,6 +1,9 @@
 extends CharacterBody3D
 class_name CityPlayer
 
+signal health_changed(value: int)
+signal player_died
+
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
 @export var jump_velocity := 5.2
@@ -8,6 +11,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var active := true
 var vehicle: Node3D
 var camera_pivot: Node3D
+var health := 100
+var damage_lock := 0.0
 
 func _ready() -> void:
 	name = "Player"
@@ -39,6 +44,7 @@ func _ready() -> void:
 	camera_pivot.add_child(camera)
 
 func _physics_process(delta: float) -> void:
+	damage_lock = maxf(0.0, damage_lock - delta)
 	if not active:
 		return
 	if not is_on_floor():
@@ -64,3 +70,15 @@ func set_driving(value: bool) -> void:
 	active = not value
 	visible = not value
 	set_physics_process(not value)
+
+func take_damage(amount: int) -> void:
+	if damage_lock > 0.0 or health <= 0:
+		return
+	health = maxi(0, health - amount)
+	damage_lock = 0.7
+	health_changed.emit(health)
+	if health == 0:
+		player_died.emit()
+		global_position = Vector3(-3, 0.2, 5)
+		health = 100
+		health_changed.emit(health)
