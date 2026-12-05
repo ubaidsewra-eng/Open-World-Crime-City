@@ -157,6 +157,21 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Hazard lights flash on both sides of a vehicle.
 - Turn indicators automatically switch off after eight seconds.
 - Turn signals and hazard lights have mobile touch controls.
+- Vehicle engine temperature rises under sustained throttle.
+- Nitro use adds extra engine heat.
+- Engine temperature cools while the vehicle is idle.
+- Engine overheating limits engine output and top speed.
+- Engine overheat state is shown in the HUD.
+- Drivers receive a warning when the engine overheats.
+- Engine output returns after the temperature cools.
+- Rain reduces vehicle steering grip.
+- Clear and fog weather retain normal steering grip.
+- Weather changes are applied to all drivable vehicles.
+- New vehicles inherit the current weather handling state.
+- Traffic proximity areas detect high-speed near misses.
+- Near misses reward cash without applying collision damage.
+- Near-miss rewards have a cooldown to prevent repeated farming.
+- Near-miss cash also contributes to player XP.
 - Nitro boost creates a short blue exhaust particle effect.
 - Damaged vehicles emit smoke below the health threshold.
 - Critically damaged vehicles emit orange spark particles.
