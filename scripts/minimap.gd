@@ -11,7 +11,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.04, 0.055, 0.9), true)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.75, 0.85), false, 2.0)
 	var center := size * 0.5
-	for i in range(-7, 8):
+	for i in range(-15, 16):
 		var road_x := center.x + (float(i * 40) - player_position.x) * 0.38
 		var road_y := center.y + (float(i * 40) - player_position.z) * 0.38
 		if road_x >= 0.0 and road_x <= size.x:
