@@ -134,3 +134,8 @@ bank_withdraw={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":73)]
 }
+
+side_job={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":74)]
+}
