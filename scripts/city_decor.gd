@@ -43,7 +43,7 @@ func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_o
 	return result
 
 func _is_special_plot(block_x: int, block_z: int) -> bool:
-	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0)
+	return (block_x == 4 and block_z == -6) or (block_x == -6 and block_z == -6) or (block_x == 4 and block_z == 4) or (block_x == -6 and block_z == 4) or (block_x == 5 and block_z == 5) or (block_x == 5 and block_z == 0) or (block_x == -6 and block_z == 5) or (block_x == -6 and block_z == 0) or (block_x == 0 and block_z == -11) or (block_x == 0 and block_z == 11) or (block_x == 11 and block_z == 0) or (block_x == -11 and block_z == 0) or (block_x == 11 and block_z == -11) or (block_x == 11 and block_z == 11) or (block_x == -11 and block_z == 11) or (block_x == -11 and block_z == -11)
 
 
 func _raise_positions(source: Array[Transform3D], amount: float) -> Array[Transform3D]:
