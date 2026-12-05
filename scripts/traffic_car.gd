@@ -5,17 +5,23 @@ class_name CityTrafficCar
 @export var travel_axis := Vector3.FORWARD
 @export var travel_limit := 105.0
 var start_position := Vector3.ZERO
+var impact_cooldown := 0.0
+var brake_lamp_left: MeshInstance3D
+var brake_lamp_right: MeshInstance3D
+var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("city_traffic")
 	start_position = position
+	rng.randomize()
+	rotation.y = atan2(-travel_axis.normalized().x, -travel_axis.normalized().z)
 	var body := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.8, 0.8, 3.5)
 	body.mesh = mesh
 	body.position.y = 0.65
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.12, 0.55, 0.72)
+	paint.albedo_color = Color(rng.randf_range(0.08,0.85), rng.randf_range(0.12,0.75), rng.randf_range(0.18,0.9))
 	paint.metallic = 0.35
 	body.material_override = paint
 	add_child(body)
@@ -28,8 +34,51 @@ func _ready() -> void:
 	glass.albedo_color = Color(0.06, 0.12, 0.16)
 	roof.material_override = glass
 	add_child(roof)
+	var head_mat := StandardMaterial3D.new()
+	head_mat.albedo_color = Color(1.0, 0.9, 0.62)
+	head_mat.emission_enabled = true
+	head_mat.emission = Color(0.65, 0.5, 0.2)
+	for side in [-1, 1]:
+		var headlamp := MeshInstance3D.new()
+		var lamp_mesh := BoxMesh.new()
+		lamp_mesh.size = Vector3(0.34, 0.13, 0.06)
+		headlamp.mesh = lamp_mesh
+		headlamp.position = Vector3(side * 0.58, 0.72, -1.78)
+		headlamp.material_override = head_mat
+		add_child(headlamp)
+	var brake_mat := StandardMaterial3D.new()
+	brake_mat.albedo_color = Color(0.95, 0.025, 0.01)
+	brake_mat.emission_enabled = true
+	brake_mat.emission = Color(0.55, 0.005, 0.0)
+	brake_lamp_left = MeshInstance3D.new()
+	brake_lamp_right = MeshInstance3D.new()
+	var brake_mesh := BoxMesh.new()
+	brake_mesh.size = Vector3(0.3, 0.12, 0.06)
+	brake_lamp_left.mesh = brake_mesh
+	brake_lamp_right.mesh = brake_mesh
+	brake_lamp_left.position = Vector3(-0.55, 0.62, 1.78)
+	brake_lamp_right.position = Vector3(0.55, 0.62, 1.78)
+	brake_lamp_left.material_override = brake_mat
+	brake_lamp_right.material_override = brake_mat
+	brake_lamp_left.visible = false
+	brake_lamp_right.visible = false
+	add_child(brake_lamp_left)
+	add_child(brake_lamp_right)
+	var hit_area := Area3D.new()
+	hit_area.name = "TrafficImpactArea"
+	hit_area.collision_layer = 0
+	hit_area.collision_mask = 1
+	var hit_shape := CollisionShape3D.new()
+	var hit_box := BoxShape3D.new()
+	hit_box.size = Vector3(2.3, 1.2, 4.0)
+	hit_shape.shape = hit_box
+	hit_shape.position.y = 0.65
+	hit_area.add_child(hit_shape)
+	hit_area.body_entered.connect(_on_traffic_body_entered)
+	add_child(hit_area)
 
 func _process(delta: float) -> void:
+	impact_cooldown = maxf(0.0, impact_cooldown - delta)
 	var safe_speed := speed
 	var forward := travel_axis.normalized()
 	for other in get_tree().get_nodes_in_group("city_traffic"):
@@ -39,6 +88,21 @@ func _process(delta: float) -> void:
 		var ahead := offset.dot(forward)
 		if ahead > 0.0 and ahead < 8.0 and absf(offset.cross(forward).y) < 2.8:
 			safe_speed = minf(safe_speed, speed * clampf(ahead / 8.0, 0.25, 1.0))
+	var braking := safe_speed < speed * 0.92
+	if brake_lamp_left:
+		brake_lamp_left.visible = braking
+		brake_lamp_right.visible = braking
 	position += forward * safe_speed * delta
 	if position.distance_to(start_position) > travel_limit:
 		position = start_position
+
+func _on_traffic_body_entered(body: Node3D) -> void:
+	if impact_cooldown > 0.0:
+		return
+	if body is CityPlayer:
+		body.take_damage(12)
+		impact_cooldown = 1.0
+	elif body is CityVehicle:
+		body.take_damage(18)
+		body.current_speed *= 0.7
+		impact_cooldown = 1.0
