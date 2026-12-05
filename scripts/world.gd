@@ -77,7 +77,7 @@ func _build_environment() -> void:
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(240, 240)
+	plane.size = Vector2(360, 360)
 	ground.mesh = plane
 	ground.position.y = -0.12
 	var ground_mat := StandardMaterial3D.new()
@@ -87,7 +87,7 @@ func _build_environment() -> void:
 	var ground_body := StaticBody3D.new()
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(240, 0.2, 240)
+	ground_shape.size = Vector3(360, 0.2, 360)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.12
 	ground_body.add_child(ground_collision)
@@ -97,10 +97,10 @@ func _build_city() -> void:
 	var road_mat := _material(Color(0.075, 0.085, 0.095))
 	var line_mat := _material(Color(0.92, 0.82, 0.35))
 	for i in range(-4, 5):
-		var road_x := _box(Vector3(10, 0.04, 220), Vector3(i * 40, 0.0, 0), road_mat)
-		var road_z := _box(Vector3(220, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
-		_box(Vector3(0.18, 0.045, 220), Vector3(i * 40, 0.035, 0), line_mat)
-		_box(Vector3(220, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
+		var road_x := _box(Vector3(10, 0.04, 340), Vector3(i * 40, 0.0, 0), road_mat)
+		var road_z := _box(Vector3(340, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
+		_box(Vector3(0.18, 0.045, 340), Vector3(i * 40, 0.035, 0), line_mat)
+		_box(Vector3(340, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261205
 	for x in range(-4, 4):
@@ -147,15 +147,23 @@ func _spawn_city_life() -> void:
 	add_child(police)
 
 func _spawn_traffic_and_cash() -> void:
-	for i in range(4):
+	for i in range(8):
 		var traffic := TRAFFIC_SCRIPT.new()
-		traffic.position = Vector3(-2.5 if i % 2 == 0 else 42.5, 0.15, -85.0 + float(i) * 42.0)
-		traffic.travel_axis = Vector3.FORWARD
-		traffic.speed = 5.0 + float(i) * 1.2
+		var lane_x := -2.5 if i % 2 == 0 else 42.5
+		traffic.position = Vector3(lane_x, 0.15, -145.0 + float(i) * 40.0)
+		traffic.travel_axis = Vector3.FORWARD if i % 2 == 0 else Vector3.BACK
+		traffic.speed = 5.0 + float(i % 4) * 1.2
+		traffic.travel_limit = 145.0
 		add_child(traffic)
-	for i in range(3):
+	var cash_spots: Array[Vector3] = [
+		Vector3(-3, 1, -22), Vector3(-3, 1, -50), Vector3(-3, 1, -78),
+		Vector3(37, 1, -105), Vector3(-43, 1, -132), Vector3(77, 1, 65),
+		Vector3(-83, 1, 105), Vector3(117, 1, -25), Vector3(-123, 1, 25),
+		Vector3(37, 1, 145), Vector3(-43, 1, 65), Vector3(117, 1, 115)
+	]
+	for spot in cash_spots:
 		var pickup := CASH_SCRIPT.new()
-		pickup.position = Vector3(-3.0, 1.0, -22.0 - float(i) * 28.0)
+		pickup.position = spot
 		pickup.collected.connect(_on_cash_collected)
 		add_child(pickup)
 
