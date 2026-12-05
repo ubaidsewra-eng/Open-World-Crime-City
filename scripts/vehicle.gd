@@ -1,0 +1,86 @@
+extends CharacterBody3D
+class_name CityVehicle
+
+@export var acceleration := 18.0
+@export var max_speed := 28.0
+@export var steering_speed := 1.8
+var current_speed := 0.0
+var driver: CityPlayer
+var camera: Camera3D
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+func _ready() -> void:
+	name = "SportsCar"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.0, 1.0, 4.0)
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collision.position.y = 0.65
+	add_child(collision)
+	var car_mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(2.0, 0.8, 4.0)
+	car_mesh.mesh = box
+	car_mesh.position.y = 0.65
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.8, 0.08, 0.035)
+	paint.metallic = 0.55
+	paint.roughness = 0.28
+	car_mesh.material_override = paint
+	add_child(car_mesh)
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.55, 0.65, 1.8)
+	cabin.mesh = cabin_mesh
+	cabin.position = Vector3(0, 1.25, -0.15)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.08, 0.16, 0.2, 0.8)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cabin.material_override = glass
+	add_child(cabin)
+	var pivot := Node3D.new()
+	pivot.position = Vector3(0, 1.6, 0)
+	add_child(pivot)
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 3.4, 7.5)
+	camera.rotation_degrees.x = -17
+	pivot.add_child(camera)
+
+func _physics_process(delta: float) -> void:
+	if driver == null:
+		return
+	if Input.is_action_just_pressed("interact"):
+		exit_vehicle()
+		return
+	var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+	var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
+	if abs(current_speed) > 0.5:
+		rotate_y(-steer * steering_speed * delta * sign(current_speed))
+	var forward := -global_transform.basis.z
+	velocity.x = forward.x * current_speed
+	velocity.z = forward.z * current_speed
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		velocity.y = -0.1
+	move_and_slide()
+
+func enter_vehicle(player: CityPlayer) -> void:
+	if driver != null:
+		return
+	driver = player
+	player.set_driving(true)
+	camera.current = true
+
+func exit_vehicle() -> void:
+	if driver == null:
+		return
+	var old_driver := driver
+	driver = null
+	current_speed = 0.0
+	old_driver.global_position = global_position + global_transform.basis.x * 2.0 + Vector3.UP * 0.2
+	old_driver.set_driving(false)
+	var player_camera := old_driver.get_node_or_null("CameraPivot/Camera3D")
+	if player_camera is Camera3D:
+		player_camera.current = true
