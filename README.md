@@ -255,3 +255,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Reuses a fixed seed so decorative placement remains consistent between launches.
 - Uses a small number of batched render nodes instead of creating one scene node per prop.
 - Decoration is visual-only in this prototype; props do not yet have individual collision or interaction.
+
+
+## City population and street-prop expansion
+- Increased the ambient pedestrian population from 16 to 24.
+- Pedestrians now spawn across the city's sidewalk areas using a fixed layout seed instead of clustering near the starting point.
+- Expanded the batched street-detail set with additional poles, sign panels, bollards, street furniture, planters and utility props.
+- Street props are rendered in MultiMesh batches to limit scene-node overhead.
+- These props are visual decoration only; individual prop collision and interaction are not implemented yet.
