@@ -1,0 +1,69 @@
+extends Node3D
+## Batched decorative props keep the city visually richer without hundreds of scene nodes.
+const BLOCKS := 8
+const BLOCK_SIZE := 40.0
+const CITY_SEED := 20261206
+
+func _ready() -> void:
+	_build_props()
+
+func _build_props() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = CITY_SEED
+	_add_batch(_make_box(Vector3(0.35, 0.35, 0.35)), _mat(Color(0.18, 0.2, 0.22)), _positions(rng, 44, 10.0, 15.0), Vector3(1, 1, 1))
+	_add_batch(_make_cylinder(0.22, 2.8), _mat(Color(0.28, 0.16, 0.09)), _positions(rng, 48, 10.5, 15.5), Vector3(1, 1, 1))
+	_add_batch(_make_sphere(1.35), _mat(Color(0.12, 0.34, 0.16)), _positions(rng, 48, 10.5, 15.5, 2.8), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(0.9, 0.9, 0.9)), _mat(Color(0.12, 0.14, 0.16)), _positions(rng, 34, 12.0, 12.0, 0.45), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(1.8, 0.18, 0.55)), _mat(Color(0.42, 0.28, 0.16)), _positions(rng, 28, 11.0, 14.0, 0.65), Vector3(1, 1, 1))
+	_add_batch(_make_cylinder(0.18, 0.85), _mat(Color(0.8, 0.16, 0.08)), _positions(rng, 24, 13.0, 13.0, 0.42), Vector3(1, 1, 1))
+
+func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_offset: float, y: float = 0.0) -> Array[Transform3D]:
+	var result: Array[Transform3D] = []
+	for i in range(count):
+		var block_x := rng.randi_range(-4, 3)
+		var block_z := rng.randi_range(-4, 3)
+		var angle := rng.randf_range(0.0, TAU)
+		var radius_x := rng.randf_range(min_offset, max_offset)
+		var radius_z := rng.randf_range(min_offset, max_offset)
+		var point := Vector3(block_x * BLOCK_SIZE + 20.0 + cos(angle) * radius_x, y, block_z * BLOCK_SIZE + 20.0 + sin(angle) * radius_z)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+		result.append(Transform3D(basis, point))
+	return result
+
+func _add_batch(mesh: Mesh, material: Material, transforms: Array[Transform3D], scale: Vector3) -> void:
+	var batch := MultiMeshInstance3D.new()
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		var transform := transforms[i]
+		transform.basis = transform.basis.scaled(scale)
+		multi.set_instance_transform(i, transform)
+	batch.multimesh = multi
+	batch.material_override = material
+	add_child(batch)
+
+func _make_box(dimensions: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	return mesh
+
+func _make_cylinder(radius: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	return mesh
+
+func _make_sphere(radius: float) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	return mesh
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.92
+	return material
