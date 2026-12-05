@@ -2,6 +2,7 @@ extends Node3D
 class_name CityGPSNavigation
 
 signal target_changed(target_name: String)
+signal arrived(target_name: String)
 
 var player: Node3D
 var destinations: Array[Dictionary] = []
@@ -67,3 +68,7 @@ func _process(delta: float) -> void:
 	marker_time += delta
 	marker.rotate_y(delta * 1.5)
 	marker.position.y = target_position.y + 0.25 + sin(marker_time * 2.2) * 0.12
+	if get_distance() < 8.0:
+		var reached_name := target_name
+		clear_target()
+		arrived.emit(reached_name)
