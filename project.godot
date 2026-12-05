@@ -61,3 +61,12 @@ repair={
 "deadzone": 0.2,
 "events": []
 }
+
+shoot={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":1)]
+}
+reload={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
