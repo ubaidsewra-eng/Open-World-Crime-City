@@ -126,8 +126,22 @@ func _build_city() -> void:
 
 func _spawn_vehicle() -> void:
 	car = CAR_SCRIPT.new()
+	car.vehicle_label = "RED SPORTS CAR"
+	car.paint_color = Color(0.85, 0.035, 0.025)
 	car.position = Vector3(3, 0.8, 5)
 	add_child(car)
+	var blue_car = CAR_SCRIPT.new()
+	blue_car.vehicle_label = "BLUE COUPE"
+	blue_car.paint_color = Color(0.04, 0.22, 0.85)
+	blue_car.max_speed = 32.0
+	blue_car.position = Vector3(43, 0.8, 5)
+	add_child(blue_car)
+	var yellow_car = CAR_SCRIPT.new()
+	yellow_car.vehicle_label = "YELLOW TAXI"
+	yellow_car.paint_color = Color(0.95, 0.68, 0.04)
+	yellow_car.max_speed = 24.0
+	yellow_car.position = Vector3(-43, 0.8, 5)
+	add_child(yellow_car)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -207,7 +221,7 @@ func _build_hud() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
 	var label := Label.new()
-	label.text = "OPEN WORLD CRIME CITY   |   E: ENTER / EXIT CAR"
+	label.text = "OPEN WORLD CRIME CITY   |   E: ENTER / EXIT NEAREST CAR"
 	label.add_theme_font_size_override("font_size", 18)
 	panel.add_child(label)
 	layer.add_child(panel)
