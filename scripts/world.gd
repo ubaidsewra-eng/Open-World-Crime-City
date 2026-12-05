@@ -517,7 +517,7 @@ func _build_100_city_locations() -> void:
 		structure_mesh.size = building_sizes[kind]
 		_add_location_multimesh(structure_mesh, _material(type_colors[kind]), type_transforms[kind])
 
-func _add_location_multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:
+func _add_location_multimesh(mesh: Mesh, material: Material, transforms: Array) -> void:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
