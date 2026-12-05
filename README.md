@@ -9,6 +9,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Enter/exit vehicle interaction (press **E**).
 - Keyboard controls and on-screen touch controls.
 - Ten basic wandering pedestrian NPCs.
+- Four lightweight moving traffic cars.
+- Collectible cash pickups that update the cash HUD.
 - Basic police pursuit trigger (press F on keyboard).
 - Three starter mission stages.
 - Mobile-friendly starting point; performance and Android export still need device testing.
@@ -26,6 +28,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Shift: sprint
 - Touch buttons: mobile movement and driving
 - F: trigger a basic police pursuit (keyboard)
+- Collect the gold cash tokens on foot or while driving
 
 ## Android export
 Install Godot export templates, configure an Android SDK/JDK in Editor Settings, then use Project → Export → Android. An APK is not included yet.
