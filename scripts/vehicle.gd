@@ -15,6 +15,8 @@ var health := 100
 var collision_lock := 0.0
 var nitro := 100.0
 var boost_lock := 0.0
+var headlight_left: SpotLight3D
+var headlight_right: SpotLight3D
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
@@ -73,6 +75,22 @@ func _ready() -> void:
 		lamp.position = Vector3(side * 0.62, 0.82, -2.02)
 		lamp.material_override = lamp_mat
 		add_child(lamp)
+	headlight_left = SpotLight3D.new()
+	headlight_left.position = Vector3(-0.62, 0.8, -2.05)
+	headlight_left.rotation_degrees.x = -5
+	headlight_left.spot_range = 28.0
+	headlight_left.spot_angle = 32.0
+	headlight_left.light_energy = 2.2
+	headlight_left.visible = false
+	add_child(headlight_left)
+	headlight_right = SpotLight3D.new()
+	headlight_right.position = Vector3(0.62, 0.8, -2.05)
+	headlight_right.rotation_degrees.x = -5
+	headlight_right.spot_range = 28.0
+	headlight_right.spot_angle = 32.0
+	headlight_right.light_energy = 2.2
+	headlight_right.visible = false
+	add_child(headlight_right)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.6, 0)
 	add_child(pivot)
@@ -126,6 +144,12 @@ func take_damage(amount: int) -> void:
 			global_position += Vector3(0, 0.5, 0)
 		health = 100
 		vehicle_health_changed.emit(health)
+
+func set_headlights(enabled: bool) -> void:
+	if headlight_left:
+		headlight_left.visible = enabled
+	if headlight_right:
+		headlight_right.visible = enabled
 
 func repair() -> void:
 	health = 100
