@@ -13,6 +13,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var interact_lock := 0.0
 var health := 100
 var collision_lock := 0.0
+var nitro := 100.0
+var boost_lock := 0.0
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
@@ -81,12 +83,20 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	collision_lock = maxf(0.0, collision_lock - delta)
+	boost_lock = maxf(0.0, boost_lock - delta)
 	if driver == null:
 		return
 	interact_lock = maxf(0.0, interact_lock - delta)
 	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
 		return
+	if Input.is_action_pressed("nitro") and nitro > 0.0:
+		nitro = maxf(0.0, nitro - 28.0 * delta)
+		current_speed = minf(max_speed * 1.45, current_speed + acceleration * 1.8 * delta)
+	else:
+		nitro = minf(100.0, nitro + 10.0 * delta)
+	if Input.is_action_just_pressed("horn"):
+		boost_lock = 0.35
 	var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 	var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
