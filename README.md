@@ -43,6 +43,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 
 ## Controls
 - WASD / Arrow keys: move or drive
+- V: handbrake
+- C: garage; 1: speed upgrade; 2: handling upgrade; 3: paint; 4: refuel
 - Space: jump (on foot)
 - E: enter/exit nearby car
 - Shift: sprint; N: nitro; G: horn
