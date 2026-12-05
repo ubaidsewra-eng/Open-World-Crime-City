@@ -14,9 +14,11 @@ var police: CityPolice
 var missions: CityMissionManager
 var mission_label: Label
 var money_label: Label
+var health_label: Label
 var cash_total := 0
 
 func _ready() -> void:
+	_load_save()
 	_build_environment()
 	_build_city()
 	_spawn_vehicle()
@@ -101,6 +103,7 @@ func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.position = Vector3(-3, 0.2, 5)
 	player.vehicle = car
+	player.health_changed.connect(_on_health_changed)
 	add_child(player)
 
 func _spawn_city_life() -> void:
@@ -130,6 +133,7 @@ func _on_cash_collected(amount: int) -> void:
 	cash_total += amount
 	if money_label:
 		money_label.text = "CASH: $" + str(cash_total)
+	_save_game()
 
 func _start_missions() -> void:
 	missions = MISSION_SCRIPT.new()
@@ -159,18 +163,23 @@ func _build_hud() -> void:
 	panel.add_child(label)
 	layer.add_child(panel)
 	money_label = Label.new()
-	money_label.text = "CASH: $0"
+	money_label.text = "CASH: $" + str(cash_total)
 	money_label.position = Vector2(18, 54)
 	money_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(money_label)
+	health_label = Label.new()
+	health_label.text = "HEALTH: 100"
+	health_label.position = Vector2(18, 78)
+	health_label.add_theme_font_size_override("font_size", 18)
+	layer.add_child(health_label)
 	var hint := Label.new()
 	hint.text = "WASD: MOVE / DRIVE     SPACE: JUMP     SHIFT: SPRINT     F: POLICE CHASE"
-	hint.position = Vector2(18, 82)
+	hint.position = Vector2(18, 106)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
-	mission_label.position = Vector2(18, 108)
+	mission_label.position = Vector2(18, 132)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(mission_label)
 	var mobile := VBoxContainer.new()
@@ -221,3 +230,17 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.albedo_color = color
 	mat.roughness = 0.82
 	return mat
+
+func _on_health_changed(value: int) -> void:
+	if health_label:
+		health_label.text = "HEALTH: " + str(value)
+
+func _load_save() -> void:
+	var save := ConfigFile.new()
+	if save.load("user://city_save.cfg") == OK:
+		cash_total = int(save.get_value("player", "cash", 0))
+
+func _save_game() -> void:
+	var save := ConfigFile.new()
+	save.set_value("player", "cash", cash_total)
+	save.save("user://city_save.cfg")
