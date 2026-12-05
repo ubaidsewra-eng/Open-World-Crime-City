@@ -4,6 +4,8 @@ class_name CityVehicle
 @export var acceleration := 18.0
 @export var max_speed := 28.0
 @export var steering_speed := 1.8
+@export var paint_color := Color(0.8, 0.08, 0.035)
+@export var vehicle_label := "SPORTS CAR"
 var current_speed := 0.0
 var driver: CityPlayer
 var camera: Camera3D
@@ -14,7 +16,8 @@ var collision_lock := 0.0
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
-	name = "SportsCar"
+	name = vehicle_label.replace(" ", "")
+	add_to_group("drivable_vehicles")
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.0, 1.0, 4.0)
 	var collision := CollisionShape3D.new()
@@ -27,7 +30,7 @@ func _ready() -> void:
 	car_mesh.mesh = box
 	car_mesh.position.y = 0.65
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.8, 0.08, 0.035)
+	paint.albedo_color = paint_color
 	paint.metallic = 0.55
 	paint.roughness = 0.28
 	car_mesh.material_override = paint
