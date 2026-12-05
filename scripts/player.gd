@@ -29,6 +29,7 @@ func _ready() -> void:
 	body_mesh.material_override = mat
 	add_child(body_mesh)
 	camera_pivot = Node3D.new()
+	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.55, 0)
 	add_child(camera_pivot)
 	var camera := Camera3D.new()
