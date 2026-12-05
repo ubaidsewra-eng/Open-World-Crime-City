@@ -694,6 +694,17 @@ func _spawn_traffic_and_cash() -> void:
 			traffic.travel_limit = 270.0
 			traffic.near_miss.connect(_on_near_miss_reward)
 			add_child(traffic)
+	# Add cross-city traffic on every east/west avenue as well.
+	for road_index in range(-7, 8):
+		for lane_index in range(2):
+			var cross_traffic := TRAFFIC_SCRIPT.new()
+			var lane_z := float(road_index) * 40.0 + (-2.5 if lane_index == 0 else 2.5)
+			cross_traffic.position = Vector3(-260.0 + float((road_index + 7) * 37 + lane_index * 18), 0.15, lane_z)
+			cross_traffic.travel_axis = Vector3.RIGHT if (road_index + lane_index) % 2 == 0 else Vector3.LEFT
+			cross_traffic.speed = 5.5 + float((road_index + lane_index + 30) % 4) * 1.2
+			cross_traffic.travel_limit = 270.0
+			cross_traffic.near_miss.connect(_on_near_miss_reward)
+			add_child(cross_traffic)
 	var cash_spots: Array[Vector3] = [
 		Vector3(-3, 1, -22), Vector3(-3, 1, -50), Vector3(-3, 1, -78),
 		Vector3(37, 1, -105), Vector3(-43, 1, -132), Vector3(77, 1, 65),
