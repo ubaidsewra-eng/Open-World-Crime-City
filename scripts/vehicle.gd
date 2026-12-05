@@ -7,6 +7,7 @@ class_name CityVehicle
 @export var paint_color := Color(0.8, 0.08, 0.035)
 @export var vehicle_label := "SPORTS CAR"
 var current_speed := 0.0
+var stock_max_speed := 28.0
 var driver: CityPlayer
 var camera: Camera3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -26,6 +27,7 @@ var headlight_right: SpotLight3D
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
+	stock_max_speed = max_speed
 	name = vehicle_label.replace(" ", "")
 	add_to_group("drivable_vehicles")
 	var shape := BoxShape3D.new()
@@ -195,7 +197,7 @@ func repair() -> void:
 
 func upgrade_speed() -> void:
 	speed_upgrade_level = mini(3, speed_upgrade_level + 1)
-	max_speed = 28.0 + float(speed_upgrade_level) * 4.0
+	max_speed = stock_max_speed + float(speed_upgrade_level) * 4.0
 
 func upgrade_handling() -> void:
 	handling_upgrade_level = mini(3, handling_upgrade_level + 1)
