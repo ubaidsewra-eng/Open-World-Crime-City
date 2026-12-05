@@ -31,6 +31,13 @@ var nitro_particles: CPUParticles3D
 var damage_smoke: CPUParticles3D
 var drift_particles: CPUParticles3D
 var damage_sparks: CPUParticles3D
+var left_indicators: Array[MeshInstance3D] = []
+var right_indicators: Array[MeshInstance3D] = []
+var left_signal := false
+var right_signal := false
+var hazard_signal := false
+var indicator_clock := 0.0
+var signal_timeout := 0.0
 var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
@@ -145,6 +152,10 @@ func _ready() -> void:
 	brake_lamp_right.material_override = brake_mat
 	brake_lamp_right.visible = false
 	add_child(brake_lamp_right)
+	for at in [Vector3(-0.82, 0.72, -2.04), Vector3(-0.82, 0.72, 2.04)]:
+		left_indicators.append(_make_indicator(at))
+	for at in [Vector3(0.82, 0.72, -2.04), Vector3(0.82, 0.72, 2.04)]:
+		right_indicators.append(_make_indicator(at))
 	nitro_particles = CPUParticles3D.new()
 	nitro_particles.amount = 18
 	nitro_particles.lifetime = 0.28
@@ -225,12 +236,38 @@ func _ready() -> void:
 	camera.rotation_degrees.x = -17
 	pivot.add_child(camera)
 
+func _make_indicator(at: Vector3) -> MeshInstance3D:
+	var lamp := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.18, 0.12, 0.08)
+	lamp.mesh = mesh
+	lamp.position = at
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.48, 0.02)
+	mat.emission_enabled = true
+	mat.emission = Color(0.8, 0.2, 0.0)
+	lamp.material_override = mat
+	lamp.visible = false
+	add_child(lamp)
+	return lamp
+
 func _physics_process(delta: float) -> void:
 	collision_lock = maxf(0.0, collision_lock - delta)
 	boost_lock = maxf(0.0, boost_lock - delta)
 	horn_flash_timer = maxf(0.0, horn_flash_timer - delta)
 	if front_lamp_material:
 		front_lamp_material.emission = Color(1.0, 0.85, 0.25) if horn_flash_timer > 0.0 else Color(1.0, 0.8, 0.42)
+	indicator_clock += delta
+	signal_timeout = maxf(0.0, signal_timeout - delta)
+	if signal_timeout <= 0.0:
+		left_signal = false
+		right_signal = false
+		hazard_signal = false
+	var indicators_on := fposmod(indicator_clock, 0.75) < 0.38
+	for lamp in left_indicators:
+		lamp.visible = indicators_on and (left_signal or hazard_signal)
+	for lamp in right_indicators:
+		lamp.visible = indicators_on and (right_signal or hazard_signal)
 	if damage_smoke:
 		damage_smoke.emitting = health < 55
 	if damage_sparks:
@@ -247,6 +284,21 @@ func _physics_process(delta: float) -> void:
 		nitro_particles.emitting = Input.is_action_pressed("nitro") and nitro > 0.0
 	if drift_particles:
 		drift_particles.emitting = Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0
+	if Input.is_action_just_pressed("indicator_left"):
+		left_signal = not left_signal
+		right_signal = false
+		hazard_signal = false
+		signal_timeout = 8.0 if left_signal else 0.0
+	if Input.is_action_just_pressed("indicator_right"):
+		right_signal = not right_signal
+		left_signal = false
+		hazard_signal = false
+		signal_timeout = 8.0 if right_signal else 0.0
+	if Input.is_action_just_pressed("hazard_lights"):
+		hazard_signal = not hazard_signal
+		left_signal = false
+		right_signal = false
+		signal_timeout = 8.0 if hazard_signal else 0.0
 	interact_lock = maxf(0.0, interact_lock - delta)
 	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
