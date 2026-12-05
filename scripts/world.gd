@@ -45,6 +45,17 @@ var wanted_decay_timer := 0.0
 var saved_fuel := 100.0
 var saved_speed_upgrade := 0
 var saved_handling_upgrade := 0
+var world_environment: Environment
+var sky_material: ProceduralSkyMaterial
+var rain_particles: CPUParticles3D
+var weather_mode := 0
+var weather_label: Label
+var safehouse_position := Vector3(-40, 0, 40)
+var bank_position := Vector3(40, 0, 40)
+var bank_balance := 0
+var bank_label: Label
+var safehouse_hint: Label
+var checkpoint_position := Vector3(-3, 0.2, 5)
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
@@ -58,6 +69,12 @@ func _process(delta: float) -> void:
 	if player and minimap:
 		minimap.set("player_position", player.global_position)
 		minimap.set("garage_position", garage_position)
+	if player and rain_particles:
+		rain_particles.global_position = player.global_position + Vector3(0, 24, 0)
+	if weather_label:
+		weather_label.text = ["WEATHER: CLEAR", "WEATHER: FOGGY", "WEATHER: RAIN"][weather_mode]
+	if player and safehouse_hint:
+		safehouse_hint.text = "SAFEHOUSE: T" if player.global_position.distance_to(safehouse_position) < 12.0 else ""
 	if player and fuel_label and player.vehicle is CityVehicle:
 		fuel_label.text = "FUEL: " + str(int(player.vehicle.fuel)) + "%"
 	if player and nitro_label and player.vehicle is CityVehicle:
@@ -65,8 +82,11 @@ func _process(delta: float) -> void:
 	if player and garage_hint:
 		garage_hint.text = "GARAGE NEARBY: C" if player.global_position.distance_to(garage_position) < 16.0 else ""
 	if sun:
+		var daylight := maxf(0.0, sin(world_clock * TAU))
 		sun.rotation_degrees.x = -90.0 + world_clock * 360.0
-		sun.light_energy = 0.18 + maxf(0.0, sin(world_clock * TAU)) * 1.05
+		sun.light_energy = 0.18 + daylight * 1.05
+		if world_environment:
+			world_environment.ambient_light_energy = 0.25 + daylight * 0.65
 		for vehicle_node in get_tree().get_nodes_in_group("drivable_vehicles"):
 			vehicle_node.set_headlights(sun.light_energy < 0.45)
 	if service_timer > 0.0:
@@ -75,6 +95,14 @@ func _process(delta: float) -> void:
 			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
+	if Input.is_action_just_pressed("weather"):
+		_cycle_weather()
+	if Input.is_action_just_pressed("safehouse"):
+		_use_safehouse()
+	if Input.is_action_just_pressed("bank_deposit"):
+		_bank_deposit()
+	if Input.is_action_just_pressed("bank_withdraw"):
+		_bank_withdraw()
 	if Input.is_action_just_pressed("heal"):
 		_buy_health()
 	if Input.is_action_just_pressed("buy_ammo"):
@@ -127,7 +155,13 @@ func _ready() -> void:
 	_build_environment()
 	_build_city()
 	_build_garage()
+	_build_safehouse_and_bank()
+	_build_weather_system()
 	_spawn_vehicle()
+	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
+	_spawn_world_pickup(Vector3(-18, 0.8, -58), "ammo")
+	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
+	_spawn_world_pickup(Vector3(-78, 0.8, 78), "ammo")
 	_spawn_player()
 	_spawn_city_life()
 	_spawn_traffic_and_cash()
@@ -144,6 +178,8 @@ func _build_environment() -> void:
 	sky_mat.sky_horizon_color = Color(0.72, 0.82, 0.9)
 	sky.sky_material = sky_mat
 	env.sky = sky
+	sky_material = sky_mat
+	world_environment = env
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
@@ -377,6 +413,19 @@ func _build_hud() -> void:
 	garage_hint.position = Vector2(18, 416)
 	garage_hint.add_theme_font_size_override("font_size", 14)
 	layer.add_child(garage_hint)
+	weather_label = Label.new()
+	weather_label.position = Vector2(18, 442)
+	weather_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(weather_label)
+	bank_label = Label.new()
+	bank_label.text = "BANK: $" + str(bank_balance)
+	bank_label.position = Vector2(18, 468)
+	bank_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(bank_label)
+	safehouse_hint = Label.new()
+	safehouse_hint.position = Vector2(18, 494)
+	safehouse_hint.add_theme_font_size_override("font_size", 14)
+	layer.add_child(safehouse_hint)
 	var minimap_script = preload("res://scripts/minimap.gd")
 	minimap = minimap_script.new()
 	minimap.position = Vector2(18, 450)
@@ -425,6 +474,10 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "SPEED UP", "upgrade_speed")
 	_add_touch_button(mobile, "HANDLING UP", "upgrade_handling")
 	_add_touch_button(mobile, "PAINT", "paint_car")
+	_add_touch_button(mobile, "WEATHER", "weather")
+	_add_touch_button(mobile, "SAFEHOUSE", "safehouse")
+	_add_touch_button(mobile, "BANK +", "bank_deposit")
+	_add_touch_button(mobile, "BANK -", "bank_withdraw")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -563,6 +616,141 @@ func _notify(message: String) -> void:
 	if status_label:
 		status_label.text = message
 
+func _build_weather_system() -> void:
+	rain_particles = CPUParticles3D.new()
+	rain_particles.name = "CityRain"
+	rain_particles.amount = 420
+	rain_particles.lifetime = 1.4
+	rain_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain_particles.emission_box_extents = Vector3(48, 1, 48)
+	rain_particles.direction = Vector3(0, -1, 0)
+	rain_particles.spread = 4.0
+	rain_particles.gravity = Vector3(0, -24, 0)
+	rain_particles.initial_velocity_min = 22.0
+	rain_particles.initial_velocity_max = 30.0
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.025, 0.32)
+	var drop_mat := StandardMaterial3D.new()
+	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	drop_mat.albedo_color = Color(0.65, 0.78, 0.95, 0.55)
+	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop.material = drop_mat
+	rain_particles.mesh = drop
+	rain_particles.emitting = false
+	add_child(rain_particles)
+
+func _cycle_weather() -> void:
+	weather_mode = (weather_mode + 1) % 3
+	if world_environment:
+		world_environment.fog_enabled = weather_mode == 1
+		world_environment.fog_density = 0.018 if weather_mode == 1 else 0.0
+	if sky_material:
+		sky_material.sky_top_color = [Color(0.12, 0.32, 0.58), Color(0.28, 0.32, 0.38), Color(0.12, 0.2, 0.3)][weather_mode]
+		sky_material.sky_horizon_color = [Color(0.72, 0.82, 0.9), Color(0.48, 0.5, 0.52), Color(0.28, 0.36, 0.45)][weather_mode]
+	if rain_particles:
+		rain_particles.emitting = weather_mode == 2
+	_notify(["CLEAR WEATHER", "FOG HAS MOVED IN", "RAIN HAS STARTED"][weather_mode])
+	_save_game()
+
+func _build_safehouse_and_bank() -> void:
+	_box(Vector3(10, 0.18, 10), safehouse_position, _material(Color(0.12, 0.42, 0.25)))
+	_box(Vector3(8, 3.5, 0.5), safehouse_position + Vector3(0, 1.75, -5), _material(Color(0.2, 0.62, 0.35)))
+	_box(Vector3(10, 0.18, 10), bank_position, _material(Color(0.12, 0.22, 0.52)))
+	_box(Vector3(8, 4, 0.5), bank_position + Vector3(0, 2, -5), _material(Color(0.2, 0.38, 0.82)))
+	var safe_marker := MeshInstance3D.new()
+	var marker_mesh := CylinderMesh.new()
+	marker_mesh.top_radius = 1.3
+	marker_mesh.bottom_radius = 1.3
+	safe_marker.mesh = marker_mesh
+	safe_marker.position = safehouse_position + Vector3.UP * 0.2
+	safe_marker.material_override = _material(Color(0.15, 0.95, 0.35))
+	add_child(safe_marker)
+	var bank_marker := MeshInstance3D.new()
+	bank_marker.mesh = marker_mesh
+	bank_marker.position = bank_position + Vector3.UP * 0.2
+	bank_marker.material_override = _material(Color(0.2, 0.65, 1.0))
+	add_child(bank_marker)
+
+func _use_safehouse() -> void:
+	if player == null or player.global_position.distance_to(safehouse_position) > 12.0:
+		_notify("SAFEHOUSE IS TOO FAR")
+		return
+	checkpoint_position = safehouse_position + Vector3(0, 0.2, 7)
+	player.health = 100
+	player.health_changed.emit(100)
+	player.ammo = 12
+	player.ammo_changed.emit(12)
+	if player.vehicle is CityVehicle:
+		player.vehicle.repair()
+	_notify("SAFEHOUSE: HEALTH, AMMO AND CHECKPOINT RESTORED")
+	_save_game()
+
+func _bank_deposit() -> void:
+	if player == null or player.global_position.distance_to(bank_position) > 12.0:
+		_notify("VISIT THE BANK FIRST")
+		return
+	if cash_total <= 0:
+		_notify("NO CASH TO DEPOSIT")
+		return
+	bank_balance += cash_total
+	cash_total = 0
+	if money_label:
+		money_label.text = "CASH: $0"
+	if bank_label:
+		bank_label.text = "BANK: $" + str(bank_balance)
+	_notify("CASH DEPOSITED")
+	_save_game()
+
+func _bank_withdraw() -> void:
+	if player == null or player.global_position.distance_to(bank_position) > 12.0:
+		_notify("VISIT THE BANK FIRST")
+		return
+	if bank_balance <= 0:
+		_notify("BANK BALANCE IS EMPTY")
+		return
+	cash_total += bank_balance
+	bank_balance = 0
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	if bank_label:
+		bank_label.text = "BANK: $0"
+	_notify("BANK CASH WITHDRAWN")
+	_save_game()
+
+func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
+	var pickup := Area3D.new()
+	pickup.position = pos
+	var mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.55
+	sphere.height = 1.1
+	mesh.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 1.0, 0.3) if kind == "health" else Color(0.2, 0.65, 1.0)
+	mat.emission_enabled = true
+	mat.emission = mat.albedo_color
+	mesh.material_override = mat
+	pickup.add_child(mesh)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 1.2
+	collision.shape = shape
+	pickup.add_child(collision)
+	pickup.body_entered.connect(func(body: Node3D):
+		if body != player:
+			return
+		if kind == "health":
+			player.health = mini(100, player.health + 30)
+			player.health_changed.emit(player.health)
+			_notify("HEALTH PICKUP +30")
+		else:
+			player.ammo = mini(12, player.ammo + 6)
+			player.ammo_changed.emit(player.ammo)
+			_notify("AMMO PICKUP +6")
+		pickup.queue_free()
+	)
+	add_child(pickup)
+
 func _district_name(pos: Vector3) -> String:
 	if pos.z < -80.0:
 		return "NORTH DISTRICT"
@@ -594,6 +782,8 @@ func _load_save() -> void:
 		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
 		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
 		paint_index = clampi(int(save.get_value("vehicle", "paint_index", 0)), 0, 4)
+		bank_balance = maxi(0, int(save.get_value("player", "bank", 0)))
+		weather_mode = clampi(int(save.get_value("world", "weather", 0)), 0, 2)
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
@@ -602,6 +792,8 @@ func _save_game() -> void:
 	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "clock", world_clock)
+	save.set_value("player", "bank", bank_balance)
+	save.set_value("world", "weather", weather_mode)
 	if car:
 		save.set_value("vehicle", "fuel", car.fuel)
 		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
