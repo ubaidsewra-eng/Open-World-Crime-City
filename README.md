@@ -226,3 +226,15 @@ All game code and world assets in this repository are original prototype content
 - **Left mouse / SHOOT:** fire a ranged shot (12-round magazine).
 - **R / RELOAD:** refill the magazine.
 - Mobile players can use the on-screen MELEE, SHOOT and RELOAD buttons.
+
+
+## Ultra update: pause and settings
+- Pause/resume overlay with keyboard and mobile-friendly UI buttons.
+- Dedicated settings screen.
+- Master audio volume slider saved between sessions.
+- Selectable 30, 45, 60, 90 and 120 FPS caps.
+- Adjustable interface scale saved between sessions.
+- Manual save button in the pause menu.
+- Settings stored separately from campaign progress.
+
+The 1,000-feature target is being developed in tested batches. The entries above describe implemented prototype features only; future ideas are not counted as completed. CI validates Godot import and a short headless launch, not full gameplay or real-device performance.
