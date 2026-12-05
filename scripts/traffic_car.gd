@@ -7,6 +7,7 @@ class_name CityTrafficCar
 var start_position := Vector3.ZERO
 var impact_cooldown := 0.0
 var near_miss_cooldown := 0.0
+var stopped_for_signal := false
 
 signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
@@ -103,7 +104,16 @@ func _process(delta: float) -> void:
 		var offset: Vector3 = other.global_position - global_position
 		var ahead := offset.dot(forward)
 		if ahead > 0.0 and ahead < 8.0 and absf(offset.cross(forward).y) < 2.8:
-			safe_speed = minf(safe_speed, speed * clampf(ahead / 8.0, 0.25, 1.0))
+			safe_speed = minf(safe_speed, maxf(0.0, (ahead - 4.5) * 1.1))
+	stopped_for_signal = false
+	for light in get_tree().get_nodes_in_group("city_traffic_lights"):
+		var to_light: Vector3 = light.global_position - global_position
+		var ahead := to_light.dot(forward)
+		var lateral := absf(to_light.cross(forward).y)
+		if ahead > 0.0 and ahead < 12.0 and lateral < 3.0 and not light.traffic_go:
+			safe_speed = 0.0
+			stopped_for_signal = true
+			break
 	var braking := safe_speed < speed * 0.92
 	if brake_lamp_left:
 		brake_lamp_left.visible = braking
