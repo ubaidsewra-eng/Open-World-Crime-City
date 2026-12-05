@@ -11,6 +11,8 @@ var panic_timer := 0.0
 var panic_direction := Vector3.ZERO
 var wander_direction := Vector3.FORWARD
 
+signal cash_dropped(drop_position: Vector3, amount: int)
+
 func _ready() -> void:
 	rng.randomize()
 	var body := MeshInstance3D.new()
@@ -40,6 +42,10 @@ func _physics_process(delta: float) -> void:
 	if police_node and global_position.distance_to(police_node.global_position) < 7.0:
 		if threat == null or global_position.distance_to(police_node.global_position) < global_position.distance_to(threat.global_position):
 			threat = police_node
+	for police_car in get_tree().get_nodes_in_group("police_vehicles"):
+		if global_position.distance_to(police_car.global_position) < 8.0:
+			if threat == null or global_position.distance_to(police_car.global_position) < global_position.distance_to(threat.global_position):
+				threat = police_car
 	if threat:
 		panic_timer = 1.6
 		panic_direction = (global_position - threat.global_position).normalized()
@@ -68,4 +74,5 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int) -> void:
 	health -= amount
 	if health <= 0:
+		cash_dropped.emit(global_position, rng.randi_range(10, 35))
 		queue_free()
