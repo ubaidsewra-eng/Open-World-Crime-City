@@ -56,6 +56,8 @@ var bank_balance := 0
 var bank_label: Label
 var safehouse_hint: Label
 var checkpoint_position := Vector3(-3, 0.2, 5)
+var low_fuel_alerted := false
+var low_health_alerted := false
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
@@ -79,8 +81,20 @@ func _process(delta: float) -> void:
 		safehouse_hint.text = "SAFEHOUSE: T" if player.global_position.distance_to(safehouse_position) < 12.0 else ""
 	if player and fuel_label and player.vehicle is CityVehicle:
 		fuel_label.text = "FUEL: " + str(int(player.vehicle.fuel)) + "%"
-	if player and nitro_label and player.vehicle is CityVehicle:
+		if player.vehicle.fuel < 15.0 and not low_fuel_alerted:
+			low_fuel_alerted = true
+			_notify("LOW FUEL — VISIT THE GARAGE")
+		elif player.vehicle.fuel >= 15.0:
+			low_fuel_alerted = false
+	if player and player.health <= 25 and not low_health_alerted:
+		low_health_alerted = true
+		_notify("CRITICAL HEALTH — FIND A MEDKIT")
+	elif player and player.health > 25:
+		low_health_alerted = false
+	if player and nitro_label and player.vehicle is CityVehicle and player.vehicle.driver == player:
 		nitro_label.text = "NITRO: " + str(int(player.vehicle.nitro)) + "%"
+	elif nitro_label:
+		nitro_label.text = "NITRO: --"
 	if player and garage_hint:
 		garage_hint.text = "GARAGE NEARBY: C" if player.global_position.distance_to(garage_position) < 16.0 else ""
 	if sun:
@@ -430,8 +444,8 @@ func _build_hud() -> void:
 	layer.add_child(safehouse_hint)
 	var minimap_script = preload("res://scripts/minimap.gd")
 	minimap = minimap_script.new()
-	minimap.position = Vector2(18, 450)
-	minimap.size = Vector2(150, 150)
+	minimap.position = Vector2(1095, 18)
+	minimap.size = Vector2(165, 165)
 	layer.add_child(minimap)
 	district_label = Label.new()
 	district_label.text = "DOWNTOWN"
@@ -445,13 +459,16 @@ func _build_hud() -> void:
 	layer.add_child(ammo_label)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(mission_label)
+	var mobile_scroll := ScrollContainer.new()
+	mobile_scroll.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	mobile_scroll.position = Vector2(-190, -365)
+	mobile_scroll.size = Vector2(180, 350)
+	mobile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layer.add_child(mobile_scroll)
 	var mobile := VBoxContainer.new()
-	mobile.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	mobile.position = Vector2(-188, -310)
-	mobile.size = Vector2(176, 292)
-	mobile.add_theme_constant_override("separation", 5)
-	mobile.scale = Vector2(0.92, 0.92)
-	layer.add_child(mobile)
+	mobile.custom_minimum_size = Vector2(164, 0)
+	mobile.add_theme_constant_override("separation", 4)
+	mobile_scroll.add_child(mobile)
 	_add_touch_button(mobile, "▲  FORWARD", "move_forward")
 	var row := HBoxContainer.new()
 	mobile.add_child(row)
@@ -683,7 +700,7 @@ func _use_safehouse() -> void:
 	player.health_changed.emit(100)
 	player.ammo = 12
 	player.ammo_changed.emit(12)
-	if player.vehicle is CityVehicle:
+	if player.vehicle is CityVehicle and player.vehicle.driver == player:
 		player.vehicle.repair()
 	_notify("SAFEHOUSE: HEALTH, AMMO AND CHECKPOINT RESTORED")
 	_save_game()
@@ -777,7 +794,7 @@ func _load_save() -> void:
 	var save := ConfigFile.new()
 	if save.load("user://city_save.cfg") == OK:
 		cash_total = int(save.get_value("player", "cash", 0))
-		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 4)
+		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 9)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		world_clock = float(save.get_value("player", "clock", 0.25))
