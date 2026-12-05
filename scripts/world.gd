@@ -32,9 +32,36 @@ var sun: DirectionalLight3D
 var world_clock := 0.25
 var service_message := ""
 var service_timer := 0.0
+var save_timer := 0.0
+var garage_position := Vector3(0, 0, 20)
+var paint_index := 0
+var minimap: Control
+var clock_hud: Label
+var garage_hint: Label
+var fuel_label: Label
+var nitro_label: Label
+var wanted_decay_timer := 0.0
+var saved_fuel := 100.0
+var saved_speed_upgrade := 0
+var saved_handling_upgrade := 0
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
+	save_timer += delta
+	if save_timer >= 30.0:
+		save_timer = 0.0
+		_save_game()
+	if clock_hud:
+		var hour := int(world_clock * 24.0)
+		clock_hud.text = "TIME: %02d:%02d" % [hour, int(fposmod(world_clock * 1440.0, 60.0))]
+	if player and minimap:
+		minimap.set("player_position", player.global_position)
+	if player and fuel_label and player.vehicle is CityVehicle:
+		fuel_label.text = "FUEL: " + str(int(player.vehicle.fuel)) + "%"
+	if player and nitro_label and player.vehicle is CityVehicle:
+		nitro_label.text = "NITRO: " + str(int(player.vehicle.nitro)) + "%"
+	if player and garage_hint:
+		garage_hint.text = "GARAGE NEARBY: C" if player.global_position.distance_to(garage_position) < 16.0 else ""
 	if sun:
 		sun.rotation_degrees.x = -90.0 + world_clock * 360.0
 		sun.light_energy = 0.18 + maxf(0.0, sin(world_clock * TAU)) * 1.05
@@ -48,6 +75,16 @@ func _process(delta: float) -> void:
 		_buy_health()
 	if Input.is_action_just_pressed("buy_ammo"):
 		_buy_ammo()
+	if Input.is_action_just_pressed("garage"):
+		_use_garage()
+	if Input.is_action_just_pressed("upgrade_speed"):
+		_garage_upgrade("speed")
+	if Input.is_action_just_pressed("upgrade_handling"):
+		_garage_upgrade("handling")
+	if Input.is_action_just_pressed("paint_car"):
+		_garage_paint()
+	if Input.is_action_just_pressed("refuel"):
+		_garage_refuel()
 	if Input.is_action_just_pressed("repair") and cash_total >= 50:
 		var repair_target: CityVehicle = player.vehicle if player and player.vehicle is CityVehicle else car
 		if repair_target and repair_target.health < 100:
@@ -85,6 +122,7 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_garage()
 	_spawn_vehicle()
 	_spawn_player()
 	_spawn_city_life()
@@ -163,6 +201,10 @@ func _spawn_vehicle() -> void:
 	car.vehicle_label = "RED SPORTS CAR"
 	car.paint_color = Color(0.85, 0.035, 0.025)
 	car.position = Vector3(3, 0.8, 5)
+	car.fuel = saved_fuel
+	car.speed_upgrade_level = saved_speed_upgrade
+	car.handling_upgrade_level = saved_handling_upgrade
+	car.max_speed = 28.0 + float(saved_speed_upgrade) * 4.0
 	add_child(car)
 	var blue_car = CAR_SCRIPT.new()
 	blue_car.vehicle_label = "BLUE COUPE"
@@ -258,7 +300,7 @@ func _start_police_chase() -> void:
 		wanted_level = mini(5, wanted_level + 1)
 		escape_time = 0.0
 		police.speed = 10.5 + wanted_level * 1.2
-		police.target = car if car.driver == player else player
+		police.target = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
 		if mission_label:
 			mission_label.text = "WANTED LEVEL " + str(wanted_level) + " — ESCAPE THE POLICE!"
 
@@ -311,10 +353,31 @@ func _build_hud() -> void:
 	stamina_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(stamina_label)
 	status_label = Label.new()
-	status_label.text = "CITY SERVICES: H = HEALTH  |  B = AMMO"
+	status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	status_label.position = Vector2(18, 312)
 	status_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(status_label)
+	clock_hud = Label.new()
+	clock_hud.position = Vector2(18, 338)
+	clock_hud.add_theme_font_size_override("font_size", 14)
+	layer.add_child(clock_hud)
+	fuel_label = Label.new()
+	fuel_label.position = Vector2(18, 364)
+	fuel_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(fuel_label)
+	nitro_label = Label.new()
+	nitro_label.position = Vector2(18, 390)
+	nitro_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(nitro_label)
+	garage_hint = Label.new()
+	garage_hint.position = Vector2(18, 416)
+	garage_hint.add_theme_font_size_override("font_size", 14)
+	layer.add_child(garage_hint)
+	var minimap_script = preload("res://scripts/minimap.gd")
+	minimap = minimap_script.new()
+	minimap.position = Vector2(18, 450)
+	minimap.size = Vector2(150, 150)
+	layer.add_child(minimap)
 	district_label = Label.new()
 	district_label.text = "DOWNTOWN"
 	district_label.position = Vector2(18, 286)
@@ -352,6 +415,9 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "HEAL $100", "heal")
 	_add_touch_button(mobile, "AMMO $50", "buy_ammo")
 	_add_touch_button(mobile, "HORN", "horn")
+	_add_touch_button(mobile, "GARAGE", "garage")
+	_add_touch_button(mobile, "BRAKE", "handbrake")
+	_add_touch_button(mobile, "REFUEL", "refuel")
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -396,6 +462,8 @@ func _buy_health() -> void:
 	_on_cash_collected(0)
 	service_message = "HEALTH RESTORED"
 	service_timer = 2.0
+	if status_label:
+		status_label.text = service_message
 
 func _buy_ammo() -> void:
 	if cash_total < 50 or player == null or player.ammo >= 12:
@@ -403,6 +471,91 @@ func _buy_ammo() -> void:
 	cash_total -= 50
 	player.reload_weapon()
 	_on_cash_collected(0)
+	service_message = "AMMO REFILLED"
+	service_timer = 2.0
+	if status_label:
+		status_label.text = service_message
+
+func _build_garage() -> void:
+	var pad := _box(Vector3(16, 0.16, 12), garage_position, _material(Color(0.12, 0.16, 0.2)))
+	pad.name = "VehicleGarage"
+	_box(Vector3(12, 5, 0.5), garage_position + Vector3(0, 2.5, -6), _material(Color(0.9, 0.55, 0.08)))
+	var marker := MeshInstance3D.new()
+	var ring := CylinderMesh.new()
+	ring.top_radius = 2.0
+	ring.bottom_radius = 2.0
+	ring.height = 0.12
+	marker.mesh = ring
+	marker.position = garage_position + Vector3(0, 0.18, 0)
+	marker.material_override = _material(Color(0.1, 0.85, 0.95))
+	add_child(marker)
+
+func _use_garage() -> void:
+	if player == null or player.global_position.distance_to(garage_position) > 16.0:
+		_notify("DRIVE TO THE GARAGE FIRST")
+		return
+	_notify("GARAGE: 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL")
+
+func _garage_vehicle() -> CityVehicle:
+	if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
+		return player.vehicle
+	return car
+
+func _garage_upgrade(kind: String) -> void:
+	if player == null or player.global_position.distance_to(garage_position) > 16.0:
+		_notify("GARAGE REQUIRED")
+		return
+	var target := _garage_vehicle()
+	if kind == "speed":
+		if target.speed_upgrade_level >= 3 or cash_total < 250:
+			_notify("SPEED UPGRADE: $250 — MAX 3")
+			return
+		cash_total -= 250
+		target.upgrade_speed()
+		saved_speed_upgrade = target.speed_upgrade_level
+	else:
+		if target.handling_upgrade_level >= 3 or cash_total < 200:
+			_notify("HANDLING UPGRADE: $200 — MAX 3")
+			return
+		cash_total -= 200
+		target.upgrade_handling()
+		saved_handling_upgrade = target.handling_upgrade_level
+	_on_cash_collected(0)
+	_notify("UPGRADE INSTALLED")
+
+func _garage_paint() -> void:
+	if player == null or player.global_position.distance_to(garage_position) > 16.0:
+		_notify("GARAGE REQUIRED")
+		return
+	if cash_total < 100:
+		_notify("PAINT COSTS $100")
+		return
+	var colors := [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
+	paint_index = (paint_index + 1) % colors.size()
+	_garage_vehicle().repaint(colors[paint_index])
+	cash_total -= 100
+	_on_cash_collected(0)
+	_notify("VEHICLE REPAINTED")
+
+func _garage_refuel() -> void:
+	if player == null or player.global_position.distance_to(garage_position) > 16.0:
+		_notify("GARAGE REQUIRED")
+		return
+	var target := _garage_vehicle()
+	if target.fuel >= 99.0 or cash_total < 75:
+		_notify("REFUEL: $75")
+		return
+	cash_total -= 75
+	target.refuel()
+	saved_fuel = target.fuel
+	_on_cash_collected(0)
+	_notify("FUEL TANK FULL")
+
+func _notify(message: String) -> void:
+	service_message = message
+	service_timer = 3.0
+	if status_label:
+		status_label.text = message
 
 func _district_name(pos: Vector3) -> String:
 	if pos.z < -80.0:
@@ -431,6 +584,9 @@ func _load_save() -> void:
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		world_clock = float(save.get_value("player", "clock", 0.25))
+		saved_fuel = clampf(float(save.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
+		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
+		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
@@ -439,6 +595,10 @@ func _save_game() -> void:
 	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "clock", world_clock)
+	if car:
+		save.set_value("vehicle", "fuel", car.fuel)
+		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
+		save.set_value("vehicle", "handling_upgrade", car.handling_upgrade_level)
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
