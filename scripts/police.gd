@@ -6,6 +6,7 @@ var speed := 10.5
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var patrol_angle := 0.0
 var attack_cooldown := 0.0
+var health := 100
 
 func _ready() -> void:
 	var body := MeshInstance3D.new()
@@ -47,3 +48,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+
+func take_damage(amount: int) -> void:
+	health -= amount
+	if health <= 0:
+		queue_free()
