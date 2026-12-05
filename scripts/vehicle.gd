@@ -22,6 +22,10 @@ var boost_lock := 0.0
 var horn_flash_timer := 0.0
 var reverse_lamp_left: MeshInstance3D
 var reverse_lamp_right: MeshInstance3D
+var brake_lamp_left: MeshInstance3D
+var brake_lamp_right: MeshInstance3D
+var previous_speed := 0.0
+var fuel_warning_sent := false
 var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
@@ -119,6 +123,22 @@ func _ready() -> void:
 	reverse_lamp_right.material_override = reverse_mat
 	reverse_lamp_right.visible = false
 	add_child(reverse_lamp_right)
+	var brake_mat := StandardMaterial3D.new()
+	brake_mat.albedo_color = Color(0.95, 0.025, 0.015)
+	brake_mat.emission_enabled = true
+	brake_mat.emission = Color(0.45, 0.005, 0.0)
+	brake_lamp_left = MeshInstance3D.new()
+	brake_lamp_left.mesh = reverse_mesh
+	brake_lamp_left.position = Vector3(-0.62, 0.62, 2.02)
+	brake_lamp_left.material_override = brake_mat
+	brake_lamp_left.visible = false
+	add_child(brake_lamp_left)
+	brake_lamp_right = MeshInstance3D.new()
+	brake_lamp_right.mesh = reverse_mesh
+	brake_lamp_right.position = Vector3(0.62, 0.62, 2.02)
+	brake_lamp_right.material_override = brake_mat
+	brake_lamp_right.visible = false
+	add_child(brake_lamp_right)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.6, 0)
 	add_child(pivot)
@@ -159,6 +179,11 @@ func _physics_process(delta: float) -> void:
 		current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
 	if reverse_lamp_left:
 		reverse_lamp_left.visible = current_speed < -0.5
+	if brake_lamp_left:
+		var braking := Input.is_action_pressed("handbrake") or (absf(previous_speed) > absf(current_speed) + 1.5)
+		brake_lamp_left.visible = braking
+		brake_lamp_right.visible = braking
+	previous_speed = current_speed
 		reverse_lamp_right.visible = current_speed < -0.5
 	if camera:
 		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
@@ -218,6 +243,7 @@ func repaint(color: Color) -> void:
 
 func refuel() -> void:
 	fuel = 100.0
+	fuel_warning_sent = false
 
 func enter_vehicle(player: CityPlayer) -> void:
 	if driver != null:
