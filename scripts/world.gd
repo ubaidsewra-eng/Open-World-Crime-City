@@ -588,6 +588,9 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "DODGE", "dodge")
 	_add_touch_button(mobile, "NEXT WEAPON", "weapon_next")
 	_add_touch_button(mobile, "GPS TARGET", "gps_next")
+	_add_touch_button(mobile, "LEFT SIGNAL", "indicator_left")
+	_add_touch_button(mobile, "RIGHT SIGNAL", "indicator_right")
+	_add_touch_button(mobile, "HAZARDS", "hazard_lights")
 	_add_touch_button(mobile, "SIDE JOB", "side_job")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
@@ -645,8 +648,8 @@ func _buy_health() -> void:
 	if cash_total < 100 or player == null or player.health >= player.max_health:
 		return
 	cash_total -= 100
-	player.health = 100
-	_on_health_changed(100)
+	player.health = player.max_health
+	_on_health_changed(player.health)
 	_on_cash_collected(0)
 	service_message = "HEALTH RESTORED"
 	service_timer = 2.0
@@ -810,8 +813,10 @@ func _use_safehouse() -> void:
 	player.respawn_position = checkpoint_position
 	player.health = player.max_health
 	player.health_changed.emit(player.health)
-	player.ammo = 12
-	player.ammo_changed.emit(12)
+	for weapon_slot in range(player.weapon_capacity.size()):
+		player.weapon_ammo[weapon_slot] = player.weapon_capacity[weapon_slot]
+	player.ammo = player.weapon_ammo[player.weapon_index]
+	player.ammo_changed.emit(player.ammo)
 	if player.vehicle is CityVehicle and player.vehicle.driver == player:
 		player.vehicle.repair()
 	_notify("SAFEHOUSE: HEALTH, AMMO AND CHECKPOINT RESTORED")
