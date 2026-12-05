@@ -1,19 +1,24 @@
 extends Control
 var player_position := Vector3.ZERO
+var garage_position := Vector3(0, 0, 20)
 
 func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var bounds := Rect2(Vector2.ZERO, size)
-	draw_rect(bounds, Color(0.025, 0.04, 0.055, 0.88), true)
-	draw_rect(bounds, Color(0.2, 0.75, 0.85), false, 2.0)
-	for i in range(-4, 5):
-		var x := size.x * 0.5 + float(i * 40) * 0.38
-		var y := size.y * 0.5 + float(i * 40) * 0.38
-		draw_line(Vector2(x, 0), Vector2(x, size.y), Color(0.35, 0.4, 0.45, 0.65), 3.0)
-		draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.35, 0.4, 0.45, 0.65), 3.0)
-	var px := size.x * 0.5 + player_position.x * 0.38
-	var py := size.y * 0.5 + player_position.z * 0.38
-	draw_circle(Vector2(clampf(px, 5.0, size.x - 5.0), clampf(py, 5.0, size.y - 5.0)), 5.0, Color(0.2, 1.0, 0.35))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.04, 0.055, 0.9), true)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.75, 0.85), false, 2.0)
+	var center := size * 0.5
+	for i in range(-5, 6):
+		var road_x := center.x + (float(i * 40) - player_position.x) * 0.38
+		var road_y := center.y + (float(i * 40) - player_position.z) * 0.38
+		if road_x >= 0.0 and road_x <= size.x:
+			draw_line(Vector2(road_x, 0), Vector2(road_x, size.y), Color(0.35, 0.4, 0.45, 0.7), 3.0)
+		if road_y >= 0.0 and road_y <= size.y:
+			draw_line(Vector2(0, road_y), Vector2(size.x, road_y), Color(0.35, 0.4, 0.45, 0.7), 3.0)
+	var garage_point := center + Vector2(garage_position.x - player_position.x, garage_position.z - player_position.z) * 0.38
+	if Rect2(Vector2.ZERO, size).has_point(garage_point):
+		draw_circle(garage_point, 4.0, Color(0.1, 0.85, 0.95))
+	draw_circle(center, 5.0, Color(0.2, 1.0, 0.35))
+	draw_line(center, center + Vector2(0, -10), Color.WHITE, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(7, 15), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
