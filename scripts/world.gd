@@ -24,6 +24,9 @@ var cash_total := 0
 var saved_mission_index := 0
 var saved_missions_complete := false
 var saved_ammo := 12
+var player_xp := 0
+var player_level := 1
+var progression_label: Label
 var saved_weapon_ammo: Array[int] = [12, 60, 8]
 var weapon_label: Label
 var wanted_level := 0
@@ -92,6 +95,9 @@ func _process(delta: float) -> void:
 		rain_particles.global_position = player.global_position + Vector3(0, 24, 0)
 	if package_label:
 		package_label.text = "HIDDEN PACKAGES: %d / %d" % [saved_packages.size(), package_total]
+	if progression_label:
+		var xp_goal := player_level * 500
+		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
 	if side_job_label:
 		if side_jobs and side_jobs.active:
 			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
@@ -321,6 +327,10 @@ func _spawn_player() -> void:
 	player.vehicle = car
 	player.respawn_position = checkpoint_position
 	player.weapon_ammo = saved_weapon_ammo.duplicate()
+	player.max_health = 100 + (player_level - 1) * 5
+	player.health = player.max_health
+	player.walk_speed = 6.0 + float(player_level - 1) * 0.05
+	player.sprint_speed = 9.0 + float(player_level - 1) * 0.15
 	player.ammo = player.weapon_ammo[0]
 	player.health_changed.connect(_on_health_changed)
 	player.ammo_changed.connect(_on_ammo_changed)
@@ -365,6 +375,8 @@ func _spawn_traffic_and_cash() -> void:
 
 func _on_cash_collected(amount: int) -> void:
 	cash_total += amount
+	if amount > 0:
+		_award_xp(maxi(1, int(amount / 10)))
 	if money_label:
 		money_label.text = "CASH: $" + str(cash_total)
 	_save_game()
@@ -391,6 +403,7 @@ func _on_mission_updated(title: String, progress: String) -> void:
 
 func _on_mission_reward(amount: int) -> void:
 	cash_total += amount
+	_award_xp(maxi(20, int(amount / 8)))
 	if money_label:
 		money_label.text = "CASH: $" + str(cash_total)
 	_save_game()
@@ -524,6 +537,11 @@ func _build_hud() -> void:
 	package_label.position = Vector2(18, 416)
 	package_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(package_label)
+	progression_label = Label.new()
+	progression_label.text = "LEVEL %d | XP 0 / 500" % player_level
+	progression_label.position = Vector2(18, 494)
+	progression_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(progression_label)
 	side_job_label = Label.new()
 	side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	side_job_label.position = Vector2(18, 442)
@@ -624,7 +642,7 @@ func _material(color: Color) -> StandardMaterial3D:
 	return mat
 
 func _buy_health() -> void:
-	if cash_total < 100 or player == null or player.health >= 100:
+	if cash_total < 100 or player == null or player.health >= player.max_health:
 		return
 	cash_total -= 100
 	player.health = 100
@@ -790,8 +808,8 @@ func _use_safehouse() -> void:
 		return
 	checkpoint_position = safehouse_position + Vector3(0, 0.2, 7)
 	player.respawn_position = checkpoint_position
-	player.health = 100
-	player.health_changed.emit(100)
+	player.health = player.max_health
+	player.health_changed.emit(player.health)
 	player.ammo = 12
 	player.ammo_changed.emit(12)
 	if player.vehicle is CityVehicle and player.vehicle.driver == player:
@@ -853,6 +871,7 @@ func _on_hidden_package_collected(package_id: int, reward: int) -> void:
 		return
 	saved_packages.append(package_id)
 	cash_total += reward
+	_award_xp(50 + package_id * 5)
 	if saved_packages.size() == package_total:
 		cash_total += 1000
 		_notify("ALL 12 PACKAGES FOUND — $1000 BONUS!")
@@ -888,6 +907,25 @@ func _start_gps() -> void:
 func _on_gps_target_changed(target_name: String) -> void:
 	_notify("GPS DESTINATION: " + target_name)
 
+func _award_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	player_xp += amount
+	var levelled_up := false
+	while player_level < 50 and player_xp >= player_level * 500:
+		player_xp -= player_level * 500
+		player_level += 1
+		levelled_up = true
+		if player:
+			player.max_health += 5
+			player.walk_speed += 0.05
+			player.sprint_speed += 0.15
+			player.health = player.max_health
+			player.health_changed.emit(player.health)
+	if levelled_up:
+		_notify("LEVEL UP! YOU ARE NOW LEVEL %d" % player_level)
+	_save_game()
+
 func _spawn_cash_drop(drop_position: Vector3, amount: int) -> void:
 	var drop := CASH_SCRIPT.new()
 	drop.position = drop_position + Vector3.UP * 0.45
@@ -918,7 +956,7 @@ func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 		if body != player:
 			return
 		if kind == "health":
-			player.health = mini(100, player.health + 30)
+			player.health = mini(player.max_health, player.health + 30)
 			player.health_changed.emit(player.health)
 			_notify("HEALTH PICKUP +30")
 		else:
@@ -953,6 +991,8 @@ func _load_save() -> void:
 	var save := ConfigFile.new()
 	if save.load("user://city_save.cfg") == OK:
 		cash_total = int(save.get_value("player", "cash", 0))
+		player_xp = maxi(0, int(save.get_value("player", "xp", 0)))
+		player_level = clampi(int(save.get_value("player", "level", 1)), 1, 50)
 		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 9)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
@@ -978,6 +1018,8 @@ func _load_save() -> void:
 func _save_game() -> void:
 	var save := ConfigFile.new()
 	save.set_value("player", "cash", cash_total)
+	save.set_value("player", "xp", player_xp)
+	save.set_value("player", "level", player_level)
 	save.set_value("player", "mission_index", saved_mission_index)
 	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.set_value("player", "ammo", saved_ammo)
