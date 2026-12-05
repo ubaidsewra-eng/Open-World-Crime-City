@@ -1,0 +1,103 @@
+extends Control
+## Full-screen overview of the complete 3.2 km world.
+var world: Node
+var map_open := false
+var map_button: Button
+var previous_m_key := false
+const WORLD_HALF := 1600.0
+const REGION_POINTS := [
+	{"name":"PINEWOOD FOREST","pos":Vector2(0, -1250)},
+	{"name":"MIRROR LAKE","pos":Vector2(1120, -1120)},
+	{"name":"REDSTONE MOUNTAINS","pos":Vector2(1250, 0)},
+	{"name":"GRAND CANYONLAND","pos":Vector2(1120, 1120)},
+	{"name":"SUNCOAST ISLANDS","pos":Vector2(0, 1250)},
+	{"name":"SILVERMIST WETLANDS","pos":Vector2(-1120, 1120)},
+	{"name":"DUSTLAND DESERT","pos":Vector2(-1250, 0)},
+	{"name":"GREENHAVEN FARMS","pos":Vector2(-1120, -1120)}
+]
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_button = Button.new()
+	map_button.text = "MAP"
+	map_button.position = Vector2(18, 18)
+	map_button.size = Vector2(92, 46)
+	map_button.z_index = 20
+	map_button.pressed.connect(toggle_map)
+	add_child(map_button)
+	set_process(true)
+
+func toggle_map() -> void:
+	map_open = not map_open
+	map_button.text = "CLOSE MAP" if map_open else "MAP"
+	mouse_filter = Control.MOUSE_FILTER_STOP if map_open else Control.MOUSE_FILTER_IGNORE
+	queue_redraw()
+
+func _process(_delta: float) -> void:
+	var pressed := Input.is_key_pressed(KEY_M)
+	if pressed and not previous_m_key:
+		toggle_map()
+	previous_m_key = pressed
+	if map_open:
+		queue_redraw()
+
+func _world_to_map(point: Vector2, area: Rect2, scale: float) -> Vector2:
+	return area.get_center() + point * scale
+
+func _draw() -> void:
+	if not map_open:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.022, 0.035, 0.97), true)
+	draw_string(ThemeDB.fallback_font, Vector2(22, 48), "OPEN WORLD MAP  •  3.2 KM × 3.2 KM", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.8, 0.94, 1.0))
+	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
+	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0)
+	draw_rect(area, Color(0.12, 0.19, 0.16), true)
+	draw_rect(area, Color(0.35, 0.65, 0.68), false, 2.0)
+	# Central city road grid and the cross-country highway network.
+	for road in range(-15, 16):
+		var offset := float(road) * 40.0 * scale
+		var cx := area.get_center().x + offset
+		var cy := area.get_center().y + offset
+		draw_line(Vector2(cx, area.position.y), Vector2(cx, area.end.y), Color(0.42, 0.48, 0.5, 0.8), 1.0)
+		draw_line(Vector2(area.position.x, cy), Vector2(area.end.x, cy), Color(0.42, 0.48, 0.5, 0.8), 1.0)
+	var center := area.get_center()
+	draw_line(Vector2(center.x, area.position.y), Vector2(center.x, area.end.y), Color(0.93, 0.77, 0.32), 3.0)
+	draw_line(Vector2(area.position.x, center.y), Vector2(area.end.x, center.y), Color(0.93, 0.77, 0.32), 3.0)
+	for side in [-1.0, 1.0]:
+		var p1 := _world_to_map(Vector2(side * 1000.0, -1000.0), area, scale)
+		var p2 := _world_to_map(Vector2(side * 1000.0, 1000.0), area, scale)
+		var p3 := _world_to_map(Vector2(-1000.0, side * 1000.0), area, scale)
+		var p4 := _world_to_map(Vector2(1000.0, side * 1000.0), area, scale)
+		draw_line(p1, p2, Color(0.75, 0.78, 0.72), 2.0)
+		draw_line(p3, p4, Color(0.75, 0.78, 0.72), 2.0)
+	# All 100 named city sites.
+	var grid := [-14, -12, -9, -7, -4, -2, 1, 3, 8, 13]
+	for x in grid:
+		for z in grid:
+			var point := _world_to_map(Vector2(float(x) * 40.0 + 20.0, float(z) * 40.0 + 20.0), area, scale)
+			draw_circle(point, 2.4, Color(0.34, 0.86, 1.0))
+	# Outer region markers and names.
+	for region in REGION_POINTS:
+		var point: Vector2 = _world_to_map(region.pos, area, scale)
+		draw_circle(point, 5.0, Color(1.0, 0.69, 0.24))
+		draw_string(ThemeDB.fallback_font, point + Vector2(7, -7), region.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.9, 0.7))
+	# Existing major city landmarks.
+	var landmarks := [
+		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
+		Vector2(220, 220), Vector2(220, 20), Vector2(-220, 220), Vector2(-220, 20),
+		Vector2(0, -420), Vector2(0, 420), Vector2(420, 0), Vector2(-420, 0),
+		Vector2(420, -440), Vector2(420, 440), Vector2(-420, 440), Vector2(-420, -440)
+	]
+	for landmark in landmarks:
+		draw_circle(_world_to_map(landmark, area, scale), 3.2, Color(1.0, 0.86, 0.3))
+	if world and is_instance_valid(world.player):
+		var player_pos: Vector2 = _world_to_map(Vector2(world.player.global_position.x, world.player.global_position.z), area, scale)
+		draw_circle(player_pos, 7.0, Color(0.18, 1.0, 0.43))
+		draw_arc(player_pos, 11.0, 0.0, TAU, 32, Color.WHITE, 1.5)
+	if world and world.gps and world.gps.has_target():
+		var target: Vector3 = world.gps.target_position
+		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
+		draw_circle(target_pos, 7.0, Color(1.0, 0.2, 0.18))
+		draw_line(area.get_center(), target_pos, Color(1.0, 0.35, 0.22, 0.65), 1.5)
+	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "BLUE: CITY LOCATIONS   GOLD: REGIONS / LANDMARKS   GREEN: YOU   RED: GPS TARGET", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
