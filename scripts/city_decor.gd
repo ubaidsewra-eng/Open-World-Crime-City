@@ -17,6 +17,14 @@ func _build_props() -> void:
 	_add_batch(_make_box(Vector3(0.9, 0.9, 0.9)), _mat(Color(0.12, 0.14, 0.16)), _positions(rng, 34, 12.0, 12.0, 0.45), Vector3(1, 1, 1))
 	_add_batch(_make_box(Vector3(1.8, 0.18, 0.55)), _mat(Color(0.42, 0.28, 0.16)), _positions(rng, 28, 11.0, 14.0, 0.65), Vector3(1, 1, 1))
 	_add_batch(_make_cylinder(0.18, 0.85), _mat(Color(0.8, 0.16, 0.08)), _positions(rng, 24, 13.0, 13.0, 0.42), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(0.16, 4.8, 0.16)), _mat(Color(0.12, 0.13, 0.15)), _positions(rng, 36, 10.0, 14.0, 2.4), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(0.9, 0.12, 0.35)), _mat(Color(0.92, 0.78, 0.42)), _positions(rng, 36, 10.0, 14.0, 4.8), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(0.22, 1.25, 0.22)), _mat(Color(0.85, 0.72, 0.18)), _positions(rng, 52, 10.0, 14.0, 0.62), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(1.5, 1.1, 0.12)), _mat(Color(0.12, 0.28, 0.42)), _positions(rng, 24, 10.0, 14.0, 1.7), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(1.4, 0.7, 0.7)), _mat(Color(0.22, 0.24, 0.25)), _positions(rng, 28, 10.0, 14.0, 0.35), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(0.75, 0.85, 0.75)), _mat(Color(0.16, 0.38, 0.2)), _positions(rng, 30, 10.0, 14.0, 0.42), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(0.12, 1.8, 0.12)), _mat(Color(0.7, 0.72, 0.74)), _positions(rng, 44, 10.0, 14.0, 0.9), Vector3(1, 1, 1))
+	_add_batch(_make_box(Vector3(1.1, 0.8, 0.12)), _mat(Color(0.65, 0.18, 0.12)), _positions(rng, 22, 10.0, 14.0, 1.2), Vector3(1, 1, 1))
 
 func _positions(rng: RandomNumberGenerator, count: int, min_offset: float, max_offset: float, y: float = 0.0) -> Array[Transform3D]:
 	var result: Array[Transform3D] = []
