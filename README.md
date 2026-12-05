@@ -275,3 +275,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added optimized zebra-crossing markings at the signalized intersections using one MultiMesh render node.
 - Pedestrians now follow the sidewalk direction near their spawn point instead of wandering diagonally into nearby roads.
 - Pedestrians turn around at a short local walking boundary and still flee from nearby threats.
+
+### Interactive city shops
+- Added three visible, interactable storefronts: 24/7 Market, City Pharmacy, and Ammo Depot.
+- Market snacks cost $35 and restore stamina plus a small amount of health.
+- Pharmacy medkits cost $100 and restore player health to maximum.
+- Ammo Depot refills the currently selected weapon for $50.
+- Added an on-screen nearby-shop prompt, keyboard interaction (O), and a mobile SHOP / BUY touch control.
+- Store kiosks use simple geometry and a single collision body each to keep the feature lightweight.
