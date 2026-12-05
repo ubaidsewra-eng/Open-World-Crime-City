@@ -319,13 +319,34 @@ func _build_city() -> void:
 
 func _build_traffic_lights() -> void:
 	var phase := 0.0
+	var stripe_transforms: Array[Transform3D] = []
 	for lane_x in [-2.5, 42.5]:
 		for road_index in range(-4, 5):
+			var road_z := road_index * 40.0
 			var light = TRAFFIC_LIGHT_SCRIPT.new()
-			light.position = Vector3(lane_x, 0.0, road_index * 40.0)
+			light.position = Vector3(lane_x, 0.0, road_z)
 			light.phase_offset = phase
 			phase += 1.7
 			add_child(light)
+			for side in [-1.0, 1.0]:
+				for stripe in range(5):
+					var stripe_z := road_z + side * (6.5 + float(stripe) * 0.85)
+					stripe_transforms.append(Transform3D(Basis.IDENTITY, Vector3(lane_x, 0.065, stripe_z)))
+	var stripe_mesh := BoxMesh.new()
+	stripe_mesh.size = Vector3(8.0, 0.04, 0.42)
+	var crosswalks := MultiMesh.new()
+	crosswalks.transform_format = MultiMesh.TRANSFORM_3D
+	crosswalks.mesh = stripe_mesh
+	crosswalks.instance_count = stripe_transforms.size()
+	for i in range(stripe_transforms.size()):
+		crosswalks.set_instance_transform(i, stripe_transforms[i])
+	var crosswalk_node := MultiMeshInstance3D.new()
+	crosswalk_node.name = "CityCrosswalkMarkings"
+	crosswalk_node.multimesh = crosswalks
+	var stripe_material := StandardMaterial3D.new()
+	stripe_material.albedo_color = Color(0.82, 0.84, 0.82)
+	crosswalk_node.material_override = stripe_material
+	add_child(crosswalk_node)
 
 func _spawn_vehicle() -> void:
 	car = CAR_SCRIPT.new()
