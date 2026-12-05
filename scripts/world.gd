@@ -359,7 +359,7 @@ func _build_road_markings() -> void:
 			_box(Vector3(0.18, 0.18, 1220), Vector3(road + side * 7.0, 0.08, 0), curb_mat)
 			_box(Vector3(1220, 0.12, 1.7), Vector3(0, 0.02, road + side * 6.0), sidewalk_mat)
 			_box(Vector3(1220, 0.18, 0.18), Vector3(0, 0.08, road + side * 7.0), curb_mat)
-		for segment in range(-15, 16):
+		for segment in range(-30, 31):
 			var mark := float(segment) * 20.0
 			if absf(mark - road) < 8.0:
 				continue
@@ -425,7 +425,50 @@ func _build_landmark_districts() -> void:
 	_build_hospital_district()
 	_build_university_district()
 	_build_fire_station_district()
+	_build_outer_districts()
 
+
+
+func _build_outer_districts() -> void:
+	_build_outer_landmark(Vector3(0, 0, -440), "NORTH SUBURBS", Color(0.42, 0.62, 0.42), 0)
+	_build_outer_landmark(Vector3(0, 0, 440), "SOUTH BEACH", Color(0.18, 0.55, 0.72), 1)
+	_build_outer_landmark(Vector3(440, 0, 0), "EAST HILLS", Color(0.38, 0.48, 0.3), 2)
+	_build_outer_landmark(Vector3(-440, 0, 0), "WEST PORT", Color(0.36, 0.42, 0.48), 3)
+	_build_outer_landmark(Vector3(440, 0, -440), "HILLTOP OBSERVATORY", Color(0.32, 0.34, 0.48), 4)
+	_build_outer_landmark(Vector3(440, 0, 440), "GRAND MOTOR CIRCUIT", Color(0.48, 0.34, 0.24), 5)
+	_build_outer_landmark(Vector3(-440, 0, 440), "DEFENCE COMPLEX", Color(0.34, 0.4, 0.3), 6)
+	_build_outer_landmark(Vector3(-440, 0, -440), "STONE QUARRY", Color(0.48, 0.43, 0.36), 7)
+
+func _build_outer_landmark(center: Vector3, label: String, tint: Color, kind: int) -> void:
+	_box(Vector3(48, 0.16, 48), center, _material(tint.darkened(0.35)))
+	for side in [-1.0, 1.0]:
+		_box(Vector3(1.2, 2.8, 1.2), center + Vector3(side * 20.0, 1.4, -20.0), _material(Color(0.18, 0.2, 0.22)))
+		_box(Vector3(1.2, 2.8, 1.2), center + Vector3(side * 20.0, 1.4, 20.0), _material(Color(0.18, 0.2, 0.22)))
+	match kind:
+		0:
+			for i in range(4):
+				_box(Vector3(8, 5, 8), center + Vector3(-13 + float(i % 2) * 26, 2.5, -12 + float(i / 2) * 24), _material(tint))
+		1:
+			_box(Vector3(34, 0.08, 10), center + Vector3(0, 0.14, 13), _material(Color(0.72, 0.66, 0.48)))
+			for i in range(6):
+				_box(Vector3(1.1, 0.5, 1.1), center + Vector3(-15 + float(i) * 6, 0.5, -12), _material(Color(0.2, 0.48, 0.24)))
+		2, 4:
+			_box(Vector3(12, 9, 12), center + Vector3(0, 4.5, 0), _material(tint))
+			_box(Vector3(18, 0.8, 18), center + Vector3(0, 9.4, 0), _material(tint.lightened(0.25)))
+		3:
+			for i in range(3):
+				_box(Vector3(8, 4, 18), center + Vector3(-13 + float(i) * 13, 2, 0), _material(tint))
+		5:
+			for i in range(3):
+				var angle := float(i) * TAU / 3.0
+				_box(Vector3(3, 0.3, 22), center + Vector3(cos(angle) * 12.0, 0.25, sin(angle) * 12.0), _material(Color(0.85, 0.78, 0.35)))
+		6:
+			_box(Vector3(25, 4, 18), center + Vector3(0, 2, 0), _material(tint))
+			_box(Vector3(28, 0.4, 21), center + Vector3(0, 4.2, 0), _material(tint.darkened(0.25)))
+		7:
+			for i in range(4):
+				_box(Vector3(7, 2 + float(i % 2) * 3, 7), center + Vector3(-13 + float(i) * 8, 1.5, 0), _material(tint))
+	_add_landmark_sign(center + Vector3(0, 12, -24), label)
 
 func _build_airport_district() -> void:
 	var center := Vector3(180, 0, -220)
@@ -1508,6 +1551,23 @@ func _spawn_world_pickup(pos: Vector3, kind: String) -> void:
 	add_child(pickup)
 
 func _district_name(pos: Vector3) -> String:
+
+	if pos.distance_to(Vector3(0, 0, -440)) < 34.0:
+		return "NORTH SUBURBS"
+	if pos.distance_to(Vector3(0, 0, 440)) < 34.0:
+		return "SOUTH BEACH"
+	if pos.distance_to(Vector3(440, 0, 0)) < 34.0:
+		return "EAST HILLS"
+	if pos.distance_to(Vector3(-440, 0, 0)) < 34.0:
+		return "WEST PORT"
+	if pos.distance_to(Vector3(440, 0, -440)) < 34.0:
+		return "HILLTOP OBSERVATORY"
+	if pos.distance_to(Vector3(440, 0, 440)) < 34.0:
+		return "GRAND MOTOR CIRCUIT"
+	if pos.distance_to(Vector3(-440, 0, 440)) < 34.0:
+		return "DEFENCE COMPLEX"
+	if pos.distance_to(Vector3(-440, 0, -440)) < 34.0:
+		return "STONE QUARRY"
 	if pos.x > 145.0 and pos.x < 215.0 and pos.z < -185.0 and pos.z > -255.0:
 		return "CITY AIRPORT"
 	if pos.x < -185.0 and pos.x > -255.0 and pos.z < -185.0 and pos.z > -255.0:
