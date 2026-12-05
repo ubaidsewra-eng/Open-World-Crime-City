@@ -11,9 +11,10 @@ var job_index := -1
 var target_position := Vector3.ZERO
 var marker: MeshInstance3D
 var job_label := "NO ACTIVE JOB"
+var last_prompt := ""
 var jobs := [
-	{"name":"EXPRESS DELIVERY","start":Vector3(20,0,20),"target":Vector3(120,0,-80),"time":95.0,"reward":300},
-	{"name":"DOCKS COURIER","start":Vector3(-20,0,-20),"target":Vector3(-120,0,-120),"time":105.0,"reward":350},
+	{"name":"EXPRESS DELIVERY","start":Vector3(0,0,20),"target":Vector3(120,0,-80),"time":95.0,"reward":300},
+	{"name":"DOCKS COURIER","start":Vector3(-20,0,0),"target":Vector3(-120,0,-120),"time":105.0,"reward":350},
 	{"name":"CROSS-CITY TAXI","start":Vector3(80,0,0),"target":Vector3(-120,0,80),"time":110.0,"reward":400},
 	{"name":"NIGHT RUNNER","start":Vector3(-80,0,0),"target":Vector3(80,0,120),"time":100.0,"reward":375},
 	{"name":"HILL DISTRICT RUN","start":Vector3(0,0,120),"target":Vector3(120,0,120),"time":90.0,"reward":325}
@@ -57,6 +58,7 @@ func _process(delta: float) -> void:
 		if remaining <= 0.0:
 			active = false
 			marker.visible = false
+			last_prompt = ""
 			status_changed.emit("SIDE JOB FAILED — TIME EXPIRED")
 			return
 		if player.vehicle is CityVehicle and player.vehicle.driver == player:
@@ -65,12 +67,16 @@ func _process(delta: float) -> void:
 				active = false
 				marker.visible = false
 				reward_earned.emit(payout)
+				last_prompt = ""
 				status_changed.emit("JOB COMPLETE — $%d EARNED" % payout)
 	else:
 		for i in range(jobs.size()):
 			var start: Vector3 = jobs[i]["start"]
 			if player.global_position.distance_to(start) < 9.0:
-				status_changed.emit("SIDE JOB: %s — PRESS J" % jobs[i]["name"])
+				var prompt := "SIDE JOB: %s — PRESS J" % jobs[i]["name"]
+				if prompt != last_prompt:
+					last_prompt = prompt
+					status_changed.emit(prompt)
 				if Input.is_action_just_pressed("side_job"):
 					_start_job(i)
 				return
