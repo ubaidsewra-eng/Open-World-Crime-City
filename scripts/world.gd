@@ -2,16 +2,24 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+const POLICE_SCRIPT = preload("res://scripts/police.gd")
+const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
+const MISSION_SCRIPT = preload("res://scripts/missions.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
+var police: CityPolice
+var missions: CityMissionManager
+var mission_label: Label
 
 func _ready() -> void:
 	_build_environment()
 	_build_city()
 	_spawn_vehicle()
 	_spawn_player()
+	_spawn_city_life()
 	_build_hud()
+	_start_missions()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -90,6 +98,33 @@ func _spawn_player() -> void:
 	player.vehicle = car
 	add_child(player)
 
+func _spawn_city_life() -> void:
+	for i in range(10):
+		var pedestrian := PEDESTRIAN_SCRIPT.new()
+		pedestrian.position = Vector3(-12.0 + float(i % 5) * 5.0, 0.2, -8.0 - float(i / 5) * 5.0)
+		add_child(pedestrian)
+	police = POLICE_SCRIPT.new()
+	police.position = Vector3(0, 0.2, -28)
+	police.target = null
+	add_child(police)
+
+func _start_missions() -> void:
+	missions = MISSION_SCRIPT.new()
+	missions.player = player
+	missions.car = car
+	missions.mission_updated.connect(_on_mission_updated)
+	add_child(missions)
+
+func _on_mission_updated(title: String, progress: String) -> void:
+	if mission_label:
+		mission_label.text = title + " — " + progress
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
+		if police:
+			police.target = player
+			mission_label.text = "WANTED LEVEL 1 — ESCAPE THE POLICE!"
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -101,10 +136,15 @@ func _build_hud() -> void:
 	panel.add_child(label)
 	layer.add_child(panel)
 	var hint := Label.new()
-	hint.text = "WASD: MOVE / DRIVE     SPACE: JUMP     SHIFT: SPRINT"
+	hint.text = "WASD: MOVE / DRIVE     SPACE: JUMP     SHIFT: SPRINT     F: POLICE CHASE"
 	hint.position = Vector2(18, 58)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
+	mission_label = Label.new()
+	mission_label.text = "MISSION 1: Enter your red car (E)"
+	mission_label.position = Vector2(18, 88)
+	mission_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(mission_label)
 	var mobile := VBoxContainer.new()
 	mobile.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	mobile.position = Vector2(-190, -245)
