@@ -7,6 +7,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var patrol_angle := 0.0
 var attack_cooldown := 0.0
 var health := 100
+var search_position := Vector3.ZERO
+var search_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("city_police")
@@ -33,9 +35,21 @@ func _physics_process(delta: float) -> void:
 	if target != null and not is_instance_valid(target):
 		target = null
 	if target == null:
-		patrol_angle += delta * 0.45
-		velocity.x = sin(patrol_angle) * 2.0
-		velocity.z = cos(patrol_angle) * 2.0
+		if search_timer > 0.0:
+			search_timer = maxf(0.0, search_timer - delta)
+			var search_offset := search_position - global_position
+			if search_offset.length() > 2.5:
+				var search_direction := search_offset.normalized()
+				velocity.x = search_direction.x * 3.2
+				velocity.z = search_direction.z * 3.2
+				rotation.y = lerp_angle(rotation.y, atan2(-search_direction.x, -search_direction.z), delta * 3.0)
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, 6.0 * delta)
+				velocity.z = move_toward(velocity.z, 0.0, 6.0 * delta)
+		else:
+			patrol_angle += delta * 0.45
+			velocity.x = sin(patrol_angle) * 2.0
+			velocity.z = cos(patrol_angle) * 2.0
 	else:
 		var offset := target.global_position - global_position
 		if offset.length() > 3.0:
@@ -54,6 +68,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+
+func begin_search(position_to_search: Vector3) -> void:
+	target = null
+	search_position = position_to_search
+	search_timer = 7.0
 
 func take_damage(amount: int) -> void:
 	health -= amount
