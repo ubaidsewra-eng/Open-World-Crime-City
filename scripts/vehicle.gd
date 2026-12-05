@@ -26,6 +26,9 @@ var brake_lamp_left: MeshInstance3D
 var brake_lamp_right: MeshInstance3D
 var previous_speed := 0.0
 var fuel_warning_sent := false
+var engine_temperature := 35.0
+var weather_mode := 0
+var overheating := false
 var wheel_nodes: Array[MeshInstance3D] = []
 var nitro_particles: CPUParticles3D
 var damage_smoke: CPUParticles3D
@@ -311,6 +314,13 @@ func _physics_process(delta: float) -> void:
 		horn_flash_timer = 0.35
 	var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 	var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	var engine_load := absf(throttle) + (0.8 if Input.is_action_pressed("nitro") and nitro > 0.0 else 0.0)
+	var cooling_rate := 1.1 if absf(throttle) < 0.05 else 0.25
+	engine_temperature = clampf(engine_temperature + engine_load * 1.6 * delta - cooling_rate * delta, 25.0, 125.0)
+	overheating = engine_temperature >= 100.0
+	if overheating:
+		throttle *= 0.55
+		current_speed = minf(current_speed, max_speed * 0.68)
 	if fuel <= 0.0:
 		throttle = 0.0
 	elif absf(throttle) > 0.05:
@@ -334,7 +344,8 @@ func _physics_process(delta: float) -> void:
 		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 	if abs(current_speed) > 0.5:
 		var drift_factor := 2.0 if Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0 else 1.0
-		rotate_y(-steer * steering_speed * (1.0 + handling_upgrade_level * 0.12) * drift_factor * delta * sign(current_speed))
+		var weather_grip := 0.78 if weather_mode == 2 else 1.0
+		rotate_y(-steer * steering_speed * (1.0 + handling_upgrade_level * 0.12) * drift_factor * weather_grip * delta * sign(current_speed))
 	var forward := -global_transform.basis.z
 	velocity.x = forward.x * current_speed
 	velocity.z = forward.z * current_speed
@@ -361,6 +372,9 @@ func take_damage(amount: int) -> void:
 			global_position += Vector3(0, 0.5, 0)
 		health = 100
 		vehicle_health_changed.emit(health)
+
+func set_weather(mode: int) -> void:
+	weather_mode = clampi(mode, 0, 2)
 
 func set_headlights(enabled: bool) -> void:
 	if headlight_left:
