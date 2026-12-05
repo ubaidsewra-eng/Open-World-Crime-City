@@ -12,6 +12,7 @@ const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
 const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
+const MENU_SCRIPT = preload("res://scripts/game_menu.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
@@ -1085,3 +1086,9 @@ func _on_weapon_changed(name: String, current_ammo: int, capacity: int) -> void:
 		weapon_label.text = "WEAPON: " + name
 	if ammo_label:
 		ammo_label.text = "AMMO: " + str(current_ammo) + " / " + str(capacity)
+
+
+func _build_game_menu() -> void:
+	var menu: CityGameMenu = MENU_SCRIPT.new()
+	menu.world = self
+	add_child(menu)
