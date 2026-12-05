@@ -49,6 +49,22 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Mission objectives now require the player to drive the car to route destinations.
 - Mission rewards increase gradually across the campaign.
 - Campaign completion bonus increased to $300.
+- Five timed side jobs with delivery destinations, countdowns, payouts and failure states.
+- Side-job acceptance requires the player to be driving and near a job board.
+- Side-job completion rewards scale from $300 to $400.
+- Twelve hidden collectible packages placed across the outer city and districts.
+- Hidden packages use floating, rotating pickup visuals and proximity collection.
+- Package collection progress is saved between sessions.
+- Finding all twelve packages awards a $1,000 completion bonus.
+- AI police pursuit vehicles spawn as wanted level increases, up to three units.
+- Police cruisers have alternating emergency lights, pursuit steering and close-range damage.
+- Police vehicles receive the current target and wanted-level difficulty.
+- Police pursuit units are cleared after a successful escape.
+- Traffic cars now reduce speed when another traffic car is too close ahead.
+- Traffic spacing checks account for forward distance and lane alignment.
+- Vehicle wheels rotate with forward and reverse movement.
+- Reverse-light visibility is independent of brake-light state.
+- Added a mobile SIDE JOB action and J keyboard shortcut.
 - Minimap markers for the garage, safehouse and bank.
 - Garage, upgrade, paint, refuel and handbrake touch/keyboard actions.
 
