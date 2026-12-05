@@ -8,6 +8,7 @@ var current_speed := 0.0
 var driver: CityPlayer
 var camera: Camera3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var interact_lock := 0.0
 
 func _ready() -> void:
 	name = "SportsCar"
@@ -49,7 +50,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if driver == null:
 		return
-	if Input.is_action_just_pressed("interact"):
+	interact_lock = maxf(0.0, interact_lock - delta)
+	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
 		return
 	var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
@@ -70,6 +72,7 @@ func enter_vehicle(player: CityPlayer) -> void:
 	if driver != null:
 		return
 	driver = player
+	interact_lock = 0.25
 	player.set_driving(true)
 	camera.current = true
 
