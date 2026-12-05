@@ -246,3 +246,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added a large on-screen pause button for touch devices; it hides while the pause overlay is open.
 - Pause controls use always-processing UI so the menu remains responsive while the game tree is paused.
 - These are implemented prototype features, not a claim that 100,000 independent features are complete.
+
+
+## Procedural street-detail update
+- Added a deterministic street-decoration pass for the procedural city.
+- Added batched tree trunks and canopies using MultiMesh rendering.
+- Added randomized street-side utility props, bins, benches and hydrants.
+- Reuses a fixed seed so decorative placement remains consistent between launches.
+- Uses a small number of batched render nodes instead of creating one scene node per prop.
+- Decoration is visual-only in this prototype; props do not yet have individual collision or interaction.
