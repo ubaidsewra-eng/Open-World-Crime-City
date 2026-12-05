@@ -45,6 +45,32 @@ func _ready() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+	var wheel_mat := StandardMaterial3D.new()
+	wheel_mat.albedo_color = Color(0.035, 0.04, 0.045)
+	for side in [-1, 1]:
+		for axle in [-1, 1]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.43
+			wheel_mesh.bottom_radius = 0.43
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90
+			wheel.position = Vector3(side * 1.02, 0.43, axle * 1.25)
+			wheel.material_override = wheel_mat
+			add_child(wheel)
+	var lamp_mat := StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(1.0, 0.92, 0.68)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.8, 0.42)
+	for side in [-1, 1]:
+		var lamp := MeshInstance3D.new()
+		var lamp_mesh := BoxMesh.new()
+		lamp_mesh.size = Vector3(0.42, 0.18, 0.08)
+		lamp.mesh = lamp_mesh
+		lamp.position = Vector3(side * 0.62, 0.82, -2.02)
+		lamp.material_override = lamp_mat
+		add_child(lamp)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.6, 0)
 	add_child(pivot)
