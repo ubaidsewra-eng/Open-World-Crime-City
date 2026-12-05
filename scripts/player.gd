@@ -22,6 +22,7 @@ var weapon_model: Node3D
 
 func _ready() -> void:
 	name = "Player"
+	add_to_group("city_player")
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.42
