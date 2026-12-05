@@ -289,7 +289,7 @@ func _build_environment() -> void:
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(360, 360)
+	plane.size = Vector2(640, 640)
 	ground.mesh = plane
 	ground.position.y = -0.12
 	var ground_mat := StandardMaterial3D.new()
@@ -299,7 +299,7 @@ func _build_environment() -> void:
 	var ground_body := StaticBody3D.new()
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(360, 0.2, 360)
+	ground_shape.size = Vector3(640, 0.2, 640)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.12
 	ground_body.add_child(ground_collision)
@@ -308,32 +308,38 @@ func _build_environment() -> void:
 func _build_city() -> void:
 	var road_mat := _material(Color(0.075, 0.085, 0.095))
 	var line_mat := _material(Color(0.92, 0.82, 0.35))
-	for i in range(-4, 5):
-		var road_x := _box(Vector3(10, 0.04, 340), Vector3(i * 40, 0.0, 0), road_mat)
-		var road_z := _box(Vector3(340, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
-		_box(Vector3(0.18, 0.045, 340), Vector3(i * 40, 0.035, 0), line_mat)
-		_box(Vector3(340, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
+	# Expand the playable road grid from 9x9 to 15x15 intersections.
+	for i in range(-7, 8):
+		_box(Vector3(10, 0.04, 620), Vector3(i * 40, 0.0, 0), road_mat)
+		_box(Vector3(620, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
+		_box(Vector3(0.18, 0.045, 620), Vector3(i * 40, 0.035, 0), line_mat)
+		_box(Vector3(620, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261205
-	for x in range(-4, 4):
-		for z in range(-4, 4):
+	# Fill the 14x14 city blocks with varied-height buildings.
+	var building_colors := [
+		Color(0.55, 0.57, 0.6), Color(0.72, 0.64, 0.52),
+		Color(0.34, 0.43, 0.5), Color(0.62, 0.68, 0.67),
+		Color(0.48, 0.39, 0.34), Color(0.42, 0.52, 0.48)
+	]
+	for x in range(-7, 7):
+		for z in range(-7, 7):
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
-			var h := rng.randf_range(8.0, 30.0)
+			var h := rng.randf_range(8.0, 34.0)
 			var w := rng.randf_range(10.0, 17.0)
 			var d := rng.randf_range(10.0, 17.0)
-			var colors := [Color(0.55,0.57,0.6), Color(0.72,0.64,0.52), Color(0.34,0.43,0.5), Color(0.62,0.68,0.67)]
-			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), _material(colors[rng.randi_range(0, colors.size()-1)]))
+			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), _material(building_colors[rng.randi_range(0, building_colors.size() - 1)]))
 			building.name = "CityBuilding"
-			_box(Vector3(w + 0.35, 0.35, d + 0.35), center + Vector3(0, h + 0.18, 0), _material(Color(0.18,0.2,0.23)))
+			_box(Vector3(w + 0.35, 0.35, d + 0.35), center + Vector3(0, h + 0.18, 0), _material(Color(0.18, 0.2, 0.23)))
 			for floor_i in range(1, int(h / 3.5)):
 				for side in [-1, 1]:
-					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3,0.62,0.78)))
-	# Roadside lamps for a sense of scale.
-	for i in range(-4, 5):
+					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3, 0.62, 0.78)))
+	# Extend street lamps along the expanded central avenues.
+	for i in range(-7, 8):
 		for side in [-1, 1]:
 			var pole_x := i * 40 + side * 7.0
-			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16,0.17,0.18)))
-			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95,0.82,0.55)))
+			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16, 0.17, 0.18)))
+			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95, 0.82, 0.55)))
 
 
 func _build_city_shops() -> void:
