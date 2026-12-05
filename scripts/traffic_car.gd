@@ -6,6 +6,9 @@ class_name CityTrafficCar
 @export var travel_limit := 105.0
 var start_position := Vector3.ZERO
 var impact_cooldown := 0.0
+var near_miss_cooldown := 0.0
+
+signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
 var brake_lamp_right: MeshInstance3D
 var rng := RandomNumberGenerator.new()
@@ -64,6 +67,18 @@ func _ready() -> void:
 	brake_lamp_right.visible = false
 	add_child(brake_lamp_left)
 	add_child(brake_lamp_right)
+	var near_area := Area3D.new()
+	near_area.name = "TrafficNearMissArea"
+	near_area.collision_layer = 0
+	near_area.collision_mask = 1
+	var near_shape := CollisionShape3D.new()
+	var near_box := BoxShape3D.new()
+	near_box.size = Vector3(4.8, 1.6, 6.2)
+	near_shape.shape = near_box
+	near_shape.position.y = 0.65
+	near_area.add_child(near_shape)
+	near_area.body_entered.connect(_on_near_miss_body_entered)
+	add_child(near_area)
 	var hit_area := Area3D.new()
 	hit_area.name = "TrafficImpactArea"
 	hit_area.collision_layer = 0
@@ -79,6 +94,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	impact_cooldown = maxf(0.0, impact_cooldown - delta)
+	near_miss_cooldown = maxf(0.0, near_miss_cooldown - delta)
 	var safe_speed := speed
 	var forward := travel_axis.normalized()
 	for other in get_tree().get_nodes_in_group("city_traffic"):
@@ -95,6 +111,13 @@ func _process(delta: float) -> void:
 	position += forward * safe_speed * delta
 	if position.distance_to(start_position) > travel_limit:
 		position = start_position
+
+func _on_near_miss_body_entered(body: Node3D) -> void:
+	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
+		return
+	if body.driver != null and absf(body.current_speed) > 18.0 and global_position.distance_to(body.global_position) > 3.0:
+		near_miss.emit(15)
+		near_miss_cooldown = 2.0
 
 func _on_traffic_body_entered(body: Node3D) -> void:
 	if impact_cooldown > 0.0:
