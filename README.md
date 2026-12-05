@@ -9,7 +9,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Enter/exit vehicle interaction (press **E**).
 - Keyboard controls and on-screen touch controls.
 - Ten basic wandering pedestrian NPCs.
-- Four lightweight moving traffic cars.
+- Eight lightweight moving traffic cars.
 - Collectible cash pickups that update the cash HUD.
 - Five-level wanted system with police pursuit and escape timer (F or POLICE touch button).
 - Vehicle health, crash damage and paid repair button ($50).
@@ -18,7 +18,7 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Player health, respawn and saved cash.
 - Five linked city missions with a visible green objective marker.
 - Mission completion rewards added to the saved cash balance.
-- Mobile-friendly starting point; performance and Android export still need device testing.
+- Mobile-first touch controls, with performance and Android export still requiring real-device testing.
 
 ## Run
 1. Install Godot 4.3 or newer.
