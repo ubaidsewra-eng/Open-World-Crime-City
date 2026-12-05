@@ -120,8 +120,6 @@ func _process(delta: float) -> void:
 			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
-	if Input.is_action_just_pressed("side_job") and side_jobs and not side_jobs.active:
-		side_jobs._process(0.0)
 	if Input.is_action_just_pressed("weather"):
 		_cycle_weather()
 	if Input.is_action_just_pressed("safehouse"):
@@ -514,6 +512,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "MELEE", "attack")
 	_add_touch_button(mobile, "SHOOT", "shoot")
 	_add_touch_button(mobile, "RELOAD", "reload")
+	_add_touch_button(mobile, "DODGE", "dodge")
 	_add_touch_button(mobile, "SIDE JOB", "side_job")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
@@ -774,10 +773,10 @@ func _bank_withdraw() -> void:
 
 func _spawn_hidden_packages() -> void:
 	var spots: Array[Vector3] = [
-		Vector3(150, 1, 150), Vector3(-150, 1, 150), Vector3(150, 1, -150),
-		Vector3(-150, 1, -150), Vector3(80, 1, 80), Vector3(-80, 1, 80),
-		Vector3(80, 1, -80), Vector3(-80, 1, -80), Vector3(0, 1, 160),
-		Vector3(160, 1, 0), Vector3(0, 1, -160), Vector3(-160, 1, 0)
+		Vector3(0, 1, 160), Vector3(160, 1, 0), Vector3(0, 1, -160),
+		Vector3(-160, 1, 0), Vector3(80, 1, 80), Vector3(-80, 1, 80),
+		Vector3(80, 1, -80), Vector3(-80, 1, -80), Vector3(0, 1, 120),
+		Vector3(120, 1, 0), Vector3(0, 1, -120), Vector3(-120, 1, 0)
 	]
 	for i in range(spots.size()):
 		if saved_packages.has(i):
