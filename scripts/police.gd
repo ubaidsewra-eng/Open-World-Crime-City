@@ -30,19 +30,22 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if target == null:
-		return
-	var offset := target.global_position - global_position
-	if offset.length() > 3.0:
-		var direction := offset.normalized()
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
-		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 4.0)
+		patrol_angle += delta * 0.45
+		velocity.x = sin(patrol_angle) * 2.0
+		velocity.z = cos(patrol_angle) * 2.0
 	else:
-		if attack_cooldown == 0.0 and target.has_method("take_damage"):
-			target.take_damage(8)
-			attack_cooldown = 1.2
-		velocity.x = move_toward(velocity.x, 0.0, speed * delta)
-		velocity.z = move_toward(velocity.z, 0.0, speed * delta)
+		var offset := target.global_position - global_position
+		if offset.length() > 3.0:
+			var direction := offset.normalized()
+			velocity.x = direction.x * speed
+			velocity.z = direction.z * speed
+			rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 4.0)
+		else:
+			if attack_cooldown == 0.0 and target.has_method("take_damage"):
+				target.take_damage(8)
+				attack_cooldown = 1.2
+			velocity.x = move_toward(velocity.x, 0.0, speed * delta)
+			velocity.z = move_toward(velocity.z, 0.0, speed * delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
