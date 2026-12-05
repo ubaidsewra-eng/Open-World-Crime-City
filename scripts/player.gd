@@ -33,11 +33,15 @@ var dodge_timer := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.FORWARD
 var fall_peak_speed := 0.0
+var player_collider: CollisionShape3D
+var player_body_mesh: MeshInstance3D
+var crouching := false
 
 func _ready() -> void:
 	name = "Player"
 	add_to_group("city_player")
 	var collider := CollisionShape3D.new()
+	player_collider = collider
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.42
 	capsule.height = 1.8
@@ -45,6 +49,7 @@ func _ready() -> void:
 	collider.position.y = 0.9
 	add_child(collider)
 	var body_mesh := MeshInstance3D.new()
+	player_body_mesh = body_mesh
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.4
 	mesh.height = 1.8
@@ -73,6 +78,7 @@ func _physics_process(delta: float) -> void:
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	if not active:
 		return
+	_set_crouch(Input.is_action_pressed("crouch"))
 	if Input.is_action_just_pressed("attack"):
 		attack()
 	if Input.is_action_pressed("shoot"):
@@ -83,7 +89,7 @@ func _physics_process(delta: float) -> void:
 		switch_weapon()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump"):
+	elif Input.is_action_just_pressed("jump") and not crouching:
 		velocity.y = jump_velocity
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -95,7 +101,7 @@ func _physics_process(delta: float) -> void:
 		damage_lock = maxf(damage_lock, 0.35)
 	if direction.length() > 0.1:
 		var sprinting := Input.is_action_pressed("sprint") and stamina > 1.0
-		var speed := sprint_speed if sprinting else walk_speed
+		var speed := 3.2 if crouching else (sprint_speed if sprinting else walk_speed)
 		stamina = maxf(0.0, stamina - 24.0 * delta) if sprinting else minf(100.0, stamina + 15.0 * delta)
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
@@ -126,6 +132,23 @@ func _physics_process(delta: float) -> void:
 		if nearest:
 			vehicle = nearest
 			nearest.enter_vehicle(self)
+
+func _set_crouch(should_crouch: bool) -> void:
+	if player_collider == null or player_body_mesh == null:
+		return
+	if should_crouch == crouching:
+		return
+	if not should_crouch:
+		var clearance := KinematicCollision3D.new()
+		if test_move(global_transform, Vector3.UP * 0.55, clearance):
+			return
+	crouching = should_crouch
+	var capsule := player_collider.shape as CapsuleShape3D
+	capsule.height = 1.2 if crouching else 1.8
+	player_collider.position.y = 0.6 if crouching else 0.9
+	player_body_mesh.scale.y = 0.67 if crouching else 1.0
+	player_body_mesh.position.y = 0.6 if crouching else 0.9
+	camera_pivot.position.y = 1.05 if crouching else 1.55
 
 func set_driving(value: bool) -> void:
 	active = not value
