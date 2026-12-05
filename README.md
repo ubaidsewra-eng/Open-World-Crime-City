@@ -270,3 +270,8 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Civilian traffic slows and stops for red/amber signals, then resumes on green.
 - Improved following-distance braking so cars queue more smoothly behind stopped traffic.
 - Signal props and logic use lightweight nodes; no extra physics bodies are created.
+
+### Streets, crossings, and pedestrian movement
+- Added optimized zebra-crossing markings at the signalized intersections using one MultiMesh render node.
+- Pedestrians now follow the sidewalk direction near their spawn point instead of wandering diagonally into nearby roads.
+- Pedestrians turn around at a short local walking boundary and still flee from nearby threats.
