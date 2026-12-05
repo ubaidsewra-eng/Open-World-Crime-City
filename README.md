@@ -295,3 +295,13 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Players must exit their vehicle before entering a building; exit returns them to the exact outdoor entry position.
 - Safehouse rest action advances the in-game clock by eight hours, restores health, stamina and all weapon magazines, updates the respawn checkpoint and saves progress.
 - City bank interior now includes a visible ATM; deposit and withdraw actions work only while inside the bank, with mobile touch controls.
+
+
+## Expanded city map update
+- Expanded the ground and collision footprint to support a 640m x 640m city area.
+- Increased the road network from a 9 x 9 intersection grid to a 15 x 15 grid.
+- Expanded procedural building coverage from 8 x 8 blocks to 14 x 14 blocks (196 generated building plots).
+- Increased building height variation and added more exterior colour variation.
+- Extended avenue street lamps across the expanded map.
+- The expanded map uses deterministic procedural placement so the layout remains consistent between runs.
+- Android performance and full-world traversal still require gameplay profiling; this update does not claim the new map has been tested on a physical phone.
