@@ -17,6 +17,7 @@ var damage_lock := 0.0
 var attack_cooldown := 0.0
 var shoot_cooldown := 0.0
 var ammo := 12
+var stamina := 100.0
 var weapon_model: Node3D
 
 func _ready() -> void:
@@ -68,11 +69,14 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if direction.length() > 0.1:
-		var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+		var sprinting := Input.is_action_pressed("sprint") and stamina > 1.0
+		var speed := sprint_speed if sprinting else walk_speed
+		stamina = maxf(0.0, stamina - 24.0 * delta) if sprinting else minf(100.0, stamina + 15.0 * delta)
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
 	else:
+		stamina = minf(100.0, stamina + 18.0 * delta)
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	move_and_slide()
