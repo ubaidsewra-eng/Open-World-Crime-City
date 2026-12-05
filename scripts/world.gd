@@ -326,12 +326,14 @@ func _spawn_vehicle() -> void:
 	blue_car.max_speed = 32.0
 	blue_car.position = Vector3(43, 0.8, 5)
 	add_child(blue_car)
+	blue_car.set_weather(weather_mode)
 	var yellow_car = CAR_SCRIPT.new()
 	yellow_car.vehicle_label = "YELLOW TAXI"
 	yellow_car.paint_color = Color(0.95, 0.68, 0.04)
 	yellow_car.max_speed = 24.0
 	yellow_car.position = Vector3(-43, 0.8, 5)
 	add_child(yellow_car)
+	yellow_car.set_weather(weather_mode)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -775,7 +777,7 @@ func _notify(message: String) -> void:
 func _build_weather_system() -> void:
 	rain_particles = CPUParticles3D.new()
 	rain_particles.name = "CityRain"
-	rain_particles.amount = 420
+	rain_particles.amount = 180
 	rain_particles.lifetime = 1.4
 	rain_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	rain_particles.emission_box_extents = Vector3(48, 1, 48)
