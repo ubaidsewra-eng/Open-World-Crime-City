@@ -76,9 +76,17 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	move_and_slide()
-	if Input.is_action_just_pressed("interact") and vehicle != null:
-		if global_position.distance_to(vehicle.global_position) < 4.0:
-			vehicle.call("enter_vehicle", self)
+	if Input.is_action_just_pressed("interact"):
+		var nearest: CityVehicle
+		var nearest_distance := 4.0
+		for candidate in get_tree().get_nodes_in_group("drivable_vehicles"):
+			var distance := global_position.distance_to(candidate.global_position)
+			if distance < nearest_distance and candidate.driver == null:
+				nearest = candidate
+				nearest_distance = distance
+		if nearest:
+			vehicle = nearest
+			nearest.enter_vehicle(self)
 
 func set_driving(value: bool) -> void:
 	active = not value
