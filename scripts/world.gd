@@ -292,7 +292,7 @@ func _build_environment() -> void:
 	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(640, 640)
+	plane.size = Vector2(1280, 1280)
 	ground.mesh = plane
 	ground.position.y = -0.12
 	var ground_mat := StandardMaterial3D.new()
@@ -302,7 +302,7 @@ func _build_environment() -> void:
 	var ground_body := StaticBody3D.new()
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(640, 0.2, 640)
+	ground_shape.size = Vector3(1280, 0.2, 1280)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.12
 	ground_body.add_child(ground_collision)
@@ -312,11 +312,11 @@ func _build_city() -> void:
 	var road_mat := _material(Color(0.075, 0.085, 0.095))
 	var line_mat := _material(Color(0.92, 0.82, 0.35))
 	# Expand the playable road grid from 9x9 to 15x15 intersections.
-	for i in range(-7, 8):
-		_box(Vector3(10, 0.04, 620), Vector3(i * 40, 0.0, 0), road_mat)
-		_box(Vector3(620, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
-		_box(Vector3(0.18, 0.045, 620), Vector3(i * 40, 0.035, 0), line_mat)
-		_box(Vector3(620, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
+	for i in range(-15, 16):
+		_box(Vector3(10, 0.04, 1220), Vector3(i * 40, 0.0, 0), road_mat)
+		_box(Vector3(1220, 0.04, 10), Vector3(0, 0.0, i * 40), road_mat)
+		_box(Vector3(0.18, 0.045, 1220), Vector3(i * 40, 0.035, 0), line_mat)
+		_box(Vector3(1220, 0.045, 0.18), Vector3(0, 0.035, i * 40), line_mat)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261205
 	# Fill the 14x14 city blocks with varied-height buildings.
@@ -325,8 +325,8 @@ func _build_city() -> void:
 		Color(0.34, 0.43, 0.5), Color(0.62, 0.68, 0.67),
 		Color(0.48, 0.39, 0.34), Color(0.42, 0.52, 0.48)
 	]
-	for x in range(-7, 7):
-		for z in range(-7, 7):
+	for x in range(-15, 15):
+		for z in range(-15, 15):
 			if _is_special_city_plot(x, z):
 				continue
 			var center := Vector3(x * 40 + 20, 0, z * 40 + 20)
@@ -340,7 +340,7 @@ func _build_city() -> void:
 				for side in [-1, 1]:
 					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3, 0.62, 0.78)))
 	# Extend street lamps along the expanded avenues.
-	for i in range(-7, 8):
+	for i in range(-15, 16):
 		for side in [-1, 1]:
 			var pole_x := i * 40 + side * 7.0
 			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16, 0.17, 0.18)))
@@ -352,13 +352,13 @@ func _build_road_markings() -> void:
 	var curb_mat := _material(Color(0.56, 0.56, 0.52))
 	var dash_transforms: Array[Transform3D] = []
 	var rotated := Basis(Vector3.UP, PI * 0.5)
-	for i in range(-7, 8):
+	for i in range(-15, 16):
 		var road := float(i) * 40.0
 		for side in [-1.0, 1.0]:
-			_box(Vector3(1.7, 0.12, 620), Vector3(road + side * 6.0, 0.02, 0), sidewalk_mat)
-			_box(Vector3(0.18, 0.18, 620), Vector3(road + side * 7.0, 0.08, 0), curb_mat)
-			_box(Vector3(620, 0.12, 1.7), Vector3(0, 0.02, road + side * 6.0), sidewalk_mat)
-			_box(Vector3(620, 0.18, 0.18), Vector3(0, 0.08, road + side * 7.0), curb_mat)
+			_box(Vector3(1.7, 0.12, 1220), Vector3(road + side * 6.0, 0.02, 0), sidewalk_mat)
+			_box(Vector3(0.18, 0.18, 1220), Vector3(road + side * 7.0, 0.08, 0), curb_mat)
+			_box(Vector3(1220, 0.12, 1.7), Vector3(0, 0.02, road + side * 6.0), sidewalk_mat)
+			_box(Vector3(1220, 0.18, 0.18), Vector3(0, 0.08, road + side * 7.0), curb_mat)
 		for segment in range(-15, 16):
 			var mark := float(segment) * 20.0
 			if absf(mark - road) < 8.0:
@@ -382,33 +382,33 @@ func _build_road_markings() -> void:
 	add_child(dash_node)
 	# A continuous outer loop helps players recognize the city limits.
 	var ring_mat := _material(Color(0.065, 0.075, 0.085))
-	_box(Vector3(8, 0.08, 620), Vector3(-300, 0.01, 0), ring_mat)
-	_box(Vector3(8, 0.08, 620), Vector3(300, 0.01, 0), ring_mat)
-	_box(Vector3(620, 0.08, 8), Vector3(0, 0.01, -300), ring_mat)
-	_box(Vector3(620, 0.08, 8), Vector3(0, 0.01, 300), ring_mat)
+	_box(Vector3(8, 0.08, 1220), Vector3(-600, 0.01, 0), ring_mat)
+	_box(Vector3(8, 0.08, 1220), Vector3(600, 0.01, 0), ring_mat)
+	_box(Vector3(1220, 0.08, 8), Vector3(0, 0.01, -600), ring_mat)
+	_box(Vector3(1220, 0.08, 8), Vector3(0, 0.01, 600), ring_mat)
 
 
 func _build_city_bounds() -> void:
 	var wall_mat := _material(Color(0.24, 0.27, 0.29))
 	for side in [-1.0, 1.0]:
 		var vertical := StaticBody3D.new()
-		vertical.position = Vector3(side * 315.0, 2.0, 0)
+		vertical.position = Vector3(side * 615.0, 2.0, 0)
 		var vertical_shape := CollisionShape3D.new()
 		var vertical_box := BoxShape3D.new()
-		vertical_box.size = Vector3(2.0, 4.0, 640.0)
+		vertical_box.size = Vector3(2.0, 4.0, 1280.0)
 		vertical_shape.shape = vertical_box
 		vertical.add_child(vertical_shape)
 		add_child(vertical)
-		_box(Vector3(2.0, 4.0, 640.0), vertical.position, wall_mat)
+		_box(Vector3(2.0, 4.0, 1280.0), vertical.position, wall_mat)
 		var horizontal := StaticBody3D.new()
-		horizontal.position = Vector3(0, 2.0, side * 315.0)
+		horizontal.position = Vector3(0, 2.0, side * 615.0)
 		var horizontal_shape := CollisionShape3D.new()
 		var horizontal_box := BoxShape3D.new()
-		horizontal_box.size = Vector3(640.0, 4.0, 2.0)
+		horizontal_box.size = Vector3(1280.0, 4.0, 2.0)
 		horizontal_shape.shape = horizontal_box
 		horizontal.add_child(horizontal_shape)
 		add_child(horizontal)
-		_box(Vector3(640.0, 4.0, 2.0), horizontal.position, wall_mat)
+		_box(Vector3(1280.0, 4.0, 2.0), horizontal.position, wall_mat)
 
 
 func _is_special_city_plot(block_x: int, block_z: int) -> bool:
@@ -635,7 +635,7 @@ func _use_city_shop() -> void:
 func _build_traffic_lights() -> void:
 	var phase := 0.0
 	var stripe_transforms: Array[Transform3D] = []
-	for road_index in range(-7, 8):
+	for road_index in range(-15, 16):
 		var road := float(road_index) * 40.0
 		for lane in [-2.5, 2.5]:
 			var vertical_light = TRAFFIC_LIGHT_SCRIPT.new()
@@ -716,13 +716,13 @@ func _spawn_player() -> void:
 func _spawn_city_life() -> void:
 	var population_rng := RandomNumberGenerator.new()
 	population_rng.seed = 20261207
-	for i in range(42):
+	for i in range(56):
 		var pedestrian := PEDESTRIAN_SCRIPT.new()
-		var block_x := population_rng.randi_range(-7, 6)
-		var block_z := population_rng.randi_range(-7, 6)
+		var block_x := population_rng.randi_range(-15, 14)
+		var block_z := population_rng.randi_range(-15, 14)
 		while _is_special_city_plot(block_x, block_z):
-			block_x = population_rng.randi_range(-7, 6)
-			block_z = population_rng.randi_range(-7, 6)
+			block_x = population_rng.randi_range(-15, 14)
+			block_z = population_rng.randi_range(-15, 14)
 		var sidewalk_axis := population_rng.randi_range(0, 1)
 		var sidewalk_side := -1.0 if population_rng.randf() < 0.5 else 1.0
 		var offset := population_rng.randf_range(11.0, 14.0) * sidewalk_side
@@ -739,25 +739,25 @@ func _spawn_city_life() -> void:
 
 func _spawn_traffic_and_cash() -> void:
 	# Populate all fifteen north/south avenues, not only the original central streets.
-	for road_index in range(-7, 8):
+	for road_index in range(-15, 16):
 		for lane_index in range(2):
 			var traffic := TRAFFIC_SCRIPT.new()
 			var lane_x := float(road_index) * 40.0 + (-2.5 if lane_index == 0 else 2.5)
-			traffic.position = Vector3(lane_x, 0.15, -260.0 + float((road_index + 7) * 37 + lane_index * 18))
+			traffic.position = Vector3(lane_x, 0.15, -560.0 + float((road_index + 15) * 37 + lane_index * 18))
 			traffic.travel_axis = Vector3.FORWARD if (road_index + lane_index) % 2 == 0 else Vector3.BACK
 			traffic.speed = 5.0 + float((road_index + lane_index + 30) % 4) * 1.2
-			traffic.travel_limit = 270.0
+			traffic.travel_limit = 570.0
 			traffic.near_miss.connect(_on_near_miss_reward)
 			add_child(traffic)
 	# Add cross-city traffic on every east/west avenue as well.
-	for road_index in range(-7, 8):
+	for road_index in range(-15, 16):
 		for lane_index in range(2):
 			var cross_traffic := TRAFFIC_SCRIPT.new()
 			var lane_z := float(road_index) * 40.0 + (-2.5 if lane_index == 0 else 2.5)
-			cross_traffic.position = Vector3(-260.0 + float((road_index + 7) * 37 + lane_index * 18), 0.15, lane_z)
+			cross_traffic.position = Vector3(-560.0 + float((road_index + 15) * 37 + lane_index * 18), 0.15, lane_z)
 			cross_traffic.travel_axis = Vector3.RIGHT if (road_index + lane_index) % 2 == 0 else Vector3.LEFT
 			cross_traffic.speed = 5.5 + float((road_index + lane_index + 30) % 4) * 1.2
-			cross_traffic.travel_limit = 270.0
+			cross_traffic.travel_limit = 570.0
 			cross_traffic.near_miss.connect(_on_near_miss_reward)
 			add_child(cross_traffic)
 	var cash_spots: Array[Vector3] = [
@@ -1548,7 +1548,7 @@ func _load_save() -> void:
 		cash_total = int(save.get_value("player", "cash", 0))
 		player_xp = maxi(0, int(save.get_value("player", "xp", 0)))
 		player_level = clampi(int(save.get_value("player", "level", 1)), 1, 50)
-		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 9)
+		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 119)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
