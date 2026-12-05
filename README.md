@@ -62,6 +62,16 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - Police pursuit units are cleared after a successful escape.
 - Traffic cars now reduce speed when another traffic car is too close ahead.
 - Traffic spacing checks account for forward distance and lane alignment.
+- Traffic cars receive randomized paint colours at spawn.
+- Traffic cars orient to their assigned travel direction.
+- Traffic vehicles have visible front lamps and reactive brake lights.
+- Traffic impact areas detect collisions with the player and drivable vehicles.
+- Traffic collisions damage player health or vehicle health and reduce vehicle speed.
+- Traffic collision cooldown prevents repeated damage every frame.
+- Pedestrians react to nearby police pursuit cars as well as foot patrols.
+- Pedestrians steer back toward the playable city when wandering near its outer boundary.
+- Defeated pedestrians drop a small randomized cash pickup.
+- Cash dropped by pedestrians uses the existing collectible and save/reward pipeline.
 - Vehicle wheels rotate with forward and reverse movement.
 - Reverse-light visibility is independent of brake-light state.
 - Added a mobile SIDE JOB action and J keyboard shortcut.
