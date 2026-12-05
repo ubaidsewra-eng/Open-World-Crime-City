@@ -6,6 +6,7 @@ const POLICE_SCRIPT = preload("res://scripts/police.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/traffic_car.gd")
+const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
 const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
@@ -226,6 +227,7 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_traffic_lights()
 	var city_decor := CITY_DECOR_SCRIPT.new()
 	city_decor.name = "CityStreetDecor"
 	add_child(city_decor)
@@ -314,6 +316,16 @@ func _build_city() -> void:
 			var pole_x := i * 40 + side * 7.0
 			_box(Vector3(0.18, 5.5, 0.18), Vector3(pole_x, 2.75, -15), _material(Color(0.16,0.17,0.18)))
 			_box(Vector3(1.4, 0.18, 0.35), Vector3(pole_x + 0.55, 5.4, -15), _material(Color(0.95,0.82,0.55)))
+
+func _build_traffic_lights() -> void:
+	var phase := 0.0
+	for lane_x in [-2.5, 42.5]:
+		for road_index in range(-4, 5):
+			var light = TRAFFIC_LIGHT_SCRIPT.new()
+			light.position = Vector3(lane_x, 0.0, road_index * 40.0)
+			light.phase_offset = phase
+			phase += 1.7
+			add_child(light)
 
 func _spawn_vehicle() -> void:
 	car = CAR_SCRIPT.new()
