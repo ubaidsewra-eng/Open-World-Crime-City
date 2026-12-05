@@ -11,6 +11,7 @@ const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
+const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
 var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
@@ -69,6 +70,8 @@ var saved_packages: Array[int] = []
 var package_label: Label
 var side_job_label: Label
 var active_roadblocks: Array[Node3D] = []
+var gps: CityGPSNavigation
+var gps_label: Label
 var package_total := 12
 
 func _process(delta: float) -> void:
@@ -94,6 +97,11 @@ func _process(delta: float) -> void:
 			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
 		else:
 			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
+	if gps_label:
+		if gps and gps.has_target():
+			gps_label.text = "GPS: %s | %dm %s" % [gps.target_name, int(gps.get_distance()), gps.get_direction()]
+		else:
+			gps_label.text = "GPS: P TO SELECT DESTINATION"
 	if weather_label:
 		weather_label.text = ["WEATHER: CLEAR", "WEATHER: FOGGY", "WEATHER: RAIN"][weather_mode]
 	if player and safehouse_hint:
@@ -130,6 +138,8 @@ func _process(delta: float) -> void:
 			status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	if Input.is_action_just_pressed("wanted"):
 		_start_police_chase()
+	if Input.is_action_just_pressed("gps_next") and gps:
+		gps.cycle_target()
 	if Input.is_action_just_pressed("weather"):
 		_cycle_weather()
 	if Input.is_action_just_pressed("safehouse"):
@@ -212,6 +222,7 @@ func _ready() -> void:
 	_build_hud()
 	_start_missions()
 	_start_side_jobs()
+	_start_gps()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -518,6 +529,11 @@ func _build_hud() -> void:
 	side_job_label.position = Vector2(18, 442)
 	side_job_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(side_job_label)
+	gps_label = Label.new()
+	gps_label.text = "GPS: P TO SELECT DESTINATION"
+	gps_label.position = Vector2(18, 468)
+	gps_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(gps_label)
 	weapon_label = Label.new()
 	weapon_label.text = "WEAPON: PISTOL"
 	weapon_label.position = Vector2(18, 208)
@@ -553,6 +569,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "RELOAD", "reload")
 	_add_touch_button(mobile, "DODGE", "dodge")
 	_add_touch_button(mobile, "NEXT WEAPON", "weapon_next")
+	_add_touch_button(mobile, "GPS TARGET", "gps_next")
 	_add_touch_button(mobile, "SIDE JOB", "side_job")
 	_add_touch_button(mobile, "POLICE", "wanted")
 	_add_touch_button(mobile, "REPAIR $50", "repair")
@@ -848,6 +865,25 @@ func _start_side_jobs() -> void:
 	side_jobs.reward_earned.connect(_on_mission_reward)
 	side_jobs.status_changed.connect(_notify)
 	add_child(side_jobs)
+
+func _start_gps() -> void:
+	gps = GPS_SCRIPT.new()
+	gps.player = player
+	gps.set_destinations([
+		{"name":"GARAGE","position":garage_position},
+		{"name":"SAFEHOUSE","position":safehouse_position},
+		{"name":"BANK","position":bank_position},
+		{"name":"DOWNTOWN","position":Vector3(0,0,0)},
+		{"name":"NORTH DISTRICT","position":Vector3(0,0,-120)},
+		{"name":"SOUTH DISTRICT","position":Vector3(0,0,120)},
+		{"name":"EAST DISTRICT","position":Vector3(120,0,0)},
+		{"name":"WEST DISTRICT","position":Vector3(-120,0,0)}
+	])
+	gps.target_changed.connect(_on_gps_target_changed)
+	add_child(gps)
+
+func _on_gps_target_changed(target_name: String) -> void:
+	_notify("GPS DESTINATION: " + target_name)
 
 func _spawn_cash_drop(drop_position: Vector3, amount: int) -> void:
 	var drop := CASH_SCRIPT.new()
