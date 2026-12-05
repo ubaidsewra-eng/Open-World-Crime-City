@@ -16,6 +16,8 @@ var mission_label: Label
 var money_label: Label
 var health_label: Label
 var cash_total := 0
+var saved_mission_index := 0
+var saved_missions_complete := false
 var wanted_level := 0
 var escape_time := 0.0
 var wanted_label: Label
@@ -193,9 +195,17 @@ func _start_missions() -> void:
 	missions = MISSION_SCRIPT.new()
 	missions.player = player
 	missions.car = car
+	missions.mission_index = saved_mission_index
+	missions.completed = saved_missions_complete
 	missions.mission_updated.connect(_on_mission_updated)
 	missions.reward_earned.connect(_on_mission_reward)
+	missions.progress_changed.connect(_on_mission_progress_changed)
 	add_child(missions)
+
+func _on_mission_progress_changed(index: int, is_complete: bool) -> void:
+	saved_mission_index = index
+	saved_missions_complete = is_complete
+	_save_game()
 
 func _on_mission_updated(title: String, progress: String) -> void:
 	if mission_label:
@@ -328,10 +338,14 @@ func _load_save() -> void:
 	var save := ConfigFile.new()
 	if save.load("user://city_save.cfg") == OK:
 		cash_total = int(save.get_value("player", "cash", 0))
+		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 4)
+		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
 	save.set_value("player", "cash", cash_total)
+	save.set_value("player", "mission_index", saved_mission_index)
+	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
