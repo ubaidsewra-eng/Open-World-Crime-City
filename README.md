@@ -305,3 +305,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Extended avenue street lamps across the expanded map.
 - The expanded map uses deterministic procedural placement so the layout remains consistent between runs.
 - Android performance and full-world traversal still require gameplay profiling; this update does not claim the new map has been tested on a physical phone.
+
+
+## Player movement expansion
+- Added a hold-to-crouch movement state on the Control key.
+- Crouching lowers the player capsule, body mesh and third-person camera and reduces movement speed.
+- Standing back up checks overhead clearance first, preventing the player from expanding into a low ceiling.
+- Jump input is disabled while crouching.
+- Touchscreen crouch control and additional parkour moves are planned for the next movement pass.
