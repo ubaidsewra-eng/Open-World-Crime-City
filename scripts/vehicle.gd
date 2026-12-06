@@ -593,7 +593,7 @@ func _physics_process(delta: float) -> void:
 		cockpit_steering_wheel.rotation.z = deg_to_rad(-12.0) - steering_input * 0.72
 	if cockpit_readout:
 		var cockpit_speed := int(absf(current_speed) * 3.6)
-		cockpit_readout.text = "%d KM/H  |  %s %s\nRPM %d  |  FUEL %d%%" % [cockpit_speed, gear_display, "M" if transmission_manual else "A", int(engine_rpm), int(fuel)]
+		cockpit_readout.text = "%d KM/H  |  %s\nRPM %d  |  FUEL %d%%\nSLIP %d%%  |  ABS %s" % [cockpit_speed, gear_display, int(engine_rpm), int(fuel), int(wheel_slip * 100.0), "ON" if abs_enabled else "OFF"]
 		cockpit_readout.modulate = Color(1.0, 0.32, 0.22) if health < 25 else (Color(1.0, 0.72, 0.24) if fuel < 20 else Color(0.35, 1.0, 0.72))
 	if camera:
 		var target_fov := lerpf(74.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
@@ -638,7 +638,8 @@ func _physics_process(delta: float) -> void:
 		lateral_velocity *= 0.94
 	wheel_slip = clampf(lateral_velocity.length() / maxf(4.0, absf(current_speed)), 0.0, 1.0)
 	var velocity_direction := Vector3(velocity.x, 0.0, velocity.z).normalized()
-	drift_angle = rad_to_deg(acos(clampf(forward.dot(velocity_direction), -1.0, 1.0))) if velocity_direction.length() > 0.1 else 0.0
+	var drift_cross := forward.cross(velocity_direction).y if velocity_direction.length() > 0.1 else 0.0
+	drift_angle = rad_to_deg(acos(clampf(forward.dot(velocity_direction), -1.0, 1.0))) * signf(drift_cross) if velocity_direction.length() > 0.1 else 0.0
 	var desired_horizontal := forward * current_speed + lateral_velocity
 	velocity.x = desired_horizontal.x
 	velocity.z = desired_horizontal.z
@@ -699,7 +700,7 @@ func _update_transmission(delta: float, throttle: float) -> void:
 	if not transmission_manual and desired_gear != gear_index and shift_timer <= 0.0:
 		gear_index = desired_gear
 		shift_timer = 0.32
-	gear_display = "D" + str(gear_index)
+	gear_display = ("M" if transmission_manual else "D") + str(gear_index)
 	var lower_ratio := float(gear_index - 1) * 0.19
 	var gear_progress := clampf((ratio - lower_ratio) / 0.19, 0.0, 1.0)
 	if transmission_manual and absf(throttle) > 0.1:
@@ -715,7 +716,7 @@ func get_driving_status() -> String:
 	var engine_text := "ENGINE ON" if engine_on else ("NO FUEL" if fuel <= 0.0 else "ENGINE OFF")
 	var damage_text := "BODY %d%%" % health
 	var door_text := "DOORS OPEN" if doors_open else "DOORS CLOSED"
-	return "%s | %d RPM | %s | %s | FUEL %d%% | TYRE %d%% | SLIP %d%% | %s | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(fuel), int(tyre_condition), int(wheel_slip * 100.0), damage_text, door_text, engine_text, assists]
+	return "%s | %d RPM | %s | %s | FUEL %d%% | TYRE %d%% | SLIP %d%% (%+.0f deg) | %s | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(fuel), int(tyre_condition), int(wheel_slip * 100.0), drift_angle, damage_text, door_text, engine_text, assists]
 
 func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
 	suspension_phase += delta * (5.0 + absf(current_speed) * 0.18)
