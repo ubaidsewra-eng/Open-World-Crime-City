@@ -24,6 +24,7 @@ var cached_traffic: Array = []
 var animation_clock := 0.0
 var body_visual: MeshInstance3D
 var panic_cooldown := 0.0
+var traffic_director: Node
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
@@ -162,7 +163,8 @@ func _update_sidewalk_wander(delta: float) -> void:
 func _try_start_crossing() -> bool:
 	if rng.randf() > 0.025:
 		return false
-	for light in get_tree().get_nodes_in_group("city_traffic_lights"):
+	var nearby_lights: Array = traffic_director.nearby_lights(global_position, 18.0) if is_instance_valid(traffic_director) else get_tree().get_nodes_in_group("city_traffic_lights")
+	for light in nearby_lights:
 		if light.traffic_go:
 			continue
 		var offset: Vector3 = global_position - light.global_position
@@ -174,7 +176,8 @@ func _try_start_crossing() -> bool:
 		else:
 			continue
 		var blocked := false
-		for vehicle in get_tree().get_nodes_in_group("city_traffic"):
+		var nearby_vehicles: Array = traffic_director.nearby_cars(global_position, 7.0) if is_instance_valid(traffic_director) else get_tree().get_nodes_in_group("city_traffic")
+		for vehicle in nearby_vehicles:
 			if vehicle.global_position.distance_to(global_position) < 7.0:
 				blocked = true
 				break
