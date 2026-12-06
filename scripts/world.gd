@@ -465,6 +465,7 @@ func _build_expansion_world() -> void:
 	_build_regional_ring_roads()
 	_build_regional_district_facilities()
 	_build_regional_trade_districts()
+	_build_regional_residential_estates()
 	var regional_discoveries := REGIONAL_DISCOVERIES_SCRIPT.new()
 	regional_discoveries.name = "OneHundredRegionalDiscoveries"
 	add_child(regional_discoveries)
@@ -2593,6 +2594,94 @@ func _build_regional_trade_districts() -> void:
 		district_label.position = Vector3(district_center.x,18,district_center.y - 158)
 		district_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(district_label)
+
+
+func _build_regional_residential_estates() -> void:
+	# Eight road-connected residential estates, 125 physical homes in each.
+	var estate_names := ["PINEWOOD HEIGHTS","MIRROR SHORE","REDSTONE VILLAGE","CANYON VIEW","SUNCOAST GARDENS","SILVERMIST MEADOWS","DUSTLAND TERRACES","GREENHAVEN PARK"]
+	var estate_colors := [
+		Color(0.55,0.49,0.39),Color(0.44,0.58,0.61),Color(0.58,0.49,0.42),Color(0.65,0.48,0.36),
+		Color(0.43,0.59,0.62),Color(0.48,0.59,0.49),Color(0.63,0.54,0.41),Color(0.53,0.62,0.43)
+	]
+	var home_mesh := BoxMesh.new()
+	home_mesh.size = Vector3(12,7,12)
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(12.8,0.35,12.8)
+	var porch_mesh := BoxMesh.new()
+	porch_mesh.size = Vector3(4,0.35,2.2)
+	var driveway_mesh := BoxMesh.new()
+	driveway_mesh.size = Vector3(9,0.12,5)
+	var street_mesh := BoxMesh.new()
+	street_mesh.size = Vector3(8,0.12,1)
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var center_2d := Vector2(cos(angle),sin(angle)) * 1250.0
+		var home_transforms: Array[Transform3D] = []
+		var roof_transforms: Array[Transform3D] = []
+		var porch_transforms: Array[Transform3D] = []
+		var driveway_transforms: Array[Transform3D] = []
+		var street_transforms: Array[Transform3D] = []
+		# Seven north-south and six east-west streets form 42 GPS junctions per estate.
+		for grid_x in range(7):
+			var x_offset := -120.0 + float(grid_x) * 40.0
+			var road_position := Vector3(center_2d.x + x_offset,0.04,center_2d.y)
+			street_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1,1,200)),road_position))
+			_add_regional_road_collision(Vector3(8,0.3,200),road_position)
+		for grid_z in range(6):
+			var z_offset := -100.0 + float(grid_z) * 40.0
+			var road_position := Vector3(center_2d.x,0.04,center_2d.y + z_offset)
+			var road_basis := Basis(Vector3.UP,PI * 0.5)
+			street_transforms.append(Transform3D(road_basis.scaled(Vector3(1,1,240)),road_position))
+			_add_regional_road_collision(Vector3(8,0.3,240),road_position,PI * 0.5)
+		# Connect the inward-facing estate junction to the existing perimeter highway.
+		var access_start: Vector2
+		var access_end := Vector2(clampf(center_2d.x,-1000.0,1000.0),clampf(center_2d.y,-1000.0,1000.0))
+		var edge_x := 3
+		var edge_z := 2
+		if absf(center_2d.x) > absf(center_2d.y):
+			edge_x = 0 if center_2d.x > 0.0 else 6
+			access_start = center_2d + Vector2(-120.0 if center_2d.x > 0.0 else 120.0, -20.0)
+		else:
+			edge_z = 0 if center_2d.y > 0.0 else 5
+			access_start = center_2d + Vector2(0.0, -100.0 if center_2d.y > 0.0 else 100.0)
+		var access_delta := access_end - access_start
+		var access_length := access_delta.length()
+		var access_yaw := atan2(access_delta.x,access_delta.y)
+		var access_mid := (access_start + access_end) * 0.5
+		var access_position := Vector3(access_mid.x,0.04,access_mid.y)
+		var access_basis := Basis(Vector3.UP,access_yaw)
+		street_transforms.append(Transform3D(access_basis.scaled(Vector3(1,1,access_length)),access_position))
+		_add_regional_road_collision(Vector3(12,0.3,access_length),access_position,access_yaw)
+		# 13 x 10 residential lots: 125 homes, each with a collision body and driveway.
+		for site_index in range(125):
+			var column := site_index % 13
+			var row := int(site_index / 13)
+			var local_x := -110.0 + float(column) * 20.0
+			var local_z := -90.0 + float(row) * 20.0
+			var site := Vector3(center_2d.x + local_x,0,center_2d.y + local_z)
+			var height := 6.5 + float(site_index % 3) * 0.75
+			var width_scale := 0.94 + float(site_index % 4) * 0.04
+			var home_basis := Basis.IDENTITY.scaled(Vector3(width_scale,height / 7.0,width_scale))
+			home_transforms.append(Transform3D(home_basis,site + Vector3(0,height * 0.5,0)))
+			roof_transforms.append(Transform3D(Basis.IDENTITY,site + Vector3(0,height + 0.2,0)))
+			porch_transforms.append(Transform3D(Basis.IDENTITY,site + Vector3(0,0.25,7.0)))
+			driveway_transforms.append(Transform3D(Basis.IDENTITY,site + Vector3(0,0.08,11.0)))
+			_add_regional_road_collision(Vector3(12.0 * width_scale,height,12.0 * width_scale),site + Vector3(0,height * 0.5,0))
+		_add_world_multimesh_batch(estate_names[region_index].replace(" ","") + "Homes",home_mesh,home_transforms,estate_colors[region_index])
+		_add_world_multimesh_batch(estate_names[region_index].replace(" ","") + "Roofs",roof_mesh,roof_transforms,Color(0.19,0.22,0.24))
+		_add_world_multimesh_batch(estate_names[region_index].replace(" ","") + "Porches",porch_mesh,porch_transforms,Color(0.42,0.39,0.34))
+		_add_world_multimesh_batch(estate_names[region_index].replace(" ","") + "Driveways",driveway_mesh,driveway_transforms,Color(0.31,0.33,0.34))
+		_add_world_multimesh_batch(estate_names[region_index].replace(" ","") + "StreetGrid",street_mesh,street_transforms,Color(0.065,0.075,0.085))
+		var estate_label := Label3D.new()
+		estate_label.name = "ResidentialEstateLabel_%02d" % region_index
+		estate_label.text = estate_names[region_index] + "  •  RESIDENTIAL DISTRICT"
+		estate_label.font_size = 28
+		estate_label.outline_size = 6
+		estate_label.pixel_size = 0.012
+		estate_label.modulate = Color(0.9,0.96,1.0)
+		estate_label.position = Vector3(center_2d.x,17,center_2d.y - 118)
+		estate_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(estate_label)
 
 
 func _build_city_business_frontages() -> void:
