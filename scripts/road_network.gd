@@ -48,6 +48,7 @@ func _init() -> void:
 	_build_regional_district_nodes()
 	_build_city_business_destinations()
 	_build_regional_trade_district_nodes()
+	_build_regional_residential_estate_nodes()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
@@ -368,4 +369,50 @@ func _build_regional_trade_district_nodes() -> void:
 
 
 func get_regional_trade_destination_count() -> int:
+	return 1000
+
+
+func _build_regional_residential_estate_nodes() -> void:
+	# GPS graph for eight 7-by-6 residential street grids and all 1,000 home addresses.
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var center := Vector2(cos(angle),sin(angle)) * 1250.0
+		for grid_x in range(7):
+			for grid_z in range(6):
+				var position := center + Vector2(-120.0 + float(grid_x) * 40.0,-100.0 + float(grid_z) * 40.0)
+				var point_id := 28000 + region_index * 100 + grid_x * 6 + grid_z
+				graph.add_point(point_id,position)
+				if grid_x > 0:
+					_connect(point_id,point_id - 6)
+				if grid_z > 0:
+					_connect(point_id,point_id - 1)
+		var access_end := Vector2(clampf(center.x,-1000.0,1000.0),clampf(center.y,-1000.0,1000.0))
+		var edge_x := 3
+		var edge_z := 2
+		if absf(center.x) > absf(center.y):
+			edge_x = 0 if center.x > 0.0 else 6
+			edge_z = 2
+		else:
+			edge_x = 3
+			edge_z = 0 if center.y > 0.0 else 5
+		var edge_node_id := 28000 + region_index * 100 + edge_x * 6 + edge_z
+		var access_id := 30000 + region_index
+		var highway_id := graph.get_closest_point(access_end)
+		graph.add_point(access_id,access_end)
+		_connect(access_id,highway_id)
+		_connect(access_id,edge_node_id)
+		for site_index in range(125):
+			var column := site_index % 13
+			var row := int(site_index / 13)
+			var local_x := -110.0 + float(column) * 20.0
+			var local_z := -90.0 + float(row) * 20.0
+			var position := center + Vector2(local_x,local_z)
+			var grid_x := clampi(roundi((local_x + 120.0) / 40.0),0,6)
+			var grid_z := clampi(roundi((local_z + 100.0) / 40.0),0,5)
+			var home_id := 29000 + region_index * 125 + site_index
+			graph.add_point(home_id,position)
+			_connect(home_id,28000 + region_index * 100 + grid_x * 6 + grid_z)
+
+
+func get_regional_residential_home_count() -> int:
 	return 1000
