@@ -7,6 +7,11 @@ var previous_m_key := false
 var destination_search: LineEdit
 var destination_picker: OptionButton
 var destination_option_indices: Array[int] = []
+var zoom_level := 1.0
+var map_center := Vector2.ZERO
+var zoom_in_button: Button
+var zoom_out_button: Button
+var recenter_button: Button
 const WORLD_HALF := 1600.0
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const SETTLEMENT_POINTS := [
@@ -66,6 +71,24 @@ func _ready() -> void:
 	destination_picker.visible = false
 	destination_picker.item_selected.connect(_on_destination_selected)
 	add_child(destination_picker)
+	zoom_in_button = Button.new()
+	zoom_in_button.text = "+"
+	zoom_in_button.size = Vector2(42, 42)
+	zoom_in_button.visible = false
+	zoom_in_button.pressed.connect(_zoom_in)
+	add_child(zoom_in_button)
+	zoom_out_button = Button.new()
+	zoom_out_button.text = "−"
+	zoom_out_button.size = Vector2(42, 42)
+	zoom_out_button.visible = false
+	zoom_out_button.pressed.connect(_zoom_out)
+	add_child(zoom_out_button)
+	recenter_button = Button.new()
+	recenter_button.text = "CENTER"
+	recenter_button.size = Vector2(86, 42)
+	recenter_button.visible = false
+	recenter_button.pressed.connect(_recenter_map)
+	add_child(recenter_button)
 	set_process(true)
 
 func toggle_map() -> void:
@@ -74,7 +97,12 @@ func toggle_map() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP if map_open else Control.MOUSE_FILTER_IGNORE
 	destination_search.visible = map_open
 	destination_picker.visible = map_open
+	zoom_in_button.visible = map_open
+	zoom_out_button.visible = map_open
+	recenter_button.visible = map_open
 	if map_open:
+		if world and is_instance_valid(world.player):
+			map_center = Vector2(world.player.global_position.x, world.player.global_position.z)
 		_populate_destination_options(destination_search.text)
 	queue_redraw()
 
@@ -89,7 +117,27 @@ func _process(_delta: float) -> void:
 		destination_search.size = Vector2(picker_width, 36.0)
 		destination_picker.position = Vector2(size.x - picker_width - 18.0, 112.0)
 		destination_picker.size = Vector2(picker_width, 38.0)
+		zoom_in_button.position = Vector2(22.0, size.y - 112.0)
+		zoom_out_button.position = Vector2(70.0, size.y - 112.0)
+		recenter_button.position = Vector2(118.0, size.y - 112.0)
 		queue_redraw()
+
+func _zoom_in() -> void:
+	zoom_level = minf(zoom_level * 1.35, 4.0)
+	queue_redraw()
+
+
+func _zoom_out() -> void:
+	zoom_level = maxf(zoom_level / 1.35, 1.0)
+	queue_redraw()
+
+
+func _recenter_map() -> void:
+	if world and is_instance_valid(world.player):
+		map_center = Vector2(world.player.global_position.x, world.player.global_position.z)
+	zoom_level = 1.0
+	queue_redraw()
+
 
 func _on_destination_search_changed(query: String) -> void:
 	_populate_destination_options(query)
@@ -128,7 +176,7 @@ func _on_destination_selected(option_index: int) -> void:
 
 
 func _world_to_map(point: Vector2, area: Rect2, scale: float) -> Vector2:
-	return area.get_center() + point * scale
+	return area.get_center() + (point - map_center) * scale
 
 func _gui_input(event: InputEvent) -> void:
 	if not map_open:
@@ -147,10 +195,10 @@ func _gui_input(event: InputEvent) -> void:
 	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
 	if not area.has_point(screen_position) or world == null or world.gps == null:
 		return
-	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0)
+	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
 	if scale <= 0.0:
 		return
-	var map_point := (screen_position - area.get_center()) / scale
+	var map_point := map_center + (screen_position - area.get_center()) / scale
 	var waypoint_name := "MAP WAYPOINT %d, %d" % [roundi(map_point.x), roundi(map_point.y)]
 	world.gps.set_custom_target(Vector3(map_point.x, 0.0, map_point.y), waypoint_name)
 	toggle_map()
@@ -160,7 +208,7 @@ func _draw() -> void:
 	if not map_open:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.022, 0.035, 0.97), true)
-	draw_string(ThemeDB.fallback_font, Vector2(22, 48), "OPEN WORLD MAP  •  3.2 KM × 3.2 KM", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.8, 0.94, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(22, 48), "OPEN WORLD MAP  •  3.2 KM × 3.2 KM  •  ZOOM %.1fx" % zoom_level, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.8, 0.94, 1.0))
 	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0)
 	draw_rect(area, Color(0.12, 0.19, 0.16), true)
@@ -487,6 +535,20 @@ func _draw() -> void:
 		var player_pos: Vector2 = _world_to_map(Vector2(world.player.global_position.x, world.player.global_position.z), area, scale)
 		draw_circle(player_pos, 7.0, Color(0.18, 1.0, 0.43))
 		draw_arc(player_pos, 11.0, 0.0, TAU, 32, Color.WHITE, 1.5)
+	# Draw the authoritative road graph last so illustrative district
+	# boundaries and POI connectors cannot obscure the navigable streets.
+	if world and world.gps and world.gps.road_network:
+		var final_graph: AStar2D = world.gps.road_network.graph
+		var final_road_lines := PackedVector2Array()
+		for final_id in final_graph.get_point_ids():
+			var final_start: Vector2 = final_graph.get_point_position(final_id)
+			for final_connected in final_graph.get_point_connections(final_id):
+				if int(final_id) >= int(final_connected):
+					continue
+				final_road_lines.append(_world_to_map(final_start, area, scale))
+				final_road_lines.append(_world_to_map(final_graph.get_point_position(final_connected), area, scale))
+		if not final_road_lines.is_empty():
+			draw_multiline(final_road_lines, Color(0.72, 0.88, 0.78, 0.92), 1.65)
 	if world and world.gps and world.gps.has_target():
 		var target: Vector3 = world.gps.target_position
 		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
@@ -500,4 +562,4 @@ func _draw() -> void:
 				var current := _world_to_map(route[route_index], area, scale)
 				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.95), 3.0)
 				previous = current
-	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  SEARCH DESTINATIONS TOP RIGHT  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
+	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  SEARCH TOP RIGHT  •  +/- ZOOM  •  CENTER TO FOLLOW PLAYER  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
