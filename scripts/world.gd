@@ -2710,6 +2710,8 @@ func _build_regional_arterial_and_rail_network() -> void:
 	rail_mesh.size = Vector3(0.32,0.55,1.0)
 	var sleeper_mesh := BoxMesh.new()
 	sleeper_mesh.size = Vector3(6.2,0.18,2.0)
+	var rail_bed_mesh := BoxMesh.new()
+	rail_bed_mesh.size = Vector3(7.0,0.34,1.0)
 	var vertical_roads: Array[Transform3D] = []
 	var horizontal_roads: Array[Transform3D] = []
 	var vertical_dashes: Array[Transform3D] = []
@@ -2721,6 +2723,7 @@ func _build_regional_arterial_and_rail_network() -> void:
 	var station_supports: Array[Transform3D] = []
 	var rail_transforms: Array[Transform3D] = []
 	var sleeper_transforms: Array[Transform3D] = []
+	var rail_bed_transforms: Array[Transform3D] = []
 	var town_centers: Array[Vector2] = []
 	var region_angles: Array[float] = []
 	for region_index in range(8):
@@ -2793,12 +2796,14 @@ func _build_regional_arterial_and_rail_network() -> void:
 		var yaw := atan2(delta.x,delta.y)
 		var track_basis := Basis(Vector3.UP,yaw)
 		var midpoint := Vector3((start.x + finish.x) * 0.5,0.48,(start.y + finish.y) * 0.5)
+		var rail_bed_basis := track_basis.scaled(Vector3(1,1,length))
+		rail_bed_transforms.append(Transform3D(rail_bed_basis,midpoint + Vector3.UP * -0.31))
 		for side in [-1.0,1.0]:
 			var rail_basis := track_basis.scaled(Vector3(1,1,length))
 			rail_transforms.append(Transform3D(rail_basis,midpoint + track_basis * Vector3(side * 2.2,0.28,0)))
 		for sleeper_index in range(int(length / 8.0)):
 			var offset := -length * 0.5 + 4.0 + float(sleeper_index) * 8.0
-			sleeper_transforms.append(Transform3D(track_basis,midpoint + track_basis * Vector3(0,0.08,offset)))
+			sleeper_transforms.append(Transform3D(track_basis,midpoint + track_basis * Vector3(0,-0.08,offset)))
 	_add_world_multimesh_batch("RegionalArterialRoadsVertical200",road_vertical_mesh,vertical_roads,Color(0.075,0.085,0.095))
 	_add_world_multimesh_batch("RegionalArterialRoadsHorizontal80",road_horizontal_mesh,horizontal_roads,Color(0.075,0.085,0.095))
 	_add_world_multimesh_batch("RegionalArterialLaneDashes",dash_vertical_mesh,vertical_dashes,Color(0.92,0.82,0.35))
@@ -2808,6 +2813,7 @@ func _build_regional_arterial_and_rail_network() -> void:
 	_add_world_multimesh_batch("RegionalRailPlatforms",platform_mesh,station_platforms,Color(0.48,0.5,0.49))
 	_add_world_multimesh_batch("RegionalRailCanopies",canopy_mesh,station_canopies,Color(0.22,0.28,0.33))
 	_add_world_multimesh_batch("RegionalRailStationSupports",support_mesh,station_supports,Color(0.3,0.34,0.38))
+	_add_world_multimesh_batch("RegionalRailTrackBed",rail_bed_mesh,rail_bed_transforms,Color(0.27,0.26,0.23))
 	_add_world_multimesh_batch("RegionalRailTrackRails",rail_mesh,rail_transforms,Color(0.55,0.61,0.66))
 	_add_world_multimesh_batch("RegionalRailTrackSleepers",sleeper_mesh,sleeper_transforms,Color(0.22,0.18,0.14))
 
