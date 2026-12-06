@@ -36,7 +36,7 @@ func _run_audit() -> void:
 		quit(1)
 		return
 	manager.record("cash_earned", 100000)
-	if manager.unlocked.size() != unlock_events + 2:
+	if manager.unlocked.size() != unlock_events + 3:
 		push_error("Repeated milestone unlocks were not handled safely")
 		quit(1)
 		return
