@@ -117,6 +117,32 @@ func _draw() -> void:
 		draw_line(north, south, Color(0.62, 0.68, 0.66, 0.9), 1.1)
 		draw_line(west, east, Color(0.62, 0.68, 0.66, 0.9), 1.1)
 		draw_circle(town_center, 2.0, Color(0.82, 0.9, 0.85))
+
+	# New perimeter loops and four feeder links for all 16 settlements.
+	for settlement in SETTLEMENT_POINTS:
+		var town: Vector2 = settlement.pos
+		var ring := [
+			town + Vector2(0, -95), town + Vector2(70, -95),
+			town + Vector2(70, 0), town + Vector2(70, 95),
+			town + Vector2(0, 95), town + Vector2(-70, 95),
+			town + Vector2(-70, 0), town + Vector2(-70, -95)
+		]
+		for ring_index in range(ring.size()):
+			var ring_start := _world_to_map(ring[ring_index], area, scale)
+			var ring_end := _world_to_map(ring[(ring_index + 1) % ring.size()], area, scale)
+			draw_line(ring_start, ring_end, Color(0.76, 0.82, 0.77, 0.95), 1.15)
+		var feeders := [
+			[town + Vector2(0, -75), town + Vector2(0, -95)],
+			[town + Vector2(0, 75), town + Vector2(0, 95)],
+			[town + Vector2(-46, 0), town + Vector2(-70, 0)],
+			[town + Vector2(46, 0), town + Vector2(70, 0)]
+		]
+		for feeder in feeders:
+			draw_line(
+				_world_to_map(feeder[0], area, scale),
+				_world_to_map(feeder[1], area, scale),
+				Color(0.76, 0.82, 0.77, 0.95), 1.0
+			)
 	# The airfield and harbour now have physical roads to their nearest regional hubs.
 	var facility_roads := [
 		[Vector2(-1250, -225), Vector2(-1250, 0)],
