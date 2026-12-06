@@ -119,7 +119,7 @@ static func get_points() -> Array[Dictionary]:
 	var offset := 0
 	for region_index in range(REGIONS.size()):
 		var region: Dictionary = REGIONS[region_index]
-		var count := REGION_NAMES[region_index].size()
+		var count: int = REGION_NAMES[region_index].size()
 		for local_index in range(count):
 			var angle: float = float(local_index) * TAU / float(count) + float(region.angle)
 			var radius: float = 112.0 + float((local_index * 37 + region_index * 19) % 126)
