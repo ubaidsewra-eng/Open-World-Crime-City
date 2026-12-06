@@ -370,3 +370,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added a raised, collidable bridge across Mirror Lake between the north-shore settlements.
 - Added a raised Suncoast lagoon causeway with guardrails and support pillars.
 - Added a switchback-style Redstone mountain pass road and a Greenhaven rural crossroad.
+
+
+## Regional landmark diversity update
+- Replaced the identical-looking regional beacon-only presentation with eight distinct visual landmark families.
+- Added 100 region-specific signature structures across the eight outer regions.
+- Added 200 supporting visual props, arranged in batched MultiMesh groups for lower scene-node overhead.
+- Forest sites use tree forms, lake sites use piers, mountain sites use rock spires, canyon sites use mesas, coastal sites use palms, wetland sites use reed clusters, desert sites use cactus forms, and farmland sites use silo structures.
+- These are visual landmark models; they do not yet include bespoke interiors, interactions, or individual collision.
