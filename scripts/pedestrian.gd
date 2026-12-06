@@ -124,7 +124,7 @@ func _refresh_perception() -> void:
 			nearest_threat = distance
 			cached_threat = police_node
 	for police_car in get_tree().get_nodes_in_group("police_vehicles"):
-		if not is_instance_valid(police_car):
+		if not is_instance_valid(police_car) or not bool(police_car.get("siren_active")):
 			continue
 		var distance := global_position.distance_to(police_car.global_position)
 		if distance < nearest_threat and distance < 9.0:
