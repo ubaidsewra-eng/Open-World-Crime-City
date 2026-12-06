@@ -291,6 +291,12 @@ func _try_start_intersection_turn() -> void:
 	if rng.randf() > 0.16:
 		turn_cooldown = 2.0
 		return
+	for other in cached_traffic:
+		if other == self or not is_instance_valid(other):
+			continue
+		var crossing_offset: Vector3 = other.global_position - intersection
+		if crossing_offset.length() < 8.0 and absf(crossing_offset.dot(forward)) < 5.0:
+			return
 	var turn_sign := -1.0 if rng.randf() < 0.5 else 1.0
 	var side := Vector3(-forward.z, 0.0, forward.x)
 	turn_new_axis = side * turn_sign
@@ -300,6 +306,7 @@ func _try_start_intersection_turn() -> void:
 	turn_control_a = turn_start + forward * 5.0
 	turn_control_b = intersection + turn_new_axis * 5.0
 	turn_elapsed = 0.0
+	turn_duration = clampf(turn_start.distance_to(turn_finish) / maxf(current_speed, 3.0), 1.4, 3.2)
 	turn_active = true
 	lane_change_active = false
 
