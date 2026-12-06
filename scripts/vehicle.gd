@@ -76,6 +76,9 @@ var mode_fuel_factor := 1.0
 var cruise_enabled := false
 var cruise_speed := 0.0
 var first_person_view := false
+var engine_on := true
+var headlights_on := false
+var tyre_condition := 100.0
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
@@ -327,6 +330,15 @@ func _physics_process(delta: float) -> void:
 			cruise_speed = current_speed
 	if Input.is_action_just_pressed("camera_view"):
 		first_person_view = not first_person_view
+	if Input.is_action_just_pressed("engine_toggle"):
+		if engine_on:
+			engine_on = false
+			cruise_enabled = false
+		else:
+			engine_on = fuel > 0.0 and health > 0
+	if Input.is_action_just_pressed("headlights_toggle"):
+		headlights_on = not headlights_on
+		set_headlights(headlights_on)
 	if Input.is_action_just_pressed("drive_mode"):
 		drive_mode_index = (drive_mode_index + 1) % 3
 		match drive_mode_index:
@@ -393,8 +405,11 @@ func _physics_process(delta: float) -> void:
 			service_braking = true
 		else:
 			throttle = -reverse_pedal
-	var engine_load := absf(throttle) + (0.18 if cruise_enabled else 0.0) + (0.8 if Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 else 0.0)
-	var cooling_rate := 1.1 if absf(throttle) < 0.05 and not cruise_enabled else 0.25
+	if not engine_on:
+		throttle = 0.0
+		cruise_enabled = false
+	var engine_load := (absf(throttle) + (0.18 if cruise_enabled else 0.0) + (0.8 if Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 else 0.0)) if engine_on else 0.0
+	var cooling_rate := 1.1 if not engine_on or (absf(throttle) < 0.05 and not cruise_enabled) else 0.25
 	engine_temperature = clampf(engine_temperature + engine_load * 1.6 * delta - cooling_rate * delta, 25.0, 125.0)
 	overheating = engine_temperature >= 100.0
 	if overheating:
@@ -402,13 +417,13 @@ func _physics_process(delta: float) -> void:
 		current_speed = minf(current_speed, max_speed * 0.68)
 	if fuel <= 0.0:
 		throttle = 0.0
-	elif absf(throttle) > 0.05 or cruise_enabled:
+	elif engine_on and (absf(throttle) > 0.05 or cruise_enabled):
 		fuel = maxf(0.0, fuel - 0.32 * mode_fuel_factor * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
 	var braking := Input.is_action_pressed("handbrake")
 	if service_braking or braking or reverse_pedal > 0.05 or forward_pedal > 0.05 or fuel <= 0.0:
 		cruise_enabled = false
 	var damage_factor := lerpf(0.68, 1.0, float(health) / 100.0)
-	var nitro_active := Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 and not overheating
+	var nitro_active := engine_on and Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 and not overheating
 	var speed_cap := 0.35 if throttle < -0.05 else (1.45 if nitro_active else 1.0)
 	var target_speed := throttle * max_speed * damage_factor * mode_speed_factor * speed_cap
 	var acceleration_factor := mode_acceleration_factor * (1.8 if nitro_active else 1.0)
@@ -465,7 +480,8 @@ func _physics_process(delta: float) -> void:
 		rotate_y(-steering_input * steering_speed * low_speed_factor * upgrade_factor * drift_factor * weather_grip * delta * signf(current_speed))
 	var forward := -global_transform.basis.z
 	var right := global_transform.basis.x
-	var grip := lateral_grip * (0.62 if weather_mode == 2 else 1.0)
+	var tyre_grip := lerpf(0.42, 1.0, clampf(tyre_condition / 100.0, 0.0, 1.0))
+	var grip := lateral_grip * tyre_grip * (0.62 if weather_mode == 2 else 1.0)
 	if braking and absf(current_speed) > 8.0:
 		grip = handbrake_grip
 	var lateral_accel := right * steering_input * current_speed * (0.20 if braking else 0.075)
@@ -489,6 +505,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if get_slide_collision_count() > 0 and impact_speed > 9.0 and collision_lock <= 0.0:
 		take_damage(int(impact_speed * 1.2))
+		if impact_speed > 15.0:
+			tyre_condition = maxf(0.0, tyre_condition - impact_speed * 0.32)
 		current_speed *= 0.55
 		lateral_velocity *= 0.35
 		previous_horizontal_velocity *= 0.25
@@ -498,6 +516,10 @@ func _physics_process(delta: float) -> void:
 
 func _update_transmission(delta: float, throttle: float) -> void:
 	shift_timer = maxf(0.0, shift_timer - delta)
+	if not engine_on:
+		gear_display = "OFF"
+		engine_rpm = 0.0
+		return
 	if current_speed < -0.5:
 		gear_display = "R"
 		engine_rpm = clampf(900.0 + absf(current_speed) / maxf(1.0, max_speed * 0.32) * 5200.0, 900.0, 6200.0)
@@ -522,7 +544,8 @@ func _update_transmission(delta: float, throttle: float) -> void:
 func get_driving_status() -> String:
 	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF")
 	var cruise_text := "CRUISE %d" % int(cruise_speed * 3.6) if cruise_enabled else "CRUISE OFF"
-	return "%s | %d RPM | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, assists]
+	var engine_text := "ENGINE ON" if engine_on else ("NO FUEL" if fuel <= 0.0 else "ENGINE OFF")
+	return "%s | %d RPM | %s | %s | TYRE %d%% | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(tyre_condition), engine_text, assists]
 
 func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
 	suspension_phase += delta * (5.0 + absf(current_speed) * 0.18)
@@ -569,6 +592,10 @@ func set_headlights(enabled: bool) -> void:
 
 func repair() -> void:
 	health = 100
+	tyre_condition = 100.0
+	engine_temperature = 35.0
+	overheating = false
+	engine_on = fuel > 0.0
 	vehicle_health_changed.emit(health)
 
 func upgrade_speed() -> void:
@@ -606,6 +633,7 @@ func exit_vehicle() -> void:
 	var old_driver := driver
 	driver = null
 	cruise_enabled = false
+	engine_on = false
 	left_signal = false
 	right_signal = false
 	current_speed = 0.0
