@@ -11,6 +11,7 @@ var red_light: MeshInstance3D
 var blue_light: MeshInstance3D
 var engine_health := 180
 var siren_active := false
+var response_slot := 0
 
 func _ready() -> void:
 	add_to_group("police_vehicles")
@@ -71,8 +72,18 @@ func _physics_process(delta: float) -> void:
 		siren_active = true
 		var offset := target.global_position - global_position
 		var flat := Vector3(offset.x, 0.0, offset.z)
+		var pursuit_point := target.global_position
+		if flat.length() > 14.0 and response_slot > 0:
+			var target_right := target.global_transform.basis.x
+			var target_forward := -target.global_transform.basis.z
+			var flank_side := -1.0 if response_slot % 2 == 0 else 1.0
+			var flank_distance := 4.0 + float((response_slot - 1) / 2) * 3.0
+			pursuit_point += target_right * flank_side * flank_distance
+			pursuit_point -= target_forward * (3.0 + float(response_slot % 3) * 1.5)
+		var pursuit_offset := pursuit_point - global_position
+		var pursuit_flat := Vector3(pursuit_offset.x, 0.0, pursuit_offset.z)
 		if flat.length() > 3.5:
-			var direction := flat.normalized()
+			var direction := (pursuit_flat if flat.length() > 14.0 else flat).normalized()
 			var desired_yaw := atan2(-direction.x, -direction.z)
 			rotation.y = lerp_angle(rotation.y, desired_yaw, delta * (1.7 + wanted_level * 0.12))
 			var forward := -global_transform.basis.z
