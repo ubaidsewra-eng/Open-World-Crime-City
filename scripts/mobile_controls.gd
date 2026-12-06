@@ -61,6 +61,9 @@ var overlay: Control
 var joystick: VirtualStick
 var held_actions: Array[String] = []
 var look_area: Control
+var action_buttons: Dictionary = {}
+var driving_buttons: Array[Button] = []
+var driving_mode := false
 
 func _ready() -> void:
 	layer = 20
@@ -105,6 +108,11 @@ func _build_overlay() -> void:
 	_add_action_button("USE", "interact", Vector2(-104, -58), Vector2(88, 62))
 	_add_action_button("DODGE", "dodge", Vector2(-304, -72), Vector2(88, 62))
 	_add_action_button("CROUCH", "crouch", Vector2(-304, -148), Vector2(88, 62))
+	_add_driving_button("GAS", "move_forward", Vector2(-204, -224), Vector2(96, 68))
+	_add_driving_button("BRAKE", "move_back", Vector2(-100, -300), Vector2(96, 68))
+	_add_driving_button("HANDBRAKE", "handbrake", Vector2(-204, -148), Vector2(96, 62))
+	_add_driving_button("NITRO", "nitro", Vector2(-100, -224), Vector2(96, 68))
+	set_driving(false)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -124,6 +132,34 @@ func _add_action_button(caption: String, action: String, offset: Vector2, button
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	overlay.add_child(button)
+	action_buttons[action] = button
+
+func _add_driving_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = button_size
+	button.size = button_size
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.position = offset
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.modulate = Color(0.95, 0.72, 0.48, 0.92)
+	button.button_down.connect(_press_action.bind(action))
+	button.button_up.connect(_release_action.bind(action))
+	overlay.add_child(button)
+	driving_buttons.append(button)
+
+func set_driving(value: bool) -> void:
+	driving_mode = value
+	for action in action_buttons:
+		var button: Button = action_buttons[action]
+		button.visible = not value or action == "interact"
+	for button in driving_buttons:
+		button.visible = value
 
 func _on_look_delta(value: Vector2) -> void:
 	look_delta.emit(value)
