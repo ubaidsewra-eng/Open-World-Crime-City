@@ -501,3 +501,13 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 1,000 matching GPS destinations and connected each district street grid to the existing highway graph.
 - Updated the full-screen map with all eight town footprints, street grids, highway access roads and 1,000 premise markers.
 - These are physical exterior premises and navigation destinations; interior access and bespoke business interactions are not claimed as implemented.
+
+
+## Eight regional residential estates and 1,000 homes
+- Added eight named residential districts around the outer regions: Pinewood Heights, Mirror Shore, Redstone Village, Canyon View, Suncoast Gardens, Silvermist Meadows, Dustland Terraces and Greenhaven Park.
+- Each district contains 125 physical homes (1,000 total), with roof, porch and driveway geometry, plus building collision.
+- Added seven north-south and six east-west streets per estate, creating 42 connected GPS junctions in each district.
+- Connected each estate's inward-facing street junction to the perimeter highway with a physical road and matching GPS link.
+- Added 1,000 individual home-address GPS destinations and matching map markers.
+- Batched repeated home and street meshes with MultiMesh to limit rendering overhead.
+- These are exterior residential properties; furnished interiors, residents and home-entry gameplay remain future work.
