@@ -10,6 +10,7 @@ const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 const TRAFFIC_DIRECTOR_SCRIPT = preload("res://scripts/traffic_director.gd")
 const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
 const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
+const BUSINESS_SCRIPT = preload("res://scripts/business_manager.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
@@ -89,6 +90,9 @@ var checkpoint_position := Vector3(-3, 0.2, 5)
 var low_fuel_alerted := false
 var low_health_alerted := false
 var side_jobs: CitySideJobs
+var business_manager
+var business_label: Label
+var saved_business_portfolio: Dictionary = {}
 var saved_packages: Array[int] = []
 var package_label: Label
 var side_job_label: Label
@@ -133,6 +137,8 @@ func _process(delta: float) -> void:
 	if progression_label:
 		var xp_goal := player_level * 500
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
+	if business_label and business_manager:
+		business_label.text = business_manager.get_summary() + " | B BUY / U UPGRADE / C COLLECT"
 	if side_job_label:
 		if side_jobs and side_jobs.active:
 			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
@@ -288,6 +294,7 @@ func _ready() -> void:
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
 	_spawn_world_pickup(Vector3(-78, 0.8, 78), "ammo")
 	_spawn_player()
+	_start_businesses()
 	_spawn_city_life()
 	_spawn_traffic_and_cash()
 	_spawn_hidden_packages()
@@ -1785,6 +1792,11 @@ func _build_hud() -> void:
 	progression_label.position = Vector2(18, 494)
 	progression_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(progression_label)
+	business_label = Label.new()
+	business_label.text = "BUSINESSES: 0/6 | B BUY / U UPGRADE / C COLLECT"
+	business_label.position = Vector2(18, 596)
+	business_label.add_theme_font_size_override("font_size", 13)
+	layer.add_child(business_label)
 	side_job_label = Label.new()
 	side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	side_job_label.position = Vector2(18, 442)
@@ -2272,6 +2284,32 @@ func _on_hidden_package_collected(package_id: int, reward: int) -> void:
 		money_label.text = "CASH: $" + str(cash_total)
 	_save_game()
 
+func _start_businesses() -> void:
+	business_manager = BUSINESS_SCRIPT.new()
+	business_manager.player = player
+	business_manager.cash_changed.connect(_on_business_cash_changed)
+	business_manager.status_changed.connect(_on_business_status_changed)
+	business_manager.portfolio_changed.connect(_on_business_portfolio_changed)
+	add_child(business_manager)
+	business_manager.set_cash_balance(cash_total)
+	business_manager.restore_portfolio(saved_business_portfolio)
+
+func _on_business_cash_changed(delta: int) -> void:
+	cash_total = maxi(0, cash_total + delta)
+	if business_manager:
+		business_manager.set_cash_balance(cash_total)
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	_save_game()
+
+func _on_business_status_changed(message: String) -> void:
+	if not message.is_empty():
+		_notify(message)
+
+func _on_business_portfolio_changed(data: Dictionary) -> void:
+	saved_business_portfolio = data.duplicate(true)
+	_save_game()
+
 func _start_side_jobs() -> void:
 	side_jobs = SIDE_JOBS_SCRIPT.new()
 	side_jobs.player = player
@@ -2526,6 +2564,7 @@ func _load_save() -> void:
 		saved_mission_attempts = clampi(int(save.get_value("player", "mission_attempts", 1)), 1, 9999)
 		saved_campaign_stats = save.get_value("player", "campaign_stats", {}) as Dictionary
 		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
+		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
 		var capacities := [12, 60, 8]
@@ -2556,6 +2595,7 @@ func _save_game() -> void:
 	save.set_value("player", "mission_attempts", saved_mission_attempts)
 	save.set_value("player", "campaign_stats", saved_campaign_stats)
 	save.set_value("player", "side_job_stats", saved_side_job_stats)
+	save.set_value("player", "business_portfolio", saved_business_portfolio)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "clock", world_clock)
