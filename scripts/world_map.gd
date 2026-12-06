@@ -13,7 +13,9 @@ var zoom_in_button: Button
 var zoom_out_button: Button
 var recenter_button: Button
 var last_drag_position := Vector2.ZERO
-var touch_drag_active := false
+var map_press_position := Vector2.ZERO
+var map_pointer_down := false
+var map_dragged := false
 const WORLD_HALF := 1600.0
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const SETTLEMENT_POINTS := [
@@ -185,44 +187,53 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
-	if event is InputEventMouseButton:
-		if event.button_index != MOUSE_BUTTON_LEFT:
-			return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			map_pointer_down = true
+			map_dragged = false
+			map_press_position = event.position
 			last_drag_position = event.position
-			return
+		else:
+			if map_pointer_down and not map_dragged:
+				_set_waypoint_from_screen(event.position, area, scale)
+			map_pointer_down = false
 		return
-	if event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
-			return
-		map_center -= event.relative / maxf(scale, 0.0001)
-		queue_redraw()
-		accept_event()
+	if event is InputEventMouseMotion and map_pointer_down:
+		if event.position.distance_to(map_press_position) > 5.0:
+			map_dragged = true
+		if map_dragged:
+			map_center -= event.relative / maxf(scale, 0.0001)
+			queue_redraw()
+			accept_event()
 		return
-	if event is InputEventScreenDrag:
-		map_center -= event.relative / maxf(scale, 0.0001)
-		queue_redraw()
-		accept_event()
-		return
-	var screen_position := Vector2.ZERO
 	if event is InputEventScreenTouch:
-		if not event.pressed:
-			return
-		screen_position = event.position
-	else:
+		if event.pressed:
+			map_pointer_down = true
+			map_dragged = false
+			map_press_position = event.position
+			last_drag_position = event.position
+		else:
+			if map_pointer_down and not map_dragged:
+				_set_waypoint_from_screen(event.position, area, scale)
+			map_pointer_down = false
 		return
-	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
-	if not area.has_point(screen_position) or world == null or world.gps == null:
-		return
-	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
-	if scale <= 0.0:
+	if event is InputEventScreenDrag and map_pointer_down:
+		if event.position.distance_to(map_press_position) > 5.0:
+			map_dragged = true
+		if map_dragged:
+			map_center -= event.relative / maxf(scale, 0.0001)
+			queue_redraw()
+			accept_event()
+
+
+func _set_waypoint_from_screen(screen_position: Vector2, area: Rect2, scale: float) -> void:
+	if not area.has_point(screen_position) or world == null or world.gps == null or scale <= 0.0:
 		return
 	var map_point := map_center + (screen_position - area.get_center()) / scale
 	var waypoint_name := "MAP WAYPOINT %d, %d" % [roundi(map_point.x), roundi(map_point.y)]
 	world.gps.set_custom_target(Vector3(map_point.x, 0.0, map_point.y), waypoint_name)
 	toggle_map()
 	accept_event()
-
 func _draw() -> void:
 	if not map_open:
 		return
