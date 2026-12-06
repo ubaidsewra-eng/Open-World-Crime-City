@@ -551,3 +551,6 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added an automated Godot 4.3 map audit. It checks map bounds, required destination counts, all 2,000 arterial junctions, 3,720 arterial links, eight stations and full graph connectivity.
 - Latest successful audit: 9,203 of 9,203 navigation points reachable from the central city, with every point inside the +/-1,600 metre world boundary.
 - CI now fails on script parse/compile errors and runs the game headlessly before the navigation audit. This automated check does not replace visual testing on a physical Android device.
+
+### Player vehicle handling profiles
+The drivable vehicle controller supports five selectable-by-configuration handling profiles: Compact, Sedan, Sports, SUV and Off-road. Profiles tune acceleration, maximum speed, steering response, lateral grip, braking and collision damage resistance while keeping the same lightweight controller. The starter sports car and taxi use Sports and Sedan profiles respectively. These are handling presets, not separate fully modelled vehicle bodies or a full four-wheel rigid-body simulation.
