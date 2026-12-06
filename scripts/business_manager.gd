@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 				item["collected"] = int(item["collected"]) + int(round(income * elapsed))
 				item["stock"] = maxf(0.0, stock - 0.12 * elapsed)
 				portfolio[str(i)] = item
-				portfolio[str(i)] = item
+		portfolio_changed.emit(get_portfolio_save())
 	if not active_delivery.is_empty():
 		var destination: Vector3 = active_delivery["target"]
 		delivery_marker.global_position = destination + Vector3.UP * 2.5
@@ -170,7 +170,7 @@ func purchase(index: int) -> void:
 	item["owned"] = true
 	portfolio[str(index)] = item
 	_refresh_markers()
-	portfolio_changed.emit(portfolio.duplicate(true))
+	portfolio_changed.emit(get_portfolio_save())
 	status_changed.emit("%s PURCHASED — INCOME $%d / SEC" % [businesses[index]["name"], businesses[index]["income"]])
 
 func upgrade(index: int) -> void:
