@@ -112,7 +112,7 @@ func _draw() -> void:
 		var marker := _world_to_map(Vector2(discovery_position.x, discovery_position.z), area, scale)
 		var region_center: Vector2 = REGIONAL_DISCOVERIES_SCRIPT.REGIONS[int(discovery.region)].center
 		var inward := (region_center - Vector2(discovery_position.x, discovery_position.z)).normalized()
-		var road_end := _world_to_map(Vector2(discovery_position.x, discovery_position.z) + inward * 50.0, area, scale)
+		var road_end := _world_to_map(region_center, area, scale)
 		draw_line(marker, road_end, Color(0.82, 0.76, 0.58, 0.85), 1.2)
 		draw_circle(marker, 2.8, Color(0.98, 0.78, 0.3))
 	# Outer region markers and names.
