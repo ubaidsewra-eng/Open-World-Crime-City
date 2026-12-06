@@ -1342,23 +1342,30 @@ func _build_traffic_lights() -> void:
 	var stripe_transforms: Array[Transform3D] = []
 	for road_index in range(-15, 16):
 		var road := float(road_index) * 40.0
-		for lane in [-2.5, 2.5]:
-			var vertical_light = TRAFFIC_LIGHT_SCRIPT.new()
-			vertical_light.position = Vector3(road + lane, 0.0, 0)
-			vertical_light.phase_offset = phase
-			phase += 1.1
-			add_child(vertical_light)
-			var horizontal_light = TRAFFIC_LIGHT_SCRIPT.new()
-			horizontal_light.position = Vector3(0, 0.0, road + lane)
-			horizontal_light.phase_offset = phase
-			phase += 1.1
-			add_child(horizontal_light)
 		for side in [-1.0, 1.0]:
 			for stripe in range(5):
 				var offset: float = float(side) * (6.5 + float(stripe) * 0.85)
 				stripe_transforms.append(Transform3D(Basis.IDENTITY, Vector3(road, 0.065, offset)))
 				var rotated := Basis(Vector3.UP, PI * 0.5)
 				stripe_transforms.append(Transform3D(rotated, Vector3(offset, 0.065, road)))
+	# Place coordinated signals at a distributed set of real city intersections.
+	# One signal per road axis avoids creating hundreds of redundant light nodes.
+	for x_index in range(-15, 16, 3):
+		for z_index in range(-15, 16, 3):
+			var intersection := Vector3(float(x_index) * 40.0, 0.0, float(z_index) * 40.0)
+			var vertical_light = TRAFFIC_LIGHT_SCRIPT.new()
+			vertical_light.position = intersection
+			vertical_light.direction_axis = Vector3.FORWARD
+			vertical_light.phase_offset = phase
+			phase += 3.5
+			add_child(vertical_light)
+			var horizontal_light = TRAFFIC_LIGHT_SCRIPT.new()
+			horizontal_light.position = intersection
+			horizontal_light.rotation.y = PI * 0.5
+			horizontal_light.direction_axis = Vector3.RIGHT
+			horizontal_light.phase_offset = phase
+			phase += 3.5
+			add_child(horizontal_light)
 	var stripe_mesh := BoxMesh.new()
 	stripe_mesh.size = Vector3(8.0, 0.04, 0.42)
 	var crosswalks := MultiMesh.new()
