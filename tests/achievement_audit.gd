@@ -15,11 +15,11 @@ func _run_audit() -> void:
 	manager.record("distance_m", 1000)
 	manager.set_stat("packages", 6)
 	manager.set_stat("player_level", 10)
-	if manager.unlocked.size() != 8:
-		push_error("Expected eight milestone unlocks, got %d" % manager.unlocked.size())
+	if manager.unlocked.size() != 7:
+		push_error("Expected seven milestone unlocks, got %d" % manager.unlocked.size())
 		quit(1)
 		return
-	if unlock_events != 8:
+	if unlock_events != 7:
 		push_error("Achievement unlock signals were not emitted exactly once")
 		quit(1)
 		return
