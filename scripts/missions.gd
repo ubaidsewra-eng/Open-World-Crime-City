@@ -64,6 +64,7 @@ const AUTHORED_OPENING_MISSIONS := [
 
 var mission_index := 0
 var completed := false
+var failed := false
 var player: Node3D
 var car: Node3D
 var world: Node
@@ -143,7 +144,7 @@ func _objective_type() -> String:
 	return MISSION_TYPES[mission_index % MISSION_TYPES.size()]
 
 func _process(delta: float) -> void:
-	if completed or player == null or car == null or dialogue_active:
+	if completed or failed or player == null or car == null or dialogue_active:
 		return
 	if marker:
 		marker.rotate_y(delta * 1.8)
@@ -184,9 +185,17 @@ func _process(delta: float) -> void:
 			if current_cash >= cash_at_start + 100:
 				_advance()
 
+func fail_current_mission(reason: String = "PLAYER DOWN") -> void:
+	if completed or failed:
+		return
+	failed = true
+	mission_updated.emit("MISSION FAILED", reason + "\nPress R or use RETRY MISSION to try again.")
+	objective_progress_changed.emit("MISSION FAILED — RESTART REQUIRED")
+
 func retry_current_mission() -> void:
 	if completed or dialogue_active:
 		return
+	failed = false
 	mission_attempts += 1
 	_reset_objective_tracking()
 	if marker:
@@ -267,6 +276,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _advance() -> void:
+	failed = false
 	var completed_index := mission_index
 	mission_index += 1
 	var payout := 150 + mission_index * 35
