@@ -54,6 +54,33 @@ func _run_audit() -> void:
 				visited[next_id] = true
 				queue.append(next_id)
 	if visited.size() != ids.size():
+		for region_index in range(8):
+			print("REGION ",region_index,
+				" trade_access=",visited.has(26000 + region_index),
+				" estate_access=",visited.has(30000 + region_index),
+				" arterial_access=",visited.has(35000 + region_index),
+				" station=",visited.has(34000 + region_index))
+		var trade_region_counts := {}
+		var arterial_region_counts := {}
+		var other_ids: Array[int] = []
+		for point_id in ids:
+			var id := int(point_id)
+			if visited.has(id):
+				continue
+			if id >= 22000 and id < 24000:
+				var region_key := int((id - 22000) / 200)
+				trade_region_counts[region_key] = int(trade_region_counts.get(region_key,0)) + 1
+			elif id >= 24000 and id < 25000:
+				var region_key := int((id - 24000) / 125)
+				trade_region_counts[region_key] = int(trade_region_counts.get(region_key,0)) + 1
+			elif id >= 32000 and id < 35008:
+				var region_key := int((id - 32000) / 250)
+				arterial_region_counts[region_key] = int(arterial_region_counts.get(region_key,0)) + 1
+			elif other_ids.size() < 100:
+				other_ids.append(id)
+		print("UNREACHABLE TRADE BY REGION: ",trade_region_counts)
+		print("UNREACHABLE ARTERIAL BY REGION: ",arterial_region_counts)
+		print("UNREACHABLE OTHER IDS: ",other_ids)
 		var unreachable: Array[int] = []
 		var range_counts := {"trade_streets":0,"trade_sites":0,"homes":0,"estate_streets":0,"arterial":0,"other":0}
 		for point_id in ids:
