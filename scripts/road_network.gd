@@ -135,11 +135,11 @@ func _build_regional_discovery_roads() -> void:
 		var site_position := Vector2(site_3d.x, site_3d.z)
 		var region_index := int(site.region)
 		var hub_id := hub_ids[region_index]
-		var site_id := 3000 + site_index
+		var site_id := 10000 + site_index
 		graph.add_point(site_id, site_position)
 		var previous_id := site_id
 		for step in range(1, 11):
-			var waypoint_id := 4000 + site_index * 10 + step
+			var waypoint_id := 11000 + site_index * 10 + step
 			var waypoint_position := site_position.lerp(REGION_CENTRES[region_index], float(step) / 11.0)
 			graph.add_point(waypoint_id, waypoint_position)
 			_connect(previous_id, waypoint_id)
@@ -150,7 +150,7 @@ func _build_regional_discovery_roads() -> void:
 
 func _build_settlement_access_nodes() -> void:
 	for index in range(SETTLEMENTS.size()):
-		var settlement_id := 5000 + index
+		var settlement_id := 13000 + index
 		var position: Vector2 = SETTLEMENTS[index]
 		graph.add_point(settlement_id, position)
 		_connect(settlement_id, 2000 + _nearest_region_index(position))
@@ -159,7 +159,7 @@ func _build_settlement_access_nodes() -> void:
 func _build_facility_access_nodes() -> void:
 	var facilities := [Vector2(-1250, -245), Vector2(-1000, 1300)]
 	for index in range(facilities.size()):
-		var facility_id := 5200 + index
+		var facility_id := 13100 + index
 		var position: Vector2 = facilities[index]
 		graph.add_point(facility_id, position)
 		_connect(facility_id, 2000 + _nearest_region_index(position))
