@@ -6,6 +6,7 @@ signal reward_earned(amount: int)
 signal progress_changed(index: int, is_complete: bool)
 signal dialogue_changed(speaker: String, line: String, visible: bool, line_number: int, line_total: int)
 signal objective_progress_changed(text: String)
+signal attempt_count_changed(attempts: int)
 
 const CAMPAIGN_LENGTH := 120
 const CHAPTERS := [
@@ -201,6 +202,7 @@ func retry_current_mission() -> void:
 		return
 	failed = false
 	mission_attempts += 1
+	attempt_count_changed.emit(mission_attempts)
 	_restore_mission_checkpoint()
 	_reset_objective_tracking()
 	if marker:
@@ -315,6 +317,7 @@ func _advance() -> void:
 		progress_changed.emit(CAMPAIGN_LENGTH - 1, true)
 		return
 	mission_attempts = 1
+	attempt_count_changed.emit(mission_attempts)
 	_reset_objective_tracking()
 	_capture_mission_checkpoint()
 	marker.position = targets[mission_index] + Vector3.UP * 0.25
