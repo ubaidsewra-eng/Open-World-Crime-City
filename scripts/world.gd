@@ -39,6 +39,7 @@ var health_label: Label
 var cash_total := 0
 var saved_mission_index := 0
 var saved_missions_complete := false
+var saved_mission_attempts := 1
 var saved_ammo := 12
 var player_xp := 0
 var player_level := 1
@@ -1544,12 +1545,14 @@ func _start_missions() -> void:
 	missions.car = car
 	missions.world = self
 	missions.mission_index = saved_mission_index
+	missions.mission_attempts = saved_mission_attempts
 	missions.completed = saved_missions_complete
 	missions.mission_updated.connect(_on_mission_updated)
 	missions.dialogue_changed.connect(_on_dialogue_changed)
 	missions.reward_earned.connect(_on_mission_reward)
 	missions.progress_changed.connect(_on_mission_progress_changed)
 	missions.objective_progress_changed.connect(_on_objective_progress_changed)
+	missions.attempt_count_changed.connect(_on_mission_attempt_changed)
 	if player and player.has_signal("player_died"):
 		player.player_died.connect(_on_player_died)
 	add_child(missions)
@@ -1559,6 +1562,10 @@ func _on_mission_progress_changed(index: int, is_complete: bool) -> void:
 	saved_missions_complete = is_complete
 	_save_game()
 
+
+func _on_mission_attempt_changed(attempts: int) -> void:
+	saved_mission_attempts = maxi(1, attempts)
+	_save_game()
 
 func _on_mission_updated(title: String, progress: String) -> void:
 	if mission_label:
@@ -2496,6 +2503,7 @@ func _load_save() -> void:
 		player_level = clampi(int(save.get_value("player", "level", 1)), 1, 50)
 		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 119)
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
+		saved_mission_attempts = clampi(int(save.get_value("player", "mission_attempts", 1)), 1, 9999)
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
 		var capacities := [12, 60, 8]
@@ -2523,6 +2531,7 @@ func _save_game() -> void:
 	save.set_value("player", "level", player_level)
 	save.set_value("player", "mission_index", saved_mission_index)
 	save.set_value("player", "missions_complete", saved_missions_complete)
+	save.set_value("player", "mission_attempts", saved_mission_attempts)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "clock", world_clock)
