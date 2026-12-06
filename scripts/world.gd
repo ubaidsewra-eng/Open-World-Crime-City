@@ -248,6 +248,7 @@ func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_city_business_frontages()
 	_build_road_markings()
 	_build_city_bounds()
 	_build_expansion_world()
@@ -2480,5 +2481,72 @@ func _build_regional_district_facilities() -> void:
 		label.pixel_size = 0.009
 		label.modulate = Color(1.0,0.93,0.76)
 		label.position = position + basis * Vector3(-14,4.1,-12.7)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(label)
+
+
+func _build_city_business_frontages() -> void:
+	# 900 named, street-facing business premises fitted to existing city blocks.
+	# These reuse the existing building shells instead of duplicating whole buildings.
+	var business_types := ["GROCERY","PHARMACY","CAFE","RESTAURANT","REPAIR GARAGE","BARBER","HARDWARE","ELECTRONICS","CLOTHING","BAKERY","LAUNDROMAT","BOOKSHOP"]
+	var business_names := ["CORNERSTONE","NORTHSTAR","RIVERSIDE","CENTRAL","GOLDEN GATE","PARKSIDE","METRO","HARBOR","SUNRISE","OAK AND IRON","BLUEBIRD","CROSSROADS","MARKET HOUSE","CITYLINE","GRAND AVENUE","EAST END","WESTWARD","HIGHLAND","FOUNDERS","STATION"]
+	var sign_materials: Array[StandardMaterial3D] = []
+	for index in range(business_types.size()):
+		var hue := float(index) / float(business_types.size())
+		sign_materials.append(_material(Color.from_hsv(hue,0.48,0.55)))
+	var glass := _material(Color(0.12,0.32,0.40))
+	var trim := _material(Color(0.12,0.14,0.16))
+	var count := 0
+	for x in range(-15,15):
+		for z in range(-15,15):
+			if _is_special_city_plot(x,z):
+				continue
+			if count >= 900:
+				break
+			var center := Vector3(float(x) * 40.0 + 20.0,0.0,float(z) * 40.0 + 20.0)
+			var frontage := center + Vector3(0,0,-8.7)
+			var type_index := count % business_types.size()
+			var name_index := int(count / business_types.size()) % business_names.size()
+			var business_name := business_names[name_index] + " " + business_types[type_index] + " " + str(count + 1)
+			var sign := _box(Vector3(8.5,1.15,0.28),frontage + Vector3(0,5.1,0),sign_materials[type_index])
+			sign.name = "BusinessSign_%04d" % count
+			var entrance := _box(Vector3(3.0,2.8,0.16),frontage + Vector3(0,1.55,0),glass)
+			entrance.name = "BusinessEntrance_%04d" % count
+			_box(Vector3(9.0,0.22,1.0),frontage + Vector3(0,3.95,-0.25),trim)
+			var label := Label3D.new()
+			label.name = "BusinessLabel_%04d" % count
+			label.text = business_name
+			label.font_size = 13
+			label.outline_size = 3
+			label.pixel_size = 0.008
+			label.modulate = Color(1.0,0.94,0.78)
+			label.position = frontage + Vector3(0,5.15,0.18)
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			add_child(label)
+			count += 1
+		if count >= 900:
+			break
+	# A further 100 named municipal/transport service premises around the city edge.
+	var civic_types := ["BUS DEPOT","FIRE STATION","POLICE ANNEX","WATER WORKS","POWER SUBSTATION","RECYCLING CENTRE","POST DEPOT","ROAD MAINTENANCE","PUBLIC PARKING","TRANSIT EXCHANGE"]
+	for index in range(100):
+		var row := int(index / 10)
+		var column := index % 10
+		var side := -1.0 if row % 2 == 0 else 1.0
+		var position := Vector3(-560.0 + float(column) * 124.0,0.0,side * (690.0 + float(row) * 42.0))
+		var yaw := 0.0 if side > 0.0 else PI
+		var basis := Basis(Vector3.UP,yaw)
+		var civic_name := civic_types[index % civic_types.size()] + " " + str(index + 1)
+		var apron := _box(Vector3(24,0.14,20),position + Vector3(0,0.08,0),_material(Color(0.29,0.32,0.33)))
+		_add_regional_road_collision(Vector3(24,0.28,20),position + Vector3(0,0.08,0))
+		var building := _box(Vector3(16,6,12),position + Vector3(0,3.2,0),_material(Color(0.55,0.61,0.62)))
+		building.name = "MunicipalFacility_%03d" % index
+		var roof := _box(Vector3(17,0.5,13),position + Vector3(0,6.45,0),trim)
+		var sign := _box(Vector3(12,1.8,0.35),position + basis * Vector3(0,4.6,-6.3),sign_materials[index % sign_materials.size()])
+		sign.rotation.y = yaw
+		var label := Label3D.new()
+		label.text = civic_name
+		label.font_size = 15
+		label.outline_size = 4
+		label.position = position + basis * Vector3(0,4.8,-6.0)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(label)
