@@ -80,12 +80,17 @@ func _draw() -> void:
 	draw_rect(area, Color(0.12, 0.19, 0.16), true)
 	draw_rect(area, Color(0.35, 0.65, 0.68), false, 2.0)
 	# Central city road grid and the cross-country highway network.
+	# The central-city streets stop at the real city boundary (±600 m).
 	for road in range(-15, 16):
 		var offset := float(road) * 40.0 * scale
 		var cx := area.get_center().x + offset
 		var cy := area.get_center().y + offset
-		draw_line(Vector2(cx, area.position.y), Vector2(cx, area.end.y), Color(0.42, 0.48, 0.5, 0.8), 1.0)
-		draw_line(Vector2(area.position.x, cy), Vector2(area.end.x, cy), Color(0.42, 0.48, 0.5, 0.8), 1.0)
+		var city_top := _world_to_map(Vector2(0,-600),area,scale).y
+		var city_bottom := _world_to_map(Vector2(0,600),area,scale).y
+		var city_left := _world_to_map(Vector2(-600,0),area,scale).x
+		var city_right := _world_to_map(Vector2(600,0),area,scale).x
+		draw_line(Vector2(cx,city_top),Vector2(cx,city_bottom),Color(0.42,0.48,0.5,0.8),1.0)
+		draw_line(Vector2(city_left,cy),Vector2(city_right,cy),Color(0.42,0.48,0.5,0.8),1.0)
 	var center := area.get_center()
 	draw_line(Vector2(center.x, area.position.y), Vector2(center.x, area.end.y), Color(0.93, 0.77, 0.32), 3.0)
 	draw_line(Vector2(area.position.x, center.y), Vector2(area.end.x, center.y), Color(0.93, 0.77, 0.32), 3.0)
@@ -338,6 +343,26 @@ func _draw() -> void:
 			var a := _world_to_map(town_center + Vector2(-216,local_z).rotated(rotation),area,scale)
 			var b := _world_to_map(town_center + Vector2(216,local_z).rotated(rotation),area,scale)
 			draw_line(a,b,Color(0.46,0.54,0.58,0.88),0.75)
+		# Show the same outward street-to-highway connector used by the world and GPS.
+		var best_position := Vector2.ZERO
+		var best_boundary_gap := INF
+		for grid_x in range(25):
+			for grid_z in range(10):
+				var local_x := -216.0 + float(grid_x) * 18.0
+				var local_z := -72.0 + float(grid_z) * 16.0
+				var candidate := town_center + Vector2(local_x,local_z).rotated(rotation)
+				var gap_x := 1000.0 - absf(candidate.x)
+				var gap_z := 1000.0 - absf(candidate.y)
+				var boundary_gap := minf(gap_x,gap_z)
+				if gap_x >= 0.0 and gap_z >= 0.0 and boundary_gap < best_boundary_gap:
+					best_boundary_gap = boundary_gap
+					best_position = candidate
+		var town_boundary := best_position
+		if 1000.0 - absf(best_position.x) <= 1000.0 - absf(best_position.y):
+			town_boundary.x = signf(best_position.x) * 1000.0
+		else:
+			town_boundary.y = signf(best_position.y) * 1000.0
+		draw_line(_world_to_map(best_position,area,scale),_world_to_map(town_boundary,area,scale),Color(1.0,0.68,0.26,0.98),1.5)
 		var station_position := town_center + Vector2(27,16).rotated(rotation)
 		var station_map := _world_to_map(station_position,area,scale)
 		draw_circle(station_map,3.2,Color(1.0,0.76,0.3))
