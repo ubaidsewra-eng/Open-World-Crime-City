@@ -232,6 +232,23 @@ func _draw() -> void:
 		var facility_pos: Vector2 = _world_to_map(facility.pos, area, scale)
 		draw_circle(facility_pos, 5.5, facility.color)
 		draw_string(ThemeDB.fallback_font, facility_pos + Vector2(7, 13), facility.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.95, 1.0))
+	# 1000 city business and civic destinations, matching physical premises and GPS graph.
+	var business_index := 0
+	for x in range(-15,15):
+		for z in range(-15,15):
+			if business_index >= 900:
+				break
+			var business_pos := _world_to_map(Vector2(float(x) * 40.0 + 20.0,float(z) * 40.0 + 20.0),area,scale)
+			draw_rect(Rect2(business_pos - Vector2(1.3,1.3),Vector2(2.6,2.6)),Color(0.25,0.82,0.91),true)
+			business_index += 1
+		if business_index >= 900:
+			break
+	for index in range(100):
+		var row := int(index / 10)
+		var column := index % 10
+		var side := -1.0 if row % 2 == 0 else 1.0
+		var civic_pos := _world_to_map(Vector2(-560.0 + float(column) * 124.0,side * (690.0 + float(row) * 42.0)),area,scale)
+		draw_rect(Rect2(civic_pos - Vector2(2.0,2.0),Vector2(4.0,4.0)),Color(1.0,0.72,0.28),true)
 	# Existing major city landmarks.
 	var landmarks := [
 		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
