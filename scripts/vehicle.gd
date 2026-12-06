@@ -13,7 +13,8 @@ var stock_max_speed := 28.0
 @export var lateral_grip := 8.5
 @export var handbrake_grip := 1.35
 @export var steering_response := 7.0
-@export var steering_low_speed_factor := 0.32
+@export var steering_low_speed_factor := 1.0
+@export var steering_high_speed_factor := 0.42
 var lateral_velocity := Vector3.ZERO
 var steering_input := 0.0
 var driver: CityPlayer
@@ -438,7 +439,7 @@ func _physics_process(delta: float) -> void:
 		signal_steer_timer = 0.0
 	if absf(current_speed) > 0.5:
 		var speed_ratio := clampf(absf(current_speed) / 12.0, 0.0, 1.0)
-		var low_speed_factor := lerpf(steering_low_speed_factor, 1.0, speed_ratio)
+		var low_speed_factor := lerpf(steering_low_speed_factor, steering_high_speed_factor, speed_ratio)
 		var drift_factor := 1.28 if braking and absf(current_speed) > 8.0 else 1.0
 		var weather_grip := 0.72 if weather_mode == 2 else 1.0
 		var upgrade_factor := 1.0 + handling_upgrade_level * 0.10
@@ -517,6 +518,12 @@ func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> 
 		cabin_visual.position.y = lerpf(cabin_visual.position.y, 1.25 + suspension_bob * 0.7, minf(1.0, delta * 8.0))
 		cabin_visual.rotation.x = lerpf(cabin_visual.rotation.x, target_pitch * 0.65, minf(1.0, delta * 5.0))
 		cabin_visual.rotation.z = lerpf(cabin_visual.rotation.z, target_roll * 0.65, minf(1.0, delta * 5.0))
+	var wheel_bounce := 0.025 * clampf(absf(current_speed) / 12.0, 0.0, 1.0)
+	for wheel_index in range(wheel_nodes.size()):
+		var wheel := wheel_nodes[wheel_index]
+		var axle_phase := 0.0 if wheel_index % 2 == 0 else PI
+		var target_wheel_height := 0.43 + sin(suspension_phase + axle_phase) * wheel_bounce
+		wheel.position.y = lerpf(wheel.position.y, target_wheel_height, minf(1.0, delta * 9.0))
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
