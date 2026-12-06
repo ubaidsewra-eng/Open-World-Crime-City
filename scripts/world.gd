@@ -1550,6 +1550,8 @@ func _start_missions() -> void:
 	missions.reward_earned.connect(_on_mission_reward)
 	missions.progress_changed.connect(_on_mission_progress_changed)
 	missions.objective_progress_changed.connect(_on_objective_progress_changed)
+	if player and player.has_signal("player_died"):
+		player.player_died.connect(_on_player_died)
 	add_child(missions)
 
 func _on_mission_progress_changed(index: int, is_complete: bool) -> void:
@@ -1569,6 +1571,10 @@ func _on_objective_progress_changed(progress: String) -> void:
 func _on_mission_retry_pressed() -> void:
 	if missions:
 		missions.retry_current_mission()
+
+func _on_player_died() -> void:
+	if missions:
+		missions.fail_current_mission("YOU WERE TAKEN DOWN")
 
 func _on_mission_reward(amount: int) -> void:
 	cash_total += amount
