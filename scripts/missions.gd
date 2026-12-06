@@ -773,6 +773,7 @@ var checkpoint_player_was_driving := false
 var mission_elapsed := 0.0
 var mission_peak_wanted := 0
 var mission_start_car_health := 100
+var mission_start_player_health := 100
 var campaign_stats := {
 	"completed": 0,
 	"failed": 0,
@@ -960,6 +961,12 @@ func _optional_objective_hint() -> String:
 				return "Keep wanted level at 2 stars or less; escape within 150s"
 			"DRIVE_DISTANCE":
 				return "Finish within 150s and protect your vehicle"
+			"DRIVE_TO":
+				return "Reach the destination within 120s with minimal vehicle damage"
+			"ON_FOOT":
+				return "Reach the contact within 120s without taking damage or gaining wanted stars"
+			"ENTER_CAR":
+				return "Get into your vehicle within 120s without taking damage"
 			_:
 				return "Complete within 120 seconds for an extra $350"
 	return "Complete within 150 seconds on your first attempt for an extra $350"
@@ -975,6 +982,12 @@ func _optional_objective_complete() -> bool:
 				return mission_peak_wanted <= 2 and mission_elapsed <= 150.0
 			"DRIVE_DISTANCE":
 				return mission_elapsed <= 150.0 and (int(car.get("health")) if car else 0) >= mission_start_car_health - 15
+			"DRIVE_TO":
+				return mission_elapsed <= 120.0 and (int(car.get("health")) if car else 0) >= mission_start_car_health - 10
+			"ON_FOOT":
+				return mission_elapsed <= 120.0 and (int(player.get("health")) if player else 0) >= mission_start_player_health and (int(world.get("wanted_level")) if world else 0) == 0
+			"ENTER_CAR":
+				return mission_elapsed <= 120.0 and (int(player.get("health")) if player else 0) >= mission_start_player_health
 			_:
 				return mission_elapsed <= 120.0
 	return mission_elapsed <= 150.0 and mission_attempts == 1
@@ -1016,6 +1029,7 @@ func _reset_objective_tracking() -> void:
 	mission_elapsed = 0.0
 	mission_peak_wanted = 0
 	mission_start_car_health = int(car.get("health")) if car else 100
+	mission_start_player_health = int(player.get("health")) if player else 100
 
 func _begin_opening_dialogue() -> void:
 	if mission_index >= OPENING_DIALOGUE.size():
