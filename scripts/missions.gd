@@ -4,6 +4,7 @@ class_name CityMissionManager
 signal mission_updated(title: String, progress: String)
 signal reward_earned(amount: int)
 signal progress_changed(index: int, is_complete: bool)
+signal dialogue_changed(speaker: String, line: String, visible: bool, line_number: int, line_total: int)
 
 const CAMPAIGN_LENGTH := 120
 const CHAPTERS := [
@@ -19,6 +20,38 @@ const MISSION_NAMES := [
 	"Pressure Point", "The Last Safe Route", "A New Arrangement"
 ]
 const MISSION_TYPES := ["ENTER_CAR", "DRIVE_DISTANCE", "DRIVE_TO", "ESCAPE_POLICE", "ON_FOOT", "COLLECT_CASH"]
+const OPENING_DIALOGUE := [
+	[
+		{"speaker":"MAYA","line":"Ubaid, that meeting was a setup. The street is about to get crowded."},
+		{"speaker":"PLAYER","line":"Then I'm not staying here. My car is nearby."},
+		{"speaker":"MAYA","line":"Take it and get to the safehouse. I'll contact you there."}
+	],
+	[
+		{"speaker":"MAYA","line":"You made it. Someone searched the safehouse while you were away."},
+		{"speaker":"PLAYER","line":"What were they looking for?"},
+		{"speaker":"MAYA","line":"A message was left at the bank. Go on foot and keep your eyes open."}
+	],
+	[
+		{"speaker":"COURIER","line":"I was told to hand this over only in person."},
+		{"speaker":"PLAYER","line":"Who sent you?"},
+		{"speaker":"COURIER","line":"A name is all I have: Dockside. Don't let the police find that note."}
+	],
+	[
+		{"speaker":"MAYA","line":"The note points to an unpaid debt near the docks."},
+		{"speaker":"PLAYER","line":"We need cash before they come looking."},
+		{"speaker":"MAYA","line":"Collect what you can around the city. Then we deal with the tail."}
+	],
+	[
+		{"speaker":"DISPATCH","line":"Units are moving in. Suspect is wanted in connection with the Dockside incident."},
+		{"speaker":"PLAYER","line":"They've picked the wrong day."},
+		{"speaker":"MAYA","line":"Lose them, then meet me when the streets are clear."}
+	],
+	[
+		{"speaker":"MAYA","line":"A driver up north has information about the people behind the setup."},
+		{"speaker":"PLAYER","line":"I'll get there. What am I looking for?"},
+		{"speaker":"MAYA","line":"A blue warehouse beside the north route. Don't leave until you have answers."}
+	]
+]
 const AUTHORED_OPENING_MISSIONS := [
 	{"chapter":"THE FIRST SPARK","name":"A Ride Out of Trouble","type":"ENTER_CAR","target":Vector3(0,0,40),"brief":"A tense meeting goes wrong. Reach your red car and get moving before the street fills with trouble.","progress":"Reach your red car and enter the driver's seat","reward":450},
 	{"chapter":"THE FIRST SPARK","name":"The Safehouse Signal","type":"DRIVE_TO","target":Vector3(-40,0,40),"brief":"Your contact has gone quiet. Drive to the safehouse and find out what happened.","progress":"Drive to the safehouse marker","reward":600},
@@ -40,6 +73,9 @@ var last_position := Vector3.ZERO
 var marker: MeshInstance3D
 var police_was_active := false
 var cash_at_start := 0
+var dialogue_lines: Array = []
+var dialogue_cursor := 0
+var dialogue_active := false
 
 func _ready() -> void:
 	_build_campaign()
@@ -63,6 +99,7 @@ func _ready() -> void:
 		marker.position = targets[mission_index] + Vector3.UP * 0.25
 		_reset_objective_tracking()
 		mission_updated.emit(mission_titles[mission_index], _progress_text())
+		_begin_opening_dialogue()
 
 func _build_campaign() -> void:
 	var outer_targets := [
@@ -103,7 +140,7 @@ func _objective_type() -> String:
 	return MISSION_TYPES[mission_index % MISSION_TYPES.size()]
 
 func _process(delta: float) -> void:
-	if completed or player == null or car == null:
+	if completed or player == null or car == null or dialogue_active:
 		return
 	if marker:
 		marker.rotate_y(delta * 1.8)
@@ -146,6 +183,43 @@ func _reset_objective_tracking() -> void:
 	police_was_active = false
 	cash_at_start = int(world.get("cash_total")) if world else 0
 
+func _begin_opening_dialogue() -> void:
+	if mission_index >= OPENING_DIALOGUE.size():
+		dialogue_active = false
+		dialogue_changed.emit("", "", false, 0, 0)
+		return
+	dialogue_lines = OPENING_DIALOGUE[mission_index]
+	dialogue_cursor = 0
+	dialogue_active = true
+	_emit_current_dialogue()
+
+func _emit_current_dialogue() -> void:
+	if dialogue_cursor >= dialogue_lines.size():
+		dialogue_active = false
+		dialogue_changed.emit("", "", false, 0, 0)
+		return
+	var entry: Dictionary = dialogue_lines[dialogue_cursor]
+	dialogue_changed.emit(
+		str(entry["speaker"]),
+		str(entry["line"]),
+		true,
+		dialogue_cursor + 1,
+		dialogue_lines.size()
+	)
+
+func advance_dialogue() -> void:
+	if not dialogue_active:
+		return
+	dialogue_cursor += 1
+	_emit_current_dialogue()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not dialogue_active or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		advance_dialogue()
+		get_viewport().set_input_as_handled()
+
 func _advance() -> void:
 	var completed_index := mission_index
 	mission_index += 1
@@ -165,6 +239,7 @@ func _advance() -> void:
 	marker.position = targets[mission_index] + Vector3.UP * 0.25
 	progress_changed.emit(mission_index, false)
 	mission_updated.emit(mission_titles[mission_index], _progress_text())
+	_begin_opening_dialogue()
 
 func _progress_text() -> String:
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
