@@ -39,6 +39,7 @@ var engine_temperature := 35.0
 var weather_mode := 0
 var overheating := false
 var wheel_nodes: Array[MeshInstance3D] = []
+var wheel_ground_rays: Array[RayCast3D] = []
 var front_wheel_nodes: Array[MeshInstance3D] = []
 var body_visual: MeshInstance3D
 var cabin_visual: MeshInstance3D
@@ -132,6 +133,13 @@ func _ready() -> void:
 			wheel.material_override = wheel_mat
 			add_child(wheel)
 			wheel_nodes.append(wheel)
+			var ground_ray := RayCast3D.new()
+			ground_ray.position = Vector3(side * 1.02, 0.55, axle * 1.25)
+			ground_ray.target_position = Vector3(0.0, -0.9, 0.0)
+			ground_ray.enabled = true
+			ground_ray.exclude_parent = true
+			add_child(ground_ray)
+			wheel_ground_rays.append(ground_ray)
 			if axle == -1:
 				front_wheel_nodes.append(wheel)
 	var lamp_mat := StandardMaterial3D.new()
@@ -505,6 +513,10 @@ func _physics_process(delta: float) -> void:
 	previous_horizontal_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	_update_vehicle_visuals(delta, horizontal_acceleration)
 	move_and_slide()
+	_update_wheel_grounding(delta)
+	if braking and absf(current_speed) > 14.0 and lateral_velocity.length() > 2.0:
+		var wear_rate := 0.075 * clampf(absf(current_speed) / 24.0, 0.5, 1.8) * clampf(lateral_velocity.length() / 5.0, 0.4, 1.5)
+		tyre_condition = maxf(0.0, tyre_condition - wear_rate * delta)
 	if get_slide_collision_count() > 0 and impact_speed > 9.0 and collision_lock <= 0.0:
 		take_damage(int(impact_speed * 1.2))
 		if impact_speed > 15.0:
@@ -515,6 +527,17 @@ func _physics_process(delta: float) -> void:
 		collision_lock = 0.8
 	elif get_slide_collision_count() > 0:
 		lateral_velocity *= 0.5
+
+func _update_wheel_grounding(delta: float) -> void:
+	for index in range(mini(wheel_nodes.size(), wheel_ground_rays.size())):
+		var wheel := wheel_nodes[index]
+		var ground_ray := wheel_ground_rays[index]
+		ground_ray.force_raycast_update()
+		var target_height := 0.43
+		if ground_ray.is_colliding():
+			var local_contact := to_local(ground_ray.get_collision_point())
+			target_height = clampf(local_contact.y + 0.43, 0.22, 0.68)
+		wheel.position.y = lerpf(wheel.position.y, target_height, minf(1.0, delta * 16.0))
 
 func _update_transmission(delta: float, throttle: float) -> void:
 	shift_timer = maxf(0.0, shift_timer - delta)
