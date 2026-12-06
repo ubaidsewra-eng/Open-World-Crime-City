@@ -161,6 +161,7 @@ func _ready() -> void:
 	tower_node.material_override = _make_material(Color(0.92,0.67,0.24))
 	add_child(tower_node)
 	_build_regional_landmark_sets(points)
+	_build_site_signage(points)
 
 func _make_material(tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -322,3 +323,38 @@ func _add_multimesh_batch(batch_name: String, source_mesh: Mesh, transforms: Arr
 	instance.multimesh = batch
 	instance.material_override = _make_material(tint)
 	add_child(instance)
+
+
+func _build_site_signage(points: Array[Dictionary]) -> void:
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.22, 2.8, 0.22)
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(3.8, 1.25, 0.24)
+	var post_transforms: Array[Transform3D] = []
+	var board_transforms: Array[Transform3D] = []
+	var post_material := _make_material(Color(0.16, 0.19, 0.20))
+	var board_material := _make_material(Color(0.10, 0.24, 0.30))
+	for point in points:
+		var site: Vector3 = point.position
+		var facing := Vector3(-site.x, 0.0, -site.z).normalized()
+		var yaw := atan2(facing.x, facing.z)
+		var basis := Basis(Vector3.UP, yaw)
+		var board_center := site + Vector3.UP * 3.25
+		for side in [-1.0, 1.0]:
+			var post_offset := basis * Vector3(side * 1.55, -0.15, 0.0)
+			post_transforms.append(Transform3D(basis, board_center + post_offset))
+		board_transforms.append(Transform3D(basis, board_center))
+		var sign_label := Label3D.new()
+		sign_label.name = "SiteNameSign"
+		sign_label.text = str(point.name).to_upper()
+		sign_label.font_size = 32
+		sign_label.outline_size = 7
+		sign_label.pixel_size = 0.012
+		sign_label.modulate = Color(1.0, 0.91, 0.68)
+		sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign_label.position = board_center + Vector3.UP * 0.05
+		sign_label.rotation.y = yaw
+		sign_label.width = 5.0
+		add_child(sign_label)
+	_add_multimesh_batch("RegionalSiteSignPosts100", post_mesh, post_transforms, Color(0.16, 0.19, 0.20))
+	_add_multimesh_batch("RegionalSiteSignBoards100", board_mesh, board_transforms, Color(0.10, 0.24, 0.30))
