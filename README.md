@@ -13,7 +13,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - High-speed steering is reduced for stability; wheels animate with suspension response.
 - Nitro only boosts forward acceleration and consumes its own reserve; vehicle damage reduces available performance.
 - Mobile driving controls include throttle, brake/reverse, handbrake, nitro, drive mode, cruise, indicators, hazards, horn, ignition and headlights.
-- Engine ignition can be switched off and restarted; an empty fuel tank prevents starting and engine-off coasting remains possible.
+- Engine ignition can be switched off and restarted (keyboard 7); an empty fuel tank prevents starting and engine-off coasting remains possible.
+- Keyboard vehicle shortcuts: 5 drive mode, 6 cruise control, 7 engine ignition, 8 headlights, L camera view.
 - Collision impacts can reduce tyre condition, which reduces grip until a garage repair restores the tyres.
 - Engine temperature, engine state, tyre condition, RPM, gear, drive mode and cruise status appear in driving telemetry.
 
