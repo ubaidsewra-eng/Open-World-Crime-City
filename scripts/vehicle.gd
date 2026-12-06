@@ -390,8 +390,8 @@ func _physics_process(delta: float) -> void:
 			service_braking = true
 		else:
 			throttle = -reverse_pedal
-	var engine_load := absf(throttle) + (0.8 if Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 else 0.0)
-	var cooling_rate := 1.1 if absf(throttle) < 0.05 else 0.25
+	var engine_load := absf(throttle) + (0.18 if cruise_enabled else 0.0) + (0.8 if Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 else 0.0)
+	var cooling_rate := 1.1 if absf(throttle) < 0.05 and not cruise_enabled else 0.25
 	engine_temperature = clampf(engine_temperature + engine_load * 1.6 * delta - cooling_rate * delta, 25.0, 125.0)
 	overheating = engine_temperature >= 100.0
 	if overheating:
@@ -399,7 +399,7 @@ func _physics_process(delta: float) -> void:
 		current_speed = minf(current_speed, max_speed * 0.68)
 	if fuel <= 0.0:
 		throttle = 0.0
-	elif absf(throttle) > 0.05:
+	elif absf(throttle) > 0.05 or cruise_enabled:
 		fuel = maxf(0.0, fuel - 0.32 * mode_fuel_factor * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
 	var braking := Input.is_action_pressed("handbrake")
 	if service_braking or braking or reverse_pedal > 0.05 or forward_pedal > 0.05 or fuel <= 0.0:
