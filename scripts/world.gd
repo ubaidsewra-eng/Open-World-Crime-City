@@ -92,6 +92,7 @@ var active_interior := ""
 var interior_return_position := Vector3.ZERO
 var safehouse_interior := Vector3(500, 0, 500)
 var bank_interior := Vector3(530, 0, 500)
+var regional_road_collision: StaticBody3D
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
@@ -429,15 +430,24 @@ func _is_special_city_plot(block_x: int, block_z: int) -> bool:
 
 
 func _build_expansion_world() -> void:
+	regional_road_collision = StaticBody3D.new()
+	regional_road_collision.name = "RegionalRoadCollisionNetwork"
+	regional_road_collision.collision_layer = 1
+	regional_road_collision.collision_mask = 1
+	add_child(regional_road_collision)
 	var highway_mat := _material(Color(0.055, 0.065, 0.075))
 	var lane_mat := _material(Color(0.92, 0.78, 0.28))
 	_box(Vector3(18, 0.09, 3000), Vector3(0, 0.015, 0), highway_mat)
 	_box(Vector3(3000, 0.09, 18), Vector3(0, 0.015, 0), highway_mat)
 	_box(Vector3(0.22, 0.045, 3000), Vector3(0, 0.075, 0), lane_mat)
 	_box(Vector3(3000, 0.045, 0.22), Vector3(0, 0.075, 0), lane_mat)
+	_add_regional_road_collision(Vector3(18, 0.3, 3000), Vector3(0, 0, 0))
+	_add_regional_road_collision(Vector3(3000, 0.3, 18), Vector3(0, 0, 0))
 	for side in [-1.0, 1.0]:
 		_box(Vector3(14, 0.09, 2000), Vector3(side * 1000.0, 0.02, 0), highway_mat)
 		_box(Vector3(2000, 0.09, 14), Vector3(0, 0.02, side * 1000.0), highway_mat)
+		_add_regional_road_collision(Vector3(14, 0.3, 2000), Vector3(side * 1000.0, 0, 0))
+		_add_regional_road_collision(Vector3(2000, 0.3, 14), Vector3(0, 0, side * 1000.0))
 	_build_outer_region(Vector3(0, 0, -1250), "PINEWOOD NATIONAL FOREST", Color(0.12, 0.29, 0.16), 0)
 	_build_outer_region(Vector3(1120, 0, -1120), "MIRROR LAKE COUNTRY", Color(0.18, 0.42, 0.52), 1)
 	_build_outer_region(Vector3(1250, 0, 0), "REDSTONE MOUNTAIN RANGE", Color(0.39, 0.36, 0.29), 2)
@@ -456,8 +466,21 @@ func _build_expansion_world() -> void:
 		var direction: Vector3 = region.normalized()
 		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
 		road.rotation.y = atan2(direction.x, direction.z)
+		_add_regional_road_collision(Vector3(12, 0.3, 360), road.position, road.rotation.y)
 
 
+
+
+func _add_regional_road_collision(size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
+	if regional_road_collision == null:
+		return
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	collision.position = position + Vector3.UP * -0.025
+	collision.rotation.y = yaw
+	regional_road_collision.add_child(collision)
 
 
 func _build_regional_infrastructure() -> void:
@@ -466,6 +489,7 @@ func _build_regional_infrastructure() -> void:
 	var support_mat := _material(Color(0.31, 0.34, 0.36))
 	# Mirror Lake bridge: a raised, collidable crossing between the north-shore settlements.
 	_box(Vector3(210, 0.7, 16), Vector3(1120, 0.55, -1120), bridge_mat)
+	_add_regional_road_collision(Vector3(210, 0.3, 16), Vector3(1120, 0.55, -1120))
 	for side in [-1.0, 1.0]:
 		_box(Vector3(210, 1.0, 0.45), Vector3(1120, 1.25, -1120 + side * 8.0), rail_mat)
 	for x_offset in [-85.0, -35.0, 35.0, 85.0]:
@@ -473,8 +497,10 @@ func _build_regional_infrastructure() -> void:
 	# Short raised approaches meet the shoreline on both ends.
 	for side in [-1.0, 1.0]:
 		_box(Vector3(24, 0.45, 16), Vector3(1003.0 if side < 0.0 else 1237.0, 0.22, -1120), bridge_mat)
+		_add_regional_road_collision(Vector3(24, 0.3, 16), Vector3(1003.0 if side < 0.0 else 1237.0, 0.22, -1120))
 	# Suncoast causeway links the two island-side settlements across the lagoon.
 	_box(Vector3(300, 0.65, 14), Vector3(0, 0.48, 1250), bridge_mat)
+	_add_regional_road_collision(Vector3(300, 0.3, 14), Vector3(0, 0.48, 1250))
 	for side in [-1.0, 1.0]:
 		_box(Vector3(300, 0.9, 0.4), Vector3(0, 1.0, 1250 + side * 7.0), rail_mat)
 	for x_offset in [-105.0, -55.0, 0.0, 55.0, 105.0]:
@@ -496,9 +522,12 @@ func _build_regional_infrastructure() -> void:
 			_box(Vector3(absf(a.x - b.x) + 12.0, 0.16, 10), midpoint, mountain_road)
 		else:
 			_box(Vector3(10, 0.16, absf(a.z - b.z) + 12.0), midpoint, mountain_road)
+		_add_regional_road_collision(Vector3(absf(a.x - b.x) + 12.0 if absf(a.x - b.x) > 0.1 else 10.0, 0.3, absf(a.z - b.z) + 12.0 if absf(a.x - b.x) <= 0.1 else 10.0), midpoint)
 	# A rural crossroad links the Greenhaven farm cluster to its access road.
 	_box(Vector3(150, 0.16, 9), Vector3(-1120, 0.08, -1120), mountain_road)
 	_box(Vector3(9, 0.16, 120), Vector3(-1120, 0.08, -1120), mountain_road)
+	_add_regional_road_collision(Vector3(150, 0.3, 9), Vector3(-1120, 0.08, -1120))
+	_add_regional_road_collision(Vector3(9, 0.3, 120), Vector3(-1120, 0.08, -1120))
 
 
 func _build_regional_airfield_and_port() -> void:
@@ -510,8 +539,11 @@ func _build_regional_airfield_and_port() -> void:
 	var glass := _material(Color(0.18, 0.36, 0.48))
 	# Dustland Regional Airfield, positioned clear of the two desert settlements.
 	_box(Vector3(230, 0.12, 34), Vector3(-1250, 0.08, -245), asphalt)
+	_add_regional_road_collision(Vector3(230, 0.3, 34), Vector3(-1250, 0.08, -245))
 	_box(Vector3(72, 0.1, 22), Vector3(-1125, 0.07, -205), asphalt)
+	_add_regional_road_collision(Vector3(72, 0.3, 22), Vector3(-1125, 0.07, -205))
 	_box(Vector3(44, 0.12, 36), Vector3(-1120, 0.08, -255), concrete)
+	_add_regional_road_collision(Vector3(44, 0.3, 36), Vector3(-1120, 0.08, -255))
 	for x_offset in range(-105, 106, 30):
 		_box(Vector3(1.0, 0.035, 2.4), Vector3(-1250 + float(x_offset), 0.16, -245), white)
 	_box(Vector3(34, 0.12, 24), Vector3(-1088, 0.08, -245), concrete)
@@ -525,9 +557,13 @@ func _build_regional_airfield_and_port() -> void:
 			_box(Vector3(0.7, 0.8, 0.7), Vector3(-1250 + x_offset, 0.4, -245 + side * 20.0), yellow)
 	# Silvermist Harbour: two piers, a quay road and compact cargo facilities.
 	_box(Vector3(180, 0.16, 12), Vector3(-1000, 0.1, 1280), asphalt)
+	_add_regional_road_collision(Vector3(180, 0.3, 12), Vector3(-1000, 0.1, 1280))
 	_box(Vector3(100, 0.55, 18), Vector3(-1015, 0.32, 1302), concrete)
+	_add_regional_road_collision(Vector3(100, 0.3, 18), Vector3(-1015, 0.32, 1302))
 	_box(Vector3(12, 0.55, 86), Vector3(-1060, 0.32, 1350), concrete)
 	_box(Vector3(12, 0.55, 86), Vector3(-970, 0.32, 1350), concrete)
+	_add_regional_road_collision(Vector3(12, 0.3, 86), Vector3(-1060, 0.32, 1350))
+	_add_regional_road_collision(Vector3(12, 0.3, 86), Vector3(-970, 0.32, 1350))
 	_box(Vector3(36, 7, 24), Vector3(-1015, 3.6, 1260), hangar)
 	_box(Vector3(16, 5, 0.3), Vector3(-1015, 2.8, 1247.7), glass)
 	for crane_x in [-1060.0, -970.0]:
@@ -538,6 +574,7 @@ func _build_regional_airfield_and_port() -> void:
 		_box(Vector3(0.5, 7, 0.5), Vector3(lamp_x, 3.5, 1280), white)
 	# A short coastal connector ties the harbour quay into the regional road.
 	_box(Vector3(9, 0.14, 105), Vector3(-1000, 0.08, 1170), asphalt)
+	_add_regional_road_collision(Vector3(9, 0.3, 105), Vector3(-1000, 0.08, 1170))
 
 
 func _build_region_settlements() -> void:
@@ -585,9 +622,12 @@ func _build_region_settlement(center: Vector3, settlement_name: String, tint: Co
 		var connector_direction: Vector3 = center - nearest_hub
 		var connector := _box(Vector3(9, 0.08, nearest_distance), (center + nearest_hub) * 0.5 + Vector3(0, 0.035, 0), road_mat)
 		connector.rotation.y = atan2(connector_direction.x, connector_direction.z)
+		_add_regional_road_collision(Vector3(9, 0.3, nearest_distance), connector.position, connector.rotation.y)
 	# A compact two-street village layout joins the regional access road.
 	_box(Vector3(8, 0.08, 150), center + Vector3(0, 0.035, 0), road_mat)
 	_box(Vector3(92, 0.08, 7), center + Vector3(0, 0.04, 0), road_mat)
+	_add_regional_road_collision(Vector3(8, 0.3, 150), center + Vector3(0, 0.035, 0))
+	_add_regional_road_collision(Vector3(92, 0.3, 7), center + Vector3(0, 0.04, 0))
 	_box(Vector3(10, 0.06, 154), center + Vector3(0, 0.01, 0), shoulder_mat)
 	_box(Vector3(96, 0.06, 9), center + Vector3(0, 0.015, 0), shoulder_mat)
 	for side in [-1.0, 1.0]:
@@ -611,7 +651,45 @@ func _build_region_settlement(center: Vector3, settlement_name: String, tint: Co
 		3:
 			_box(Vector3(18, 0.7, 8), center + Vector3(0, 0.5, 55), _material(Color(0.48,0.38,0.25)))
 			_box(Vector3(2, 4, 2), center + Vector3(0, 2.5, 55), _material(Color(0.68,0.72,0.73)))
+	_build_settlement_road_details(center, settlement_name, style)
 	_add_landmark_sign(center + Vector3(0, 14, -72), settlement_name)
+
+func _build_settlement_road_details(center: Vector3, settlement_name: String, style: int) -> void:
+	var pole_mat := _material(Color(0.15, 0.17, 0.18))
+	var lamp_mat := _material(Color(0.98, 0.82, 0.52))
+	var line_mat := _material(Color(0.88, 0.86, 0.72))
+	var sign_mat := _material(Color(0.08, 0.25, 0.29))
+	for side_x in [-1.0, 1.0]:
+		for side_z in [-1.0, 1.0]:
+			var lamp_pos := center + Vector3(side_x * 9.0, 0.0, side_z * 9.0)
+			_box(Vector3(0.22, 5.8, 0.22), lamp_pos + Vector3(0, 2.9, 0), pole_mat)
+			_box(Vector3(1.1, 0.16, 0.32), lamp_pos + Vector3(0.45, 5.65, 0), lamp_mat)
+	for dash_index in range(6):
+		var z_offset := -58.0 + float(dash_index) * 22.0
+		_box(Vector3(0.18, 0.035, 3.8), center + Vector3(0, 0.11, z_offset), line_mat)
+	for bar_index in range(6):
+		var x_offset := -25.0 + float(bar_index) * 10.0
+		_box(Vector3(5.5, 0.04, 0.65), center + Vector3(x_offset, 0.12, -5.2), line_mat)
+		_box(Vector3(5.5, 0.04, 0.65), center + Vector3(x_offset, 0.12, 5.2), line_mat)
+	var entry_sign := _box(Vector3(8.0, 2.0, 0.22), center + Vector3(0, 4.2, -78.0), sign_mat)
+	entry_sign.name = "SettlementEntrySign"
+	var entry_label := Label3D.new()
+	entry_label.name = "SettlementEntryName"
+	entry_label.text = settlement_name
+	entry_label.font_size = 24
+	entry_label.outline_size = 5
+	entry_label.pixel_size = 0.009
+	entry_label.modulate = Color(1.0, 0.91, 0.7)
+	entry_label.position = center + Vector3(0, 4.2, -77.8)
+	entry_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(entry_label)
+	if style == 2:
+		_box(Vector3(0.7, 3.0, 0.7), center + Vector3(-11, 1.5, 28), _material(Color(0.16, 0.42, 0.3)))
+		_box(Vector3(0.7, 3.0, 0.7), center + Vector3(11, 1.5, 28), _material(Color(0.16, 0.42, 0.3)))
+	elif style == 3:
+		_box(Vector3(1.0, 2.5, 1.0), center + Vector3(-12, 1.25, 30), _material(Color(0.62, 0.68, 0.7)))
+		_box(Vector3(1.0, 2.5, 1.0), center + Vector3(12, 1.25, 30), _material(Color(0.62, 0.68, 0.7)))
+
 
 func _build_outer_region(center: Vector3, region_name: String, tint: Color, kind: int) -> void:
 	var ground_mesh := PlaneMesh.new()
