@@ -230,6 +230,16 @@ transmission_toggle={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":92)]
 }
+
+parking_brake={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":80)]
+}
+
+speed_limiter={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":59)]
+}
 garage_select={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":48)]
