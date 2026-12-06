@@ -8,6 +8,14 @@ var start_position := Vector3.ZERO
 var impact_cooldown := 0.0
 var near_miss_cooldown := 0.0
 var stopped_for_signal := false
+@export var traffic_acceleration := 3.2
+@export var traffic_braking := 8.5
+@export var following_distance := 5.0
+@export var decision_interval := 0.25
+var current_speed := 0.0
+var decision_timer := 0.0
+var cached_traffic: Array[Node] = []
+var cached_lights: Array[Node] = []
 
 signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
@@ -18,6 +26,8 @@ func _ready() -> void:
 	add_to_group("city_traffic")
 	start_position = position
 	rng.randomize()
+	current_speed = speed
+	decision_timer = rng.randf_range(0.0, decision_interval)
 	rotation.y = atan2(-travel_axis.normalized().x, -travel_axis.normalized().z)
 	var body := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -96,34 +106,53 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	impact_cooldown = maxf(0.0, impact_cooldown - delta)
 	near_miss_cooldown = maxf(0.0, near_miss_cooldown - delta)
-	var safe_speed := speed
+	decision_timer -= delta
+	if decision_timer <= 0.0:
+		decision_timer = decision_interval
+		cached_traffic = get_tree().get_nodes_in_group("city_traffic")
+		cached_lights = get_tree().get_nodes_in_group("city_traffic_lights")
+		_update_driving_decision()
+	var acceleration_rate := traffic_braking if current_speed > speed else traffic_acceleration
+	current_speed = move_toward(current_speed, speed if not stopped_for_signal else 0.0, acceleration_rate * delta)
 	var forward := travel_axis.normalized()
-	for other in get_tree().get_nodes_in_group("city_traffic"):
-		if other == self:
-			continue
-		var offset: Vector3 = other.global_position - global_position
-		var ahead := offset.dot(forward)
-		if ahead > 0.0 and ahead < 8.0 and absf(offset.cross(forward).y) < 2.8:
-			safe_speed = minf(safe_speed, maxf(0.0, (ahead - 4.5) * 1.1))
-	stopped_for_signal = false
-	for light in get_tree().get_nodes_in_group("city_traffic_lights"):
-		var to_light: Vector3 = light.global_position - global_position
-		var ahead := to_light.dot(forward)
-		var lateral := absf(to_light.cross(forward).y)
-		if ahead > 0.0 and ahead < 12.0 and lateral < 3.0 and not light.traffic_go:
-			safe_speed = 0.0
-			stopped_for_signal = true
-			break
-	var braking := safe_speed < speed * 0.92
+	var braking := current_speed < speed * 0.92
 	if brake_lamp_left:
 		brake_lamp_left.visible = braking
 		brake_lamp_right.visible = braking
-	position += forward * safe_speed * delta
+	position += forward * current_speed * delta
 	# Keep avenue traffic circulating inside the expanded playable city.
 	if absf(position.z) > travel_limit:
 		position.z = -signf(position.z) * travel_limit
 	if absf(position.x) > travel_limit:
 		position.x = -signf(position.x) * travel_limit
+
+func _update_driving_decision() -> void:
+	var forward := travel_axis.normalized()
+	var safe_speed := speed
+	stopped_for_signal = false
+	for other in cached_traffic:
+		if other == self or not is_instance_valid(other):
+			continue
+		var offset: Vector3 = other.global_position - global_position
+		var ahead := offset.dot(forward)
+		var lateral := absf(offset.cross(forward).y)
+		if ahead > 0.0 and ahead < 18.0 and lateral < 2.8:
+			var gap_ratio := clampf((ahead - following_distance) / 13.0, 0.0, 1.0)
+			safe_speed = minf(safe_speed, speed * gap_ratio)
+	for light in cached_lights:
+		if not is_instance_valid(light):
+			continue
+		var to_light: Vector3 = light.global_position - global_position
+		var ahead := to_light.dot(forward)
+		var lateral := absf(to_light.cross(forward).y)
+		if ahead > 0.0 and ahead < 16.0 and lateral < 3.0 and not light.traffic_go:
+			safe_speed = 0.0
+			stopped_for_signal = true
+			break
+	if safe_speed < current_speed:
+		current_speed = move_toward(current_speed, safe_speed, traffic_braking * decision_interval)
+	else:
+		current_speed = move_toward(current_speed, safe_speed, traffic_acceleration * decision_interval)
 
 func _on_near_miss_body_entered(body: Node3D) -> void:
 	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
