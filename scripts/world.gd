@@ -1060,7 +1060,131 @@ func _build_outer_region(center: Vector3, region_name: String, tint: Color, kind
 				var dune := _box(Vector3(42, 5 + float(i % 3) * 2, 30), center + Vector3(-100 + float(i) * 24, 2.5, float((i % 3) * 38 - 40)), _material(Color(0.69, 0.52, 0.31)))
 				dune.rotation.y = float(i) * 0.22
 			_box(Vector3(22, 10, 16), center + Vector3(0, 5, 0), _material(Color(0.52, 0.4, 0.29)))
+	_build_region_biome_props(center, kind)
 	_add_landmark_sign(center + Vector3(0, 28, -145), region_name)
+
+
+func _build_region_biome_props(center: Vector3, kind: int) -> void:
+	# Lightweight, non-colliding MultiMesh scenery gives every outer biome
+	# a recognizable silhouette without creating hundreds of physics bodies.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261206 + kind * 7919
+	var trunk_transforms: Array[Transform3D] = []
+	var canopy_transforms: Array[Transform3D] = []
+	var ground_detail_transforms: Array[Transform3D] = []
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.22
+	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.height = 2.0
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.0
+	canopy_mesh.height = 2.0
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 1.0
+	rock_mesh.height = 2.0
+	var detail_mesh := BoxMesh.new()
+	detail_mesh.size = Vector3(1.0, 1.0, 1.0)
+	var trunk_color := Color(0.27, 0.17, 0.1)
+	var canopy_color := Color(0.12, 0.31, 0.15)
+	var detail_color := Color(0.42, 0.43, 0.34)
+
+	match kind:
+		0:
+			trunk_color = Color(0.25, 0.16, 0.1)
+			canopy_color = Color(0.09, 0.25, 0.12)
+			detail_color = Color(0.18, 0.32, 0.16)
+		1:
+			trunk_color = Color(0.37, 0.31, 0.2)
+			canopy_color = Color(0.16, 0.39, 0.3)
+			detail_color = Color(0.62, 0.64, 0.52)
+		2, 3:
+			trunk_color = Color(0.34, 0.31, 0.27)
+			canopy_color = Color(0.48, 0.43, 0.36)
+			detail_color = Color(0.38, 0.35, 0.31)
+		4:
+			trunk_color = Color(0.48, 0.31, 0.16)
+			canopy_color = Color(0.13, 0.39, 0.22)
+			detail_color = Color(0.73, 0.65, 0.43)
+		5:
+			trunk_color = Color(0.28, 0.22, 0.14)
+			canopy_color = Color(0.22, 0.34, 0.2)
+			detail_color = Color(0.36, 0.47, 0.31)
+		6:
+			trunk_color = Color(0.25, 0.42, 0.2)
+			canopy_color = Color(0.31, 0.48, 0.23)
+			detail_color = Color(0.68, 0.54, 0.34)
+		7:
+			trunk_color = Color(0.32, 0.22, 0.13)
+			canopy_color = Color(0.16, 0.34, 0.14)
+			detail_color = Color(0.53, 0.61, 0.28)
+
+	for index in range(52):
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := rng.randf_range(72.0, 205.0)
+		var offset := Vector2(cos(angle), sin(angle)) * radius
+		# Keep scenery clear of the main north/south and east/west access lanes.
+		if absf(offset.x) < 16.0 or absf(offset.y) < 16.0:
+			continue
+		var position := center + Vector3(offset.x, 0.0, offset.y)
+		if kind in [0, 7, 4]:
+			var height := rng.randf_range(5.5, 9.0) if kind != 4 else rng.randf_range(8.0, 12.0)
+			trunk_transforms.append(Transform3D(
+				Basis.IDENTITY.scaled(Vector3(0.28, height * 0.5, 0.28)),
+				position + Vector3.UP * height * 0.5
+			))
+			var crown_scale := Vector3(3.4, 3.0, 3.4) if kind != 4 else Vector3(4.2, 1.25, 4.2)
+			canopy_transforms.append(Transform3D(
+				Basis.IDENTITY.scaled(crown_scale),
+				position + Vector3.UP * (height + (2.0 if kind != 4 else 0.2))
+			))
+		elif kind in [1, 5]:
+			var reed_height := rng.randf_range(1.3, 3.2)
+			trunk_transforms.append(Transform3D(
+				Basis.IDENTITY.scaled(Vector3(0.12, reed_height * 0.5, 0.12)),
+				position + Vector3.UP * reed_height * 0.5
+			))
+			if index % 3 == 0:
+				ground_detail_transforms.append(Transform3D(
+					Basis.IDENTITY.scaled(Vector3(1.8, 0.35, 1.5)),
+					position + Vector3.UP * 0.18
+				))
+		elif kind in [2, 3]:
+			var rock_scale := Vector3(
+				rng.randf_range(2.0, 5.0),
+				rng.randf_range(1.1, 3.8),
+				rng.randf_range(2.0, 5.0)
+			)
+			ground_detail_transforms.append(Transform3D(
+				Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(rock_scale),
+				position + Vector3.UP * rock_scale.y * 0.45
+			))
+		elif kind == 6:
+			var cactus_height := rng.randf_range(2.2, 4.8)
+			trunk_transforms.append(Transform3D(
+				Basis.IDENTITY.scaled(Vector3(0.42, cactus_height * 0.5, 0.42)),
+				position + Vector3.UP * cactus_height * 0.5
+			))
+			if index % 2 == 0:
+				ground_detail_transforms.append(Transform3D(
+					Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(0.22, 1.0, 0.22)),
+					position + Vector3.UP * cactus_height * 0.58
+				))
+	# Greenhaven gets visible crop rows in addition to scattered farm trees.
+	if kind == 7:
+		for row in range(9):
+			for column in range(12):
+				var crop_position := center + Vector3(-92.0 + float(column) * 16.0, 0.45, 55.0 + float(row) * 10.0)
+				ground_detail_transforms.append(Transform3D(
+					Basis(Vector3.UP, 0.0).scaled(Vector3(0.28, 0.9, 0.28)),
+					crop_position
+				))
+	var detail_material_color := detail_color
+	if kind in [2, 3]:
+		_add_world_multimesh_batch("BiomeRockClusters_%d" % kind, rock_mesh, ground_detail_transforms, detail_material_color)
+	else:
+		_add_world_multimesh_batch("BiomeGroundDetails_%d" % kind, detail_mesh, ground_detail_transforms, detail_material_color)
+	_add_world_multimesh_batch("BiomeTrunksAndPlants_%d" % kind, trunk_mesh, trunk_transforms, trunk_color)
+	_add_world_multimesh_batch("BiomeCanopies_%d" % kind, canopy_mesh, canopy_transforms, canopy_color)
 
 
 func _build_landmark_districts() -> void:
