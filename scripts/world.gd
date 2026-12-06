@@ -481,7 +481,24 @@ func _build_region_settlement(center: Vector3, settlement_name: String, tint: Co
 	var road_mat := _material(Color(0.09, 0.10, 0.10))
 	var shoulder_mat := _material(Color(0.48, 0.45, 0.37))
 	var building_mat := _material(tint)
-	# A short access road and a compact two-street village layout.
+	# Connect the settlement to its nearest regional highway hub.
+	var region_centers: Array[Vector3] = [
+		Vector3(0,0,-1250), Vector3(1120,0,-1120), Vector3(1250,0,0), Vector3(1120,0,1120),
+		Vector3(0,0,1250), Vector3(-1120,0,1120), Vector3(-1250,0,0), Vector3(-1120,0,-1120)
+	]
+	var nearest_hub: Vector3 = region_centers[0]
+	var nearest_distance: float = center.distance_to(nearest_hub)
+	for candidate in region_centers:
+		var candidate_position: Vector3 = candidate
+		var candidate_distance: float = center.distance_to(candidate_position)
+		if candidate_distance < nearest_distance:
+			nearest_hub = candidate_position
+			nearest_distance = candidate_distance
+	if nearest_distance > 1.0:
+		var connector_direction: Vector3 = center - nearest_hub
+		var connector := _box(Vector3(9, 0.08, nearest_distance), (center + nearest_hub) * 0.5 + Vector3(0, 0.035, 0), road_mat)
+		connector.rotation.y = atan2(connector_direction.x, connector_direction.z)
+	# A compact two-street village layout joins the regional access road.
 	_box(Vector3(8, 0.08, 150), center + Vector3(0, 0.035, 0), road_mat)
 	_box(Vector3(92, 0.08, 7), center + Vector3(0, 0.04, 0), road_mat)
 	_box(Vector3(10, 0.06, 154), center + Vector3(0, 0.01, 0), shoulder_mat)
