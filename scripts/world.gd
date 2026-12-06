@@ -2726,6 +2726,9 @@ func _build_regional_arterial_and_rail_network() -> void:
 	var rail_bed_transforms: Array[Transform3D] = []
 	var town_centers: Array[Vector2] = []
 	var region_angles: Array[float] = []
+	var arterial_access_roads: Array[Transform3D] = []
+	var arterial_access_mesh := BoxMesh.new()
+	arterial_access_mesh.size = Vector3(12,0.12,1)
 	for region_index in range(8):
 		var angle := -PI * 0.5 + float(region_index) * PI / 4.0
 		var center := Vector2(cos(angle),sin(angle)) * 900.0
@@ -2779,6 +2782,42 @@ func _build_regional_arterial_and_rail_network() -> void:
 		station_label.position = station_position + Vector3(0,15,0)
 		station_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(station_label)
+	# Each town receives a real road connection from its nearest outer street edge to the perimeter highway.
+	for region_index in range(8):
+		var center: Vector2 = town_centers[region_index]
+		var rotation: float = region_angles[region_index] - PI * 0.5
+		var best_position := Vector2.ZERO
+		var best_grid_x := 0
+		var best_grid_z := 0
+		var best_boundary_gap := INF
+		for grid_x in range(25):
+			for grid_z in range(10):
+				var local_x := -216.0 + float(grid_x) * 18.0
+				var local_z := -72.0 + float(grid_z) * 16.0
+				var candidate := center + Vector2(local_x,local_z).rotated(rotation)
+				var gap_x := 1000.0 - absf(candidate.x)
+				var gap_z := 1000.0 - absf(candidate.y)
+				var boundary_gap := minf(gap_x,gap_z)
+				if gap_x >= 0.0 and gap_z >= 0.0 and boundary_gap < best_boundary_gap:
+					best_boundary_gap = boundary_gap
+					best_position = candidate
+					best_grid_x = grid_x
+					best_grid_z = grid_z
+		var boundary := best_position
+		if 1000.0 - absf(best_position.x) <= 1000.0 - absf(best_position.y):
+			boundary.x = signf(best_position.x) * 1000.0
+		else:
+			boundary.y = signf(best_position.y) * 1000.0
+		var access_delta := boundary - best_position
+		var access_length := access_delta.length()
+		if access_length > 0.5:
+			var access_yaw := atan2(access_delta.x,access_delta.y)
+			var access_basis := Basis(Vector3.UP,access_yaw)
+			var access_mid := (best_position + boundary) * 0.5
+			var access_position := Vector3(access_mid.x,0.045,access_mid.y)
+			arterial_access_roads.append(Transform3D(access_basis.scaled(Vector3(1,1,access_length)),access_position))
+			_add_regional_road_collision(Vector3(12,0.3,access_length),access_position,access_yaw)
+	_add_world_multimesh_batch("RegionalArterialHighwayAccessRoads8",arterial_access_mesh,arterial_access_roads,Color(0.075,0.085,0.095))
 	# Railway loop is outside the residential estates; eight radial spurs connect all regional stations.
 	var outer_rail_points: Array[Vector2] = []
 	for region_index in range(8):
