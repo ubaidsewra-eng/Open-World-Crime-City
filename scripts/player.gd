@@ -8,7 +8,20 @@ signal weapon_changed(name: String, current_ammo: int, capacity: int)
 
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
+@export var crouch_speed := 3.2
 @export var jump_velocity := 5.2
+@export var ground_acceleration := 26.0
+@export var sprint_acceleration := 32.0
+@export var ground_deceleration := 34.0
+@export var air_acceleration := 8.0
+@export var air_control := 0.55
+@export var turn_speed := 12.0
+@export var coyote_duration := 0.14
+@export var jump_buffer_duration := 0.16
+@export var sprint_stamina_cost := 22.0
+@export var stamina_regeneration := 18.0
+var coyote_timer := 0.0
+var jump_buffer_timer := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var active := true
 var vehicle: Node3D
@@ -78,6 +91,7 @@ func _physics_process(delta: float) -> void:
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	if not active:
 		return
+
 	_set_crouch(Input.is_action_pressed("crouch"))
 	if Input.is_action_just_pressed("attack"):
 		attack()
@@ -87,32 +101,62 @@ func _physics_process(delta: float) -> void:
 		reload_weapon()
 	if Input.is_action_just_pressed("weapon_next"):
 		switch_weapon()
+
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer_timer = jump_buffer_duration
+	else:
+		jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
+	if is_on_floor():
+		coyote_timer = coyote_duration
+	else:
+		coyote_timer = maxf(0.0, coyote_timer - delta)
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump") and not crouching:
+	elif velocity.y < 0.0:
+		velocity.y = -0.5
+
+	if jump_buffer_timer > 0.0 and coyote_timer > 0.0 and not crouching:
 		velocity.y = jump_velocity
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
+
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var has_move_input := direction.length_squared() > 0.01
+	var sprinting := has_move_input and Input.is_action_pressed("sprint") and stamina > 0.5 and not crouching
+	var target_speed := crouch_speed if crouching else (sprint_speed if sprinting else walk_speed)
+	var target_velocity := direction * target_speed
+	var acceleration := ground_acceleration
+	if sprinting:
+		acceleration = sprint_acceleration
+	if not is_on_floor():
+		acceleration = air_acceleration * air_control
+	if has_move_input:
+		velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
+		velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
+		var target_rotation := atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, target_rotation, minf(1.0, turn_speed * delta))
+	else:
+		var braking := ground_deceleration if is_on_floor() else air_acceleration * 0.35
+		velocity.x = move_toward(velocity.x, 0.0, braking * delta)
+		velocity.z = move_toward(velocity.z, 0.0, braking * delta)
+
+	if sprinting:
+		stamina = maxf(0.0, stamina - sprint_stamina_cost * delta)
+	else:
+		stamina = minf(100.0, stamina + stamina_regeneration * delta)
+
 	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and stamina >= 20.0 and is_on_floor():
-		dodge_direction = direction if direction.length() > 0.1 else -global_transform.basis.z
+		dodge_direction = direction if has_move_input else -global_transform.basis.z
 		dodge_timer = 0.22
 		dodge_cooldown = 1.15
 		stamina -= 20.0
 		damage_lock = maxf(damage_lock, 0.35)
-	if direction.length() > 0.1:
-		var sprinting := Input.is_action_pressed("sprint") and stamina > 1.0
-		var speed := 3.2 if crouching else (sprint_speed if sprinting else walk_speed)
-		stamina = maxf(0.0, stamina - 24.0 * delta) if sprinting else minf(100.0, stamina + 15.0 * delta)
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
-		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
-	else:
-		stamina = minf(100.0, stamina + 18.0 * delta)
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	if dodge_timer > 0.0:
 		velocity.x = dodge_direction.x * 15.0
 		velocity.z = dodge_direction.z * 15.0
+
 	var falling := not is_on_floor()
 	if falling:
 		fall_peak_speed = maxf(fall_peak_speed, -velocity.y)
@@ -121,6 +165,7 @@ func _physics_process(delta: float) -> void:
 		if fall_peak_speed > 14.0:
 			take_damage(mini(45, int((fall_peak_speed - 12.0) * 3.0)))
 		fall_peak_speed = 0.0
+
 	if Input.is_action_just_pressed("interact"):
 		var nearest: CityVehicle
 		var nearest_distance := 4.0
