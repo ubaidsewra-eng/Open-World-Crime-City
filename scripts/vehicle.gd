@@ -75,6 +75,7 @@ var mode_acceleration_factor := 1.0
 var mode_fuel_factor := 1.0
 var cruise_enabled := false
 var cruise_speed := 0.0
+var first_person_view := false
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
@@ -324,6 +325,8 @@ func _physics_process(delta: float) -> void:
 		elif current_speed > 5.0 and fuel > 0.0:
 			cruise_enabled = true
 			cruise_speed = current_speed
+	if Input.is_action_just_pressed("camera_view"):
+		first_person_view = not first_person_view
 	if Input.is_action_just_pressed("drive_mode"):
 		drive_mode_index = (drive_mode_index + 1) % 3
 		match drive_mode_index:
@@ -438,8 +441,11 @@ func _physics_process(delta: float) -> void:
 	if camera:
 		var target_fov := lerpf(74.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 		camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
-		var camera_target := Vector3(0.0, 3.4 + clampf(absf(current_speed) / maxf(1.0, max_speed) * 0.45, 0.0, 0.45), 7.5 + clampf(absf(current_speed) * 0.035, 0.0, 1.0))
-		camera.position = camera.position.lerp(camera_target, minf(1.0, delta * 2.8))
+		var chase_camera_target := Vector3(0.0, 3.4 + clampf(absf(current_speed) / maxf(1.0, max_speed) * 0.45, 0.0, 0.45), 7.5 + clampf(absf(current_speed) * 0.035, 0.0, 1.0))
+		var camera_target := Vector3(0.0, -0.12, -0.28) if first_person_view else chase_camera_target
+		camera.position = camera.position.lerp(camera_target, minf(1.0, delta * 3.5))
+		var camera_pitch := deg_to_rad(-2.0) if first_person_view else deg_to_rad(-17.0)
+		camera.rotation.x = lerpf(camera.rotation.x, camera_pitch, minf(1.0, delta * 3.5))
 	steering_input = move_toward(steering_input, steer, steering_response * delta)
 	if (left_signal and steering_input < -0.35) or (right_signal and steering_input > 0.35):
 		signal_steer_timer += delta
