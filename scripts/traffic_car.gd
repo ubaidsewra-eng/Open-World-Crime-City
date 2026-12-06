@@ -234,7 +234,7 @@ func _try_lane_change(forward: Vector3) -> void:
 				continue
 			var relative: Vector3 = other.global_position - global_position
 			var ahead := relative.dot(forward)
-			var lateral := relative.dot(side) - offset
+			var lateral: float = relative.dot(side) - float(offset)
 			if absf(lateral) < 2.6 and ahead > -7.0 and ahead < 18.0:
 				clear = false
 				break
