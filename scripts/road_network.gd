@@ -436,6 +436,35 @@ func _build_regional_arterial_town_nodes() -> void:
 					_connect(point_id,point_id - 10)
 				if grid_z > 0:
 					_connect(point_id,point_id - 1)
+		# Join the outward edge of this town to the perimeter highway.
+		var best_position := Vector2.ZERO
+		var best_grid_x := 0
+		var best_grid_z := 0
+		var best_boundary_gap := INF
+		for grid_x in range(25):
+			for grid_z in range(10):
+				var local_x := -216.0 + float(grid_x) * 18.0
+				var local_z := -72.0 + float(grid_z) * 16.0
+				var candidate := center + Vector2(local_x,local_z).rotated(rotation)
+				var gap_x := 1000.0 - absf(candidate.x)
+				var gap_z := 1000.0 - absf(candidate.y)
+				var boundary_gap := minf(gap_x,gap_z)
+				if gap_x >= 0.0 and gap_z >= 0.0 and boundary_gap < best_boundary_gap:
+					best_boundary_gap = boundary_gap
+					best_position = candidate
+					best_grid_x = grid_x
+					best_grid_z = grid_z
+		var boundary := best_position
+		if 1000.0 - absf(best_position.x) <= 1000.0 - absf(best_position.y):
+			boundary.x = signf(best_position.x) * 1000.0
+		else:
+			boundary.y = signf(best_position.y) * 1000.0
+		var access_id := 35000 + region_index
+		graph.add_point(access_id,boundary)
+		var highway_id := graph.get_closest_point(boundary)
+		_connect(access_id,highway_id)
+		var outer_grid_id := 32000 + region_index * 250 + best_grid_x * 10 + best_grid_z
+		_connect(access_id,outer_grid_id)
 		# Each station address joins the nearest physical street junction.
 		var station_position := center + Vector2(27.0,16.0).rotated(rotation)
 		var station_id := 34000 + region_index
