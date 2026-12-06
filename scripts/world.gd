@@ -761,6 +761,55 @@ func _build_region_settlement(center: Vector3, settlement_name: String, tint: Co
 		3:
 			_box(Vector3(18, 0.7, 8), center + Vector3(0, 0.5, 55), _material(Color(0.48,0.38,0.25)))
 			_box(Vector3(2, 4, 2), center + Vector3(0, 2.5, 55), _material(Color(0.68,0.72,0.73)))
+
+	# Extend every outer settlement with a collidable perimeter street loop.
+	# The loop sits beyond the existing houses and connects to all four street arms.
+	var loop_points: Array[Vector3] = [
+		center + Vector3(0, 0, -95), center + Vector3(70, 0, -95),
+		center + Vector3(70, 0, 0), center + Vector3(70, 0, 95),
+		center + Vector3(0, 0, 95), center + Vector3(-70, 0, 95),
+		center + Vector3(-70, 0, 0), center + Vector3(-70, 0, -95)
+	]
+	var loop_road_mat := _material(Color(0.075, 0.085, 0.09))
+	for segment_index in range(loop_points.size()):
+		var start_point: Vector3 = loop_points[segment_index]
+		var end_point: Vector3 = loop_points[(segment_index + 1) % loop_points.size()]
+		var segment_delta := end_point - start_point
+		var segment_length := segment_delta.length()
+		var segment_yaw := atan2(segment_delta.x, segment_delta.z)
+		var segment_midpoint := (start_point + end_point) * 0.5 + Vector3(0, 0.035, 0)
+		_box(Vector3(7.0, 0.08, segment_length), segment_midpoint, loop_road_mat).rotation.y = segment_yaw
+		_add_regional_road_collision(Vector3(7.0, 0.3, segment_length), segment_midpoint, segment_yaw)
+	# Four short links join the old cross streets to the new perimeter loop.
+	var loop_connectors := [
+		[center + Vector3(0, 0, -75), center + Vector3(0, 0, -95)],
+		[center + Vector3(0, 0, 75), center + Vector3(0, 0, 95)],
+		[center + Vector3(-46, 0, 0), center + Vector3(-70, 0, 0)],
+		[center + Vector3(46, 0, 0), center + Vector3(70, 0, 0)]
+	]
+	for connector in loop_connectors:
+		var connector_start: Vector3 = connector[0]
+		var connector_end: Vector3 = connector[1]
+		var connector_delta := connector_end - connector_start
+		var connector_length := connector_delta.length()
+		var connector_yaw := atan2(connector_delta.x, connector_delta.z)
+		var connector_midpoint := (connector_start + connector_end) * 0.5 + Vector3(0, 0.035, 0)
+		_box(Vector3(7.0, 0.08, connector_length), connector_midpoint, loop_road_mat).rotation.y = connector_yaw
+		_add_regional_road_collision(Vector3(7.0, 0.3, connector_length), connector_midpoint, connector_yaw)
+	# Add marked pedestrian-safe edge crossings at the four street connections.
+	var crossing_mat := _material(Color(0.88, 0.86, 0.74))
+	for crossing_index in range(4):
+		var crossing_center: Vector3 = [
+			center + Vector3(0, 0.12, -84),
+			center + Vector3(0, 0.12, 84),
+			center + Vector3(-58, 0.12, 0),
+			center + Vector3(58, 0.12, 0)
+		][crossing_index]
+		for stripe_index in range(4):
+			if crossing_index < 2:
+				_box(Vector3(4.8, 0.035, 0.55), crossing_center + Vector3(-2.4 + stripe_index * 1.6, 0, 0), crossing_mat)
+			else:
+				_box(Vector3(0.55, 0.035, 4.8), crossing_center + Vector3(0, 0, -2.4 + stripe_index * 1.6), crossing_mat)
 	_build_settlement_road_details(center, settlement_name, style)
 	_add_landmark_sign(center + Vector3(0, 14, -72), settlement_name)
 
