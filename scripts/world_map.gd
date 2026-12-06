@@ -15,6 +15,10 @@ const SETTLEMENT_POINTS := [
 	{"name":"SANDRIFT","pos":Vector2(-1300,-70)}, {"name":"CACTUS WELLS","pos":Vector2(-1190,75)},
 	{"name":"MILLBROOK","pos":Vector2(-1190,-1180)}, {"name":"ORCHARD BEND","pos":Vector2(-1040,-1080)}
 ]
+const FACILITY_POINTS := [
+	{"name":"DUSTLAND AIRFIELD","pos":Vector2(-1250,-245),"color":Color(0.98,0.88,0.42)},
+	{"name":"SILVERMIST HARBOUR","pos":Vector2(-1000,1300),"color":Color(0.35,0.86,1.0)}
+]
 const REGION_POINTS := [
 	{"name":"PINEWOOD FOREST","pos":Vector2(0, -1250)},
 	{"name":"MIRROR LAKE","pos":Vector2(1120, -1120)},
@@ -106,6 +110,11 @@ func _draw() -> void:
 		var point: Vector2 = _world_to_map(region.pos, area, scale)
 		draw_circle(point, 5.0, Color(1.0, 0.69, 0.24))
 		draw_string(ThemeDB.fallback_font, point + Vector2(7, -7), region.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.9, 0.7))
+	# New regional transport facilities.
+	for facility in FACILITY_POINTS:
+		var facility_pos: Vector2 = _world_to_map(facility.pos, area, scale)
+		draw_circle(facility_pos, 5.5, facility.color)
+		draw_string(ThemeDB.fallback_font, facility_pos + Vector2(7, 13), facility.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.95, 1.0))
 	# Existing major city landmarks.
 	var landmarks := [
 		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
