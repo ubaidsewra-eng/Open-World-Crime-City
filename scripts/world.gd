@@ -446,12 +446,54 @@ func _build_expansion_world() -> void:
 	_build_outer_region(Vector3(-1250, 0, 0), "DUSTLAND DESERT", Color(0.58, 0.45, 0.28), 6)
 	_build_outer_region(Vector3(-1120, 0, -1120), "GREENHAVEN FARMLANDS", Color(0.34, 0.48, 0.25), 7)
 	_build_region_settlements()
+	_build_regional_infrastructure()
 	for region in [Vector3(0, 0, -1250), Vector3(1120, 0, -1120), Vector3(1250, 0, 0), Vector3(1120, 0, 1120), Vector3(0, 0, 1250), Vector3(-1120, 0, 1120), Vector3(-1250, 0, 0), Vector3(-1120, 0, -1120)]:
 		var direction: Vector3 = region.normalized()
 		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
 		road.rotation.y = atan2(direction.x, direction.z)
 
 
+
+
+func _build_regional_infrastructure() -> void:
+	var bridge_mat := _material(Color(0.24, 0.27, 0.29))
+	var rail_mat := _material(Color(0.48, 0.53, 0.57))
+	var support_mat := _material(Color(0.31, 0.34, 0.36))
+	# Mirror Lake bridge: a raised, collidable crossing between the north-shore settlements.
+	_box(Vector3(210, 0.7, 16), Vector3(1120, 0.55, -1120), bridge_mat)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(210, 1.0, 0.45), Vector3(1120, 1.25, -1120 + side * 8.0), rail_mat)
+	for x_offset in [-85.0, -35.0, 35.0, 85.0]:
+		_box(Vector3(3.0, 5.0, 3.0), Vector3(1120 + x_offset, -2.0, -1120), support_mat)
+	# Short raised approaches meet the shoreline on both ends.
+	for side in [-1.0, 1.0]:
+		_box(Vector3(24, 0.45, 16), Vector3(1003.0 if side < 0.0 else 1237.0, 0.22, -1120), bridge_mat)
+	# Suncoast causeway links the two island-side settlements across the lagoon.
+	_box(Vector3(300, 0.65, 14), Vector3(0, 0.48, 1250), bridge_mat)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(300, 0.9, 0.4), Vector3(0, 1.0, 1250 + side * 7.0), rail_mat)
+	for x_offset in [-105.0, -55.0, 0.0, 55.0, 105.0]:
+		_box(Vector3(2.8, 4.5, 2.8), Vector3(x_offset, -1.7, 1250), support_mat)
+	# A stepped mountain pass road gives the Redstone region a distinct route.
+	var mountain_road := _material(Color(0.12, 0.13, 0.14))
+	var pass_points := [
+		Vector3(1150, 0.08, -105), Vector3(1190, 0.08, -105),
+		Vector3(1190, 0.08, -55), Vector3(1230, 0.08, -55),
+		Vector3(1230, 0.08, 5), Vector3(1270, 0.08, 5),
+		Vector3(1270, 0.08, 65), Vector3(1310, 0.08, 65),
+		Vector3(1310, 0.08, 115)
+	]
+	for i in range(pass_points.size() - 1):
+		var a: Vector3 = pass_points[i]
+		var b: Vector3 = pass_points[i + 1]
+		var midpoint := (a + b) * 0.5
+		if absf(a.x - b.x) > 0.1:
+			_box(Vector3(absf(a.x - b.x) + 12.0, 0.16, 10), midpoint, mountain_road)
+		else:
+			_box(Vector3(10, 0.16, absf(a.z - b.z) + 12.0), midpoint, mountain_road)
+	# A rural crossroad links the Greenhaven farm cluster to its access road.
+	_box(Vector3(150, 0.16, 9), Vector3(-1120, 0.08, -1120), mountain_road)
+	_box(Vector3(9, 0.16, 120), Vector3(-1120, 0.08, -1120), mountain_road)
 
 func _build_region_settlements() -> void:
 	# Sixteen new named settlements, positioned inside the eight existing outer regions.
