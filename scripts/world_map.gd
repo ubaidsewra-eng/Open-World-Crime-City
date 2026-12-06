@@ -5,6 +5,16 @@ var map_open := false
 var map_button: Button
 var previous_m_key := false
 const WORLD_HALF := 1600.0
+const SETTLEMENT_POINTS := [
+	{"name":"TRAILWATCH","pos":Vector2(-82,-1230)}, {"name":"TIMBERLINE","pos":Vector2(82,-1270)},
+	{"name":"BLUEWATER","pos":Vector2(1060,-1150)}, {"name":"NORTHSHORE","pos":Vector2(1175,-1050)},
+	{"name":"QUARRYSIDE","pos":Vector2(1190,-70)}, {"name":"SUMMIT PASS","pos":Vector2(1310,70)},
+	{"name":"CANYON GATE","pos":Vector2(1050,1110)}, {"name":"MESA CROSSING","pos":Vector2(1180,1180)},
+	{"name":"PELICAN KEY","pos":Vector2(-75,1200)}, {"name":"CORAL POINT","pos":Vector2(80,1300)},
+	{"name":"REEDWATER","pos":Vector2(-1150,1050)}, {"name":"MARSHLIGHT","pos":Vector2(-1050,1180)},
+	{"name":"SANDRIFT","pos":Vector2(-1300,-70)}, {"name":"CACTUS WELLS","pos":Vector2(-1190,75)},
+	{"name":"MILLBROOK","pos":Vector2(-1190,-1180)}, {"name":"ORCHARD BEND","pos":Vector2(-1040,-1080)}
+]
 const REGION_POINTS := [
 	{"name":"PINEWOOD FOREST","pos":Vector2(0, -1250)},
 	{"name":"MIRROR LAKE","pos":Vector2(1120, -1120)},
@@ -77,6 +87,10 @@ func _draw() -> void:
 		for z in grid:
 			var point := _world_to_map(Vector2(float(x) * 40.0 + 20.0, float(z) * 40.0 + 20.0), area, scale)
 			draw_circle(point, 2.4, Color(0.34, 0.86, 1.0))
+	# New settlement markers, separate from the original 100 city sites.
+	for settlement in SETTLEMENT_POINTS:
+		var settlement_pos: Vector2 = _world_to_map(settlement.pos, area, scale)
+		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
 	# Outer region markers and names.
 	for region in REGION_POINTS:
 		var point: Vector2 = _world_to_map(region.pos, area, scale)
