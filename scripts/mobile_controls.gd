@@ -121,6 +121,7 @@ func _build_overlay() -> void:
 	_add_driving_button("HORN", "horn", Vector2(-106, -340), Vector2(32, 32))
 	_add_driving_button("ENGINE", "engine_toggle", Vector2(-72, -340), Vector2(32, 32))
 	_add_driving_button("LIGHTS", "headlights_toggle", Vector2(-38, -340), Vector2(32, 32))
+	_add_driving_button("DOORS", "door_toggle", Vector2(-4, -340), Vector2(32, 32))
 	set_driving(false)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
