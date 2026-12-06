@@ -1407,6 +1407,7 @@ func _spawn_vehicle() -> void:
 	car.set_weather(weather_mode)
 	var blue_car = CAR_SCRIPT.new()
 	blue_car.vehicle_label = "BLUE COUPE"
+	blue_car.handling_profile = 2
 	blue_car.paint_color = Color(0.04, 0.22, 0.85)
 	blue_car.max_speed = 32.0
 	blue_car.position = Vector3(43, 0.8, 5)
@@ -1414,6 +1415,7 @@ func _spawn_vehicle() -> void:
 	blue_car.set_weather(weather_mode)
 	var yellow_car = CAR_SCRIPT.new()
 	yellow_car.vehicle_label = "YELLOW TAXI"
+	yellow_car.handling_profile = 1
 	yellow_car.paint_color = Color(0.95, 0.68, 0.04)
 	yellow_car.max_speed = 24.0
 	yellow_car.position = Vector3(-43, 0.8, 5)
