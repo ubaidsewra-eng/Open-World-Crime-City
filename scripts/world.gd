@@ -1903,7 +1903,7 @@ func _add_business_touch_button(parent: Node, caption: String, action: String) -
 	business_touch_buttons[action] = button
 
 func _update_business_touch_buttons() -> void:
-	var nearby := business_manager != null and business_manager.nearby_index >= 0
+	var nearby: bool = business_manager != null and business_manager.nearby_index >= 0
 	for action in business_touch_buttons:
 		var button: Button = business_touch_buttons[action]
 		button.visible = nearby
