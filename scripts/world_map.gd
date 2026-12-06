@@ -12,6 +12,8 @@ var map_center := Vector2.ZERO
 var zoom_in_button: Button
 var zoom_out_button: Button
 var recenter_button: Button
+var last_drag_position := Vector2.ZERO
+var touch_drag_active := false
 const WORLD_HALF := 1600.0
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const SETTLEMENT_POINTS := [
@@ -181,12 +183,29 @@ func _world_to_map(point: Vector2, area: Rect2, scale: float) -> Vector2:
 func _gui_input(event: InputEvent) -> void:
 	if not map_open:
 		return
-	var screen_position := Vector2.ZERO
+	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
+	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
 	if event is InputEventMouseButton:
-		if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+		if event.button_index != MOUSE_BUTTON_LEFT:
 			return
-		screen_position = event.position
-	elif event is InputEventScreenTouch:
+		if event.pressed:
+			last_drag_position = event.position
+			return
+		return
+	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
+			return
+		map_center -= event.relative / maxf(scale, 0.0001)
+		queue_redraw()
+		accept_event()
+		return
+	if event is InputEventScreenDrag:
+		map_center -= event.relative / maxf(scale, 0.0001)
+		queue_redraw()
+		accept_event()
+		return
+	var screen_position := Vector2.ZERO
+	if event is InputEventScreenTouch:
 		if not event.pressed:
 			return
 		screen_position = event.position
@@ -213,22 +232,7 @@ func _draw() -> void:
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0)
 	draw_rect(area, Color(0.12, 0.19, 0.16), true)
 	draw_rect(area, Color(0.35, 0.65, 0.68), false, 2.0)
-	# Render the same connected A-star road graph used by GPS. This keeps
-	# the overview map aligned with the navigable network instead of relying
-	# only on hand-drawn illustrative roads.
-	if world and world.gps and world.gps.road_network:
-		var road_graph: AStar2D = world.gps.road_network.graph
-		var road_lines := PackedVector2Array()
-		for point_id in road_graph.get_point_ids():
-			var road_start: Vector2 = road_graph.get_point_position(point_id)
-			for connected_id in road_graph.get_point_connections(point_id):
-				if int(point_id) >= int(connected_id):
-					continue
-				var road_finish: Vector2 = road_graph.get_point_position(connected_id)
-				road_lines.append(_world_to_map(road_start, area, scale))
-				road_lines.append(_world_to_map(road_finish, area, scale))
-		if not road_lines.is_empty():
-			draw_multiline(road_lines, Color(0.62, 0.73, 0.67, 0.48), 1.0)
+
 	# Central city road grid and the cross-country highway network.
 	# The central-city streets stop at the real city boundary (±600 m).
 	for road in range(-15, 16):
