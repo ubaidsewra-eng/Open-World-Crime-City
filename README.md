@@ -565,3 +565,11 @@ The drivable vehicle controller supports five selectable-by-configuration handli
 - Driving status now reports fuel, tyre condition, body health, door state, engine state and driving assists.
 
 - First-person driving now includes a cockpit dashboard, a steering wheel that follows steering input, and a live instrument readout for speed, gear, RPM and fuel. The instrument display changes warning color at low fuel or critical vehicle health.
+
+## Driving update
+
+- The driving controller now supports automatic and manual five-speed transmission, with gear-up/down controls on the `]` and `[` keys and transmission mode on the `\\` key.
+- Manual gears limit speed by gear, while the RPM readout responds to the selected gear and throttle.
+- Handbrake behavior is tuned for controlled rear-traction loss and drifting rather than acting like a second full-strength foot brake.
+- ABS now pulses under hard braking, and the handling model tracks wheel slip for traction-control and stability assistance.
+- Wet and adverse weather reduce grip; tyre wear and tyre condition continue to affect traction.
