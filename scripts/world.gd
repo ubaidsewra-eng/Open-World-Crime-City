@@ -92,6 +92,7 @@ var low_health_alerted := false
 var side_jobs: CitySideJobs
 var business_manager
 var business_label: Label
+var business_touch_buttons: Dictionary = {}
 var saved_business_portfolio: Dictionary = {}
 var saved_packages: Array[int] = []
 var package_label: Label
@@ -139,6 +140,7 @@ func _process(delta: float) -> void:
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
 	if business_label and business_manager:
 		business_label.text = business_manager.get_summary() + " | B BUY / U UPGRADE / C COLLECT / H STAFF / O STOCK / K DELIVERY"
+		_update_business_touch_buttons()
 	if side_job_label:
 		if side_jobs and side_jobs.active:
 			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
@@ -1883,6 +1885,54 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "SAFEHOUSE", "safehouse")
 	_add_touch_button(mobile, "BANK +", "bank_deposit")
 	_add_touch_button(mobile, "BANK -", "bank_withdraw")
+	_add_business_touch_button(mobile, "BUY BUSINESS", "buy")
+	_add_business_touch_button(mobile, "UPGRADE BUSINESS", "upgrade")
+	_add_business_touch_button(mobile, "COLLECT PROFITS", "collect")
+	_add_business_touch_button(mobile, "HIRE STAFF", "staff")
+	_add_business_touch_button(mobile, "RESTOCK BUSINESS", "stock")
+	_add_business_touch_button(mobile, "START DELIVERY", "delivery")
+
+func _add_business_touch_button(parent: Node, caption: String, action: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(76, 42)
+	button.add_theme_font_size_override("font_size", 13)
+	button.visible = false
+	button.pressed.connect(_on_business_touch_action.bind(action))
+	parent.add_child(button)
+	business_touch_buttons[action] = button
+
+func _update_business_touch_buttons() -> void:
+	var nearby := business_manager != null and business_manager.nearby_index >= 0
+	for action in business_touch_buttons:
+		var button: Button = business_touch_buttons[action]
+		button.visible = nearby
+	if not nearby:
+		return
+	var item: Dictionary = business_manager.portfolio[str(business_manager.nearby_index)]
+	if business_touch_buttons.has("buy"):
+		business_touch_buttons["buy"].visible = not bool(item.get("owned", false))
+	for action in ["upgrade", "collect", "staff", "stock", "delivery"]:
+		if business_touch_buttons.has(action):
+			business_touch_buttons[action].visible = bool(item.get("owned", false))
+
+func _on_business_touch_action(action: String) -> void:
+	if business_manager == null or business_manager.nearby_index < 0:
+		return
+	var index: int = business_manager.nearby_index
+	match action:
+		"buy":
+			business_manager.purchase(index)
+		"upgrade":
+			business_manager.upgrade(index)
+		"collect":
+			business_manager.collect(index)
+		"staff":
+			business_manager.hire_staff(index)
+		"stock":
+			business_manager.restock(index)
+		"delivery":
+			business_manager.start_delivery(index)
 
 func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
