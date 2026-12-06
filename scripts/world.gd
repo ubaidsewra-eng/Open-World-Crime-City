@@ -2186,6 +2186,21 @@ func _start_gps() -> void:
 		gps.destinations.append({"name": str(discovery.name), "position": discovery.position})
 	for service in _get_regional_service_sites():
 		gps.destinations.append({"name": service.name, "position": service.position})
+	# Add clear GPS targets for every new trade district, residential estate and rail station.
+	var trade_names := ["PINEWOOD","MIRROR LAKE","REDSTONE","GRAND CANYON","SUNCOAST","SILVERMIST","DUSTLAND","GREENHAVEN"]
+	var estate_names := ["PINEWOOD HEIGHTS","MIRROR SHORE","REDSTONE VILLAGE","CANYON VIEW","SUNCOAST GARDENS","SILVERMIST MEADOWS","DUSTLAND TERRACES","GREENHAVEN PARK"]
+	var station_names := ["PINEWOOD CENTRAL","MIRROR LAKE EXCHANGE","REDSTONE TERMINAL","CANYON GATE STATION","SUNCOAST CENTRAL","SILVERMIST EXCHANGE","DUSTLAND TERMINAL","GREENHAVEN CENTRAL"]
+	for region_index in range(8):
+		var regional_angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var trade_center := Vector2(cos(regional_angle),sin(regional_angle)) * 850.0
+		var estate_center := Vector2(cos(regional_angle),sin(regional_angle)) * 1250.0
+		gps.destinations.append({"name": trade_names[region_index] + " TRADE DISTRICT", "position": Vector3(trade_center.x,0,trade_center.y)})
+		gps.destinations.append({"name": estate_names[region_index], "position": Vector3(estate_center.x,0,estate_center.y)})
+		var town_angle := -PI * 0.5 + float(region_index) * PI / 4.0
+		var town_center := Vector2(cos(town_angle),sin(town_angle)) * 900.0
+		var town_rotation := town_angle - PI * 0.5
+		var station_position := town_center + Vector2(27.0,16.0).rotated(town_rotation)
+		gps.destinations.append({"name": station_names[region_index] + " RAIL STATION", "position": Vector3(station_position.x,0,station_position.y)})
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
