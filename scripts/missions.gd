@@ -250,10 +250,10 @@ func _restore_mission_checkpoint() -> void:
 	if not checkpoint_valid or player == null or car == null:
 		return
 	if car.get("driver") == player and not checkpoint_player_was_driving:
-		car.exit_vehicle()
+		car.call("exit_vehicle")
 	car.global_transform = checkpoint_car_transform
 	if checkpoint_player_was_driving and car.get("driver") != player:
-		car.enter_vehicle(player)
+		car.call("enter_vehicle", player)
 	player.global_transform = checkpoint_player_transform
 	car.set("velocity", Vector3.ZERO)
 	player.set("velocity", Vector3.ZERO)
