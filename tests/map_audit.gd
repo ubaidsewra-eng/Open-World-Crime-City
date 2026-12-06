@@ -174,8 +174,21 @@ func _run_audit() -> void:
 		_fail("GPS custom waypoint created duplicate destination entries")
 		return
 	var final_route_point: Vector2 = gps_test.route_points[gps_test.route_points.size() - 1]
-	if final_route_point.distance_to(Vector2(-1500, -1500)) > 0.1:
-		_fail("GPS custom waypoint route ended at the wrong map coordinate")
+	var expected_final_road: Vector2 = graph.get_point_position(graph.get_closest_point(Vector2(-1500, -1500)))
+	if final_route_point.distance_to(expected_final_road) > 0.1:
+		_fail("GPS custom map waypoint route did not end at the nearest road node")
+		return
+	# Moving far from the route must trigger a fresh route from the player's
+	# current area, without changing the selected destination.
+	gps_test_player.global_position = Vector3(1500, 0, -1500)
+	gps_test._process(2.0)
+	var reroute_start: Vector2 = gps_test.route_points[0]
+	var expected_reroute_start: Vector2 = graph.get_point_position(graph.get_closest_point(Vector2(1500, -1500)))
+	if reroute_start.distance_to(expected_reroute_start) > 0.1:
+		_fail("GPS off-route recovery did not rebuild the route from the player's area")
+		return
+	if gps_test.target_name != "AUDIT MAP WAYPOINT 2":
+		_fail("GPS rerouting changed the selected destination")
 		return
 	gps_test.queue_free()
 	gps_test_player.queue_free()
