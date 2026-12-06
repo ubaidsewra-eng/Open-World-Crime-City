@@ -411,3 +411,14 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - GPS direction guidance follows the next route waypoint instead of always pointing directly at the destination.
 - The full-screen map draws the calculated route in cyan, following the city street grid.
 - The route graph currently covers the central 1.2 km city grid. Regional highways, settlement streets and landmark access roads still need to be joined into one continuous world-wide navigation graph.
+
+
+## Full-world regional GPS network expansion
+- Expanded the A* navigation graph beyond the central city to cover the outer highway loop and regional landmark access network.
+- Added 1,000 intermediate navigation waypoints: ten per each of the 100 regional discovery access roads.
+- Added the 100 regional discovery sites as graph nodes and all 8 regional hubs as connected routing nodes.
+- Added a 4-sided perimeter highway loop with 84 sampled loop nodes, plus four highway spurs joining it to the central-city grid.
+- Added 16 settlement access nodes and 2 transport-facility access nodes.
+- All 100 regional discovery sites are now selectable GPS destinations.
+- GPS map paths can now route across the connected city / perimeter / regional discovery graph instead of being restricted to the central city grid.
+- This is a navigation representation of the existing road layout; it does not create new physical roads or guarantee vehicle AI lane-level navigation.
