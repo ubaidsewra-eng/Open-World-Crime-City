@@ -28,6 +28,8 @@ var police: CityPolice
 var police_dispatch: CityPoliceDispatch
 var missions: CityMissionManager
 var mission_label: Label
+var mission_progress_label: Label
+var mission_retry_button: Button
 var dialogue_panel: PanelContainer
 var dialogue_speaker_label: Label
 var dialogue_line_label: Label
@@ -1547,6 +1549,7 @@ func _start_missions() -> void:
 	missions.dialogue_changed.connect(_on_dialogue_changed)
 	missions.reward_earned.connect(_on_mission_reward)
 	missions.progress_changed.connect(_on_mission_progress_changed)
+	missions.objective_progress_changed.connect(_on_objective_progress_changed)
 	add_child(missions)
 
 func _on_mission_progress_changed(index: int, is_complete: bool) -> void:
@@ -1554,9 +1557,18 @@ func _on_mission_progress_changed(index: int, is_complete: bool) -> void:
 	saved_missions_complete = is_complete
 	_save_game()
 
+
 func _on_mission_updated(title: String, progress: String) -> void:
 	if mission_label:
 		mission_label.text = title + " — " + progress
+
+func _on_objective_progress_changed(progress: String) -> void:
+	if mission_progress_label:
+		mission_progress_label.text = progress
+
+func _on_mission_retry_pressed() -> void:
+	if missions:
+		missions.retry_current_mission()
 
 func _on_mission_reward(amount: int) -> void:
 	cash_total += amount
@@ -1658,20 +1670,32 @@ func _build_hud() -> void:
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
 	mission_label.position = Vector2(18, 182)
+	layer.add_child(mission_label)
+	mission_progress_label = Label.new()
+	mission_progress_label.text = "MISSION STATUS: PREPARING"
+	mission_progress_label.position = Vector2(18, 208)
+	mission_progress_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(mission_progress_label)
+	mission_retry_button = Button.new()
+	mission_retry_button.text = "RESTART MISSION  •  R"
+	mission_retry_button.position = Vector2(18, 232)
+	mission_retry_button.custom_minimum_size = Vector2(190, 30)
+	mission_retry_button.pressed.connect(_on_mission_retry_pressed)
+	layer.add_child(mission_retry_button)
 	_build_dialogue_panel(layer)
 	speed_label = Label.new()
 	speed_label.text = "SPEED: 0 km/h"
-	speed_label.position = Vector2(18, 256)
+	speed_label.position = Vector2(18, 276)
 	speed_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(speed_label)
 	transmission_label = Label.new()
 	transmission_label.text = "DRIVE: --"
-	transmission_label.position = Vector2(18, 308)
+	transmission_label.position = Vector2(18, 328)
 	transmission_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(transmission_label)
 	stamina_label = Label.new()
 	stamina_label.text = "STAMINA: 100%"
-	stamina_label.position = Vector2(18, 282)
+	stamina_label.position = Vector2(18, 302)
 	stamina_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(stamina_label)
 	status_label = Label.new()
