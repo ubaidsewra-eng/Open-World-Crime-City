@@ -365,3 +365,8 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Updated the full-screen map to draw the new settlement-to-region road links.
 - No additional place names were introduced in this update; existing city and settlement names remain unchanged.
 - Roads are currently straight prototype connectors; terrain-following curves, bridges, intersections, traffic lanes and road signage remain future polish work.
+
+## Regional road infrastructure
+- Added a raised, collidable bridge across Mirror Lake between the north-shore settlements.
+- Added a raised Suncoast lagoon causeway with guardrails and support pillars.
+- Added a switchback-style Redstone mountain pass road and a Greenhaven rural crossroad.
