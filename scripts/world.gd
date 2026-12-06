@@ -467,8 +467,71 @@ func _build_expansion_world() -> void:
 		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
 		road.rotation.y = atan2(direction.x, direction.z)
 		_add_regional_road_collision(Vector3(12, 0.3, 360), road.position, road.rotation.y)
+	_build_region_hub_connectors()
 
 
+
+
+
+func _build_region_hub_connectors() -> void:
+	# Eight collidable roads close the final gap between each regional hub
+	# and the perimeter highway. Their endpoints match the navigation graph.
+	var centers := [
+		Vector3(0, 0, -1250), Vector3(1120, 0, -1120),
+		Vector3(1250, 0, 0), Vector3(1120, 0, 1120),
+		Vector3(0, 0, 1250), Vector3(-1120, 0, 1120),
+		Vector3(-1250, 0, 0), Vector3(-1120, 0, -1120)
+	]
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(14.0, 0.12, 1.0)
+	var shoulder_mesh := BoxMesh.new()
+	shoulder_mesh.size = Vector3(0.9, 0.16, 1.0)
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3(0.22, 0.04, 5.0)
+	var reflector_mesh := BoxMesh.new()
+	reflector_mesh.size = Vector3(0.3, 0.62, 0.3)
+	var road_transforms: Array[Transform3D] = []
+	var shoulder_transforms: Array[Transform3D] = []
+	var dash_transforms: Array[Transform3D] = []
+	var reflector_transforms: Array[Transform3D] = []
+	for center in centers:
+		var boundary := Vector3(
+			clampf(center.x, -1000.0, 1000.0),
+			0.0,
+			clampf(center.z, -1000.0, 1000.0)
+		)
+		var delta := center - boundary
+		var length := delta.length()
+		if length < 1.0:
+			continue
+		var direction := delta / length
+		var yaw := atan2(direction.x, direction.z)
+		var basis := Basis(Vector3.UP, yaw)
+		var midpoint := (center + boundary) * 0.5 + Vector3.UP * 0.09
+		road_transforms.append(Transform3D(basis.scaled(Vector3(1.0, 1.0, length)), midpoint))
+		for side in [-1.0, 1.0]:
+			shoulder_transforms.append(Transform3D(
+				basis.scaled(Vector3(1.0, 1.0, length)),
+				midpoint + basis * Vector3(side * 7.45, 0.0, 0.0)
+			))
+		var dash_count := int(length / 16.0)
+		for dash_index in range(dash_count):
+			var offset := -length * 0.5 + 8.0 + float(dash_index) * 16.0
+			dash_transforms.append(Transform3D(
+				basis, midpoint + basis * Vector3(0.0, 0.09, offset)
+			))
+		var reflector_count := int(length / 28.0)
+		for marker_index in range(reflector_count):
+			var offset := -length * 0.5 + 14.0 + float(marker_index) * 28.0
+			for side in [-1.0, 1.0]:
+				reflector_transforms.append(Transform3D(
+					basis, midpoint + basis * Vector3(side * 8.0, 0.34, offset)
+				))
+		_add_regional_road_collision(Vector3(14.0, 0.34, length), midpoint, yaw)
+	_add_multimesh_batch("RegionalHubConnectorRoads8", road_mesh, road_transforms, Color(0.055, 0.065, 0.075))
+	_add_multimesh_batch("RegionalHubConnectorShoulders16", shoulder_mesh, shoulder_transforms, Color(0.42, 0.41, 0.36))
+	_add_multimesh_batch("RegionalHubConnectorLaneDashes", dash_mesh, dash_transforms, Color(0.92, 0.78, 0.28))
+	_add_multimesh_batch("RegionalHubConnectorReflectors", reflector_mesh, reflector_transforms, Color(0.96, 0.76, 0.28))
 
 
 func _add_regional_road_collision(size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
