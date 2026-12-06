@@ -11,6 +11,7 @@ const TRAFFIC_DIRECTOR_SCRIPT = preload("res://scripts/traffic_director.gd")
 const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
 const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
 const BUSINESS_SCRIPT = preload("res://scripts/business_manager.gd")
+const ACHIEVEMENTS_SCRIPT = preload("res://scripts/achievements.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
@@ -96,6 +97,11 @@ var business_manager
 var business_label: Label
 var business_touch_buttons: Dictionary = {}
 var saved_business_portfolio: Dictionary = {}
+var saved_achievement_data: Dictionary = {}
+var achievement_manager: CityAchievementManager
+var achievement_label: Label
+var last_achievement_position := Vector3.ZERO
+var achievement_districts_seen: Array[String] = []
 var saved_packages: Array[int] = []
 var package_label: Label
 var side_job_label: Label
@@ -123,6 +129,18 @@ func _process(delta: float) -> void:
 	if clock_hud:
 		var hour := int(world_clock * 24.0)
 		clock_hud.text = "TIME: %02d:%02d" % [hour, int(fposmod(world_clock * 1440.0, 60.0))]
+	if player and achievement_manager:
+		if last_achievement_position != Vector3.ZERO:
+			var travelled := player.global_position.distance_to(last_achievement_position)
+			if travelled < 20.0:
+				achievement_manager.record("distance_m", int(travelled))
+		last_achievement_position = player.global_position
+		var current_district := _district_name(player.global_position)
+		if not achievement_districts_seen.has(current_district):
+			achievement_districts_seen.append(current_district)
+			achievement_manager.set_stat("districts_seen", achievement_districts_seen.size())
+		if achievement_label:
+			achievement_label.text = achievement_manager.get_summary()
 	if player and minimap:
 		minimap.set("player_position", player.global_position)
 		minimap.set("player_rotation", player.global_rotation.y)
@@ -308,6 +326,7 @@ func _ready() -> void:
 	_spawn_traffic_and_cash()
 	_spawn_hidden_packages()
 	_build_hud()
+	_start_achievements()
 	_build_world_map()
 	_start_missions()
 	_start_side_jobs()
@@ -1680,6 +1699,9 @@ func _on_near_miss_reward(amount: int) -> void:
 
 func _on_cash_collected(amount: int) -> void:
 	cash_total += amount
+	if achievement_manager and amount > 0:
+		achievement_manager.record("cash_earned", amount)
+		achievement_manager.record("cash_pickups")
 	if amount > 0:
 		_award_xp(maxi(1, int(amount / 10)))
 	if money_label:
@@ -1748,6 +1770,8 @@ func _on_mission_vehicle_destroyed() -> void:
 
 func _on_mission_reward(amount: int) -> void:
 	cash_total += amount
+	if achievement_manager:
+		achievement_manager.record("missions", 1)
 	_award_xp(maxi(20, int(amount / 8)))
 	if money_label:
 		money_label.text = "CASH: $" + str(cash_total)
@@ -2456,6 +2480,8 @@ func _on_hidden_package_collected(package_id: int, reward: int) -> void:
 	if saved_packages.has(package_id):
 		return
 	saved_packages.append(package_id)
+	if achievement_manager:
+		achievement_manager.set_stat("packages", saved_packages.size())
 	cash_total += reward
 	_award_xp(50 + package_id * 5)
 	if saved_packages.size() == package_total:
@@ -2463,6 +2489,29 @@ func _on_hidden_package_collected(package_id: int, reward: int) -> void:
 		_notify("ALL 12 PACKAGES FOUND — $1000 BONUS!")
 	else:
 		_notify("HIDDEN PACKAGE FOUND — $%d" % reward)
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	_save_game()
+
+func _start_achievements() -> void:
+	achievement_manager = ACHIEVEMENTS_SCRIPT.new() as CityAchievementManager
+	achievement_manager.name = "AchievementManager"
+	achievement_manager.achievement_unlocked.connect(_on_achievement_unlocked)
+	achievement_manager.restore_save_data(saved_achievement_data)
+	achievement_manager.set_stat("player_level", player_level)
+	achievement_manager.set_stat("packages", saved_packages.size())
+	add_child(achievement_manager)
+	achievement_label = Label.new()
+	achievement_label.name = "AchievementProgressLabel"
+	achievement_label.text = achievement_manager.get_summary()
+	achievement_label.position = Vector2(18, 236)
+	achievement_label.add_theme_font_size_override("font_size", 13)
+	achievement_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.28))
+	get_tree().root.add_child(achievement_label)
+
+func _on_achievement_unlocked(title: String, description: String, reward: int) -> void:
+	cash_total += reward
+	_notify("ACHIEVEMENT UNLOCKED: %s — %s | +$%d" % [title, description, reward])
 	if money_label:
 		money_label.text = "CASH: $" + str(cash_total)
 	_save_game()
@@ -2479,6 +2528,8 @@ func _start_businesses() -> void:
 
 func _on_business_cash_changed(delta: int) -> void:
 	cash_total = maxi(0, cash_total + delta)
+	if achievement_manager and delta > 0:
+		achievement_manager.record("cash_earned", delta)
 	if business_manager:
 		business_manager.set_cash_balance(cash_total)
 	if money_label:
@@ -2488,6 +2539,12 @@ func _on_business_cash_changed(delta: int) -> void:
 func _on_business_status_changed(message: String) -> void:
 	if not message.is_empty():
 		_notify(message)
+	if achievement_manager and business_manager:
+		var owned_count := 0
+		for item in business_manager.portfolio.values():
+			if item is Dictionary and bool(item.get("owned", false)):
+				owned_count += 1
+		achievement_manager.set_stat("businesses_owned", owned_count)
 
 func _on_business_portfolio_changed(data: Dictionary) -> void:
 	saved_business_portfolio = data.duplicate(true)
@@ -2504,6 +2561,8 @@ func _start_side_jobs() -> void:
 
 func _on_side_job_stats_changed(stats: Dictionary) -> void:
 	saved_side_job_stats = stats.duplicate(true)
+	if achievement_manager:
+		achievement_manager.set_stat("side_jobs", int(stats.get("completed", stats.get("completed_jobs", 0))))
 	_save_game()
 
 func _start_gps() -> void:
@@ -2665,15 +2724,21 @@ func _on_gps_target_changed(target_name: String) -> void:
 
 func _on_gps_arrived(target_name: String) -> void:
 	_notify("GPS ARRIVED: " + target_name)
+	if achievement_manager:
+		achievement_manager.record("gps_arrivals")
 
 func _award_xp(amount: int) -> void:
 	if amount <= 0:
 		return
 	player_xp += amount
+	if achievement_manager:
+		achievement_manager.set_stat("player_level", player_level)
 	var levelled_up := false
 	while player_level < 50 and player_xp >= player_level * 500:
 		player_xp -= player_level * 500
 		player_level += 1
+		if achievement_manager:
+			achievement_manager.set_stat("player_level", player_level)
 		levelled_up = true
 		if player:
 			player.max_health += 5
@@ -2807,6 +2872,7 @@ func _load_save() -> void:
 		saved_campaign_stats = save.get_value("player", "campaign_stats", {}) as Dictionary
 		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
 		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
+		saved_achievement_data = save.get_value("player", "achievements", {}) as Dictionary
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
 		var loaded_weapon_reserve: Array = save.get_value("player", "weapon_reserve", [48, 180, 24])
@@ -2842,6 +2908,8 @@ func _save_game() -> void:
 	save.set_value("player", "campaign_stats", saved_campaign_stats)
 	save.set_value("player", "side_job_stats", saved_side_job_stats)
 	save.set_value("player", "business_portfolio", saved_business_portfolio)
+	if achievement_manager:
+		save.set_value("player", "achievements", achievement_manager.get_save_data())
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "weapon_reserve", saved_weapon_reserve)
