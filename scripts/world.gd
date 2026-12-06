@@ -2531,6 +2531,14 @@ func _build_city_business_frontages() -> void:
 		var column := index % 10
 		var side := -1.0 if row % 2 == 0 else 1.0
 		var position := Vector3(-560.0 + float(column) * 124.0,0.0,side * (690.0 + float(row) * 42.0))
+		var road_start := Vector3(position.x,0.04,side * 600.0)
+		var road_end := position + Vector3(0,0.04,0)
+		var road_delta := road_end - road_start
+		var road_yaw := atan2(road_delta.x,road_delta.z)
+		var road_midpoint := (road_start + road_end) * 0.5
+		var access_road := _box(Vector3(9.0,0.12,road_delta.length() + 1.0),road_midpoint,_material(Color(0.07,0.08,0.09)))
+		access_road.rotation.y = road_yaw
+		_add_regional_road_collision(Vector3(9.0,0.3,road_delta.length() + 1.0),road_midpoint,road_yaw)
 		var yaw := 0.0 if side > 0.0 else PI
 		var basis := Basis(Vector3.UP,yaw)
 		var civic_name := civic_types[index % civic_types.size()] + " " + str(index + 1)
