@@ -1465,6 +1465,7 @@ func _spawn_traffic_and_cash() -> void:
 			var lane_x := float(road_index) * 40.0 + (-2.5 if lane_index == 0 else 2.5)
 			traffic.position = Vector3(lane_x, 0.15, -560.0 + float((road_index + 15) * 37 + lane_index * 18))
 			traffic.travel_axis = Vector3.FORWARD if (road_index + lane_index) % 2 == 0 else Vector3.BACK
+			traffic.vehicle_class = posmod(road_index * 3 + lane_index * 2 + 30, 6)
 			traffic.speed = 5.0 + float((road_index + lane_index + 30) % 4) * 1.2
 			traffic.travel_limit = 570.0
 			traffic.near_miss.connect(_on_near_miss_reward)
@@ -1476,6 +1477,7 @@ func _spawn_traffic_and_cash() -> void:
 			var lane_z := float(road_index) * 40.0 + (-2.5 if lane_index == 0 else 2.5)
 			cross_traffic.position = Vector3(-560.0 + float((road_index + 15) * 37 + lane_index * 18), 0.15, lane_z)
 			cross_traffic.travel_axis = Vector3.RIGHT if (road_index + lane_index) % 2 == 0 else Vector3.LEFT
+			cross_traffic.vehicle_class = posmod(road_index * 5 + lane_index * 3 + 45, 6)
 			cross_traffic.speed = 5.5 + float((road_index + lane_index + 30) % 4) * 1.2
 			cross_traffic.travel_limit = 570.0
 			cross_traffic.near_miss.connect(_on_near_miss_reward)
