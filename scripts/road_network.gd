@@ -168,6 +168,28 @@ func _build_settlement_access_nodes() -> void:
 			var arm_id := street_center_id + arm_index + 1
 			graph.add_point(arm_id, street_ends[arm_index])
 			_connect(street_center_id, arm_id)
+
+		# Eight perimeter junctions form a closed local loop around each village.
+		var ring_positions := [
+			position + Vector2(0, -95), position + Vector2(70, -95),
+			position + Vector2(70, 0), position + Vector2(70, 95),
+			position + Vector2(0, 95), position + Vector2(-70, 95),
+			position + Vector2(-70, 0), position + Vector2(-70, -95)
+		]
+		var ring_base_id := 15000 + index * 8
+		for ring_index in range(ring_positions.size()):
+			var ring_id := ring_base_id + ring_index
+			graph.add_point(ring_id, ring_positions[ring_index])
+			var next_ring_id := ring_base_id + ((ring_index + 1) % ring_positions.size())
+			if ring_index == ring_positions.size() - 1:
+				_connect(ring_id, next_ring_id)
+			else:
+				_connect(ring_id, next_ring_id)
+		# Match the four physical links between existing street arms and loop.
+		_connect(street_center_id + 1, ring_base_id)
+		_connect(street_center_id + 2, ring_base_id + 4)
+		_connect(street_center_id + 3, ring_base_id + 6)
+		_connect(street_center_id + 4, ring_base_id + 2)
 		settlement_count += 1
 
 func _build_facility_access_nodes() -> void:
