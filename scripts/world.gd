@@ -7,6 +7,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
 const TRAFFIC_SCRIPT = preload("res://scripts/traffic_car.gd")
 const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
+const TRAFFIC_DIRECTOR_SCRIPT = preload("res://scripts/traffic_director.gd")
 const CASH_SCRIPT = preload("res://scripts/cash_pickup.gd")
 const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
@@ -252,6 +253,9 @@ func _ready() -> void:
 	_build_landmark_districts()
 	_build_city_shops()
 	_build_traffic_lights()
+	var traffic_director := TRAFFIC_DIRECTOR_SCRIPT.new()
+	traffic_director.name = "TrafficDirector"
+	add_child(traffic_director)
 	var city_decor := CITY_DECOR_SCRIPT.new()
 	city_decor.name = "CityStreetDecor"
 	add_child(city_decor)
