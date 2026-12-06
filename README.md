@@ -12,7 +12,10 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 - ABS-style service braking, traction/stability assistance, rain-sensitive grip and speed-sensitive steering.
 - High-speed steering is reduced for stability; wheels animate with suspension response.
 - Nitro only boosts forward acceleration and consumes its own reserve; vehicle damage reduces available performance.
-- Mobile driving controls include throttle, brake/reverse, handbrake, nitro, drive mode, cruise, indicators, hazards and horn.
+- Mobile driving controls include throttle, brake/reverse, handbrake, nitro, drive mode, cruise, indicators, hazards, horn, ignition and headlights.
+- Engine ignition can be switched off and restarted; an empty fuel tank prevents starting and engine-off coasting remains possible.
+- Collision impacts can reduce tyre condition, which reduces grip until a garage repair restores the tyres.
+- Engine temperature, engine state, tyre condition, RPM, gear, drive mode and cruise status appear in driving telemetry.
 
 - Traffic now respects the current one-lane-per-direction avenue layout: unsafe lane changes into opposing traffic are disabled until dedicated same-direction overtaking lanes are built.
 - Eight collidable regional hub connector roads link outer-region hubs to the perimeter highway, with batched shoulders, lane dashes and reflectors.
