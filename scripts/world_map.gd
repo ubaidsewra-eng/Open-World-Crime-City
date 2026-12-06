@@ -70,6 +70,32 @@ func _process(_delta: float) -> void:
 func _world_to_map(point: Vector2, area: Rect2, scale: float) -> Vector2:
 	return area.get_center() + point * scale
 
+func _gui_input(event: InputEvent) -> void:
+	if not map_open:
+		return
+	var screen_position := Vector2.ZERO
+	if event is InputEventMouseButton:
+		if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		screen_position = event.position
+	elif event is InputEventScreenTouch:
+		if not event.pressed:
+			return
+		screen_position = event.position
+	else:
+		return
+	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
+	if not area.has_point(screen_position) or world == null or world.gps == null:
+		return
+	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0)
+	if scale <= 0.0:
+		return
+	var map_point := (screen_position - area.get_center()) / scale
+	var waypoint_name := "MAP WAYPOINT %d, %d" % [roundi(map_point.x), roundi(map_point.y)]
+	world.gps.set_custom_target(Vector3(map_point.x, 0.0, map_point.y), waypoint_name)
+	toggle_map()
+	accept_event()
+
 func _draw() -> void:
 	if not map_open:
 		return
@@ -398,4 +424,4 @@ func _draw() -> void:
 				var current := _world_to_map(route[route_index], area, scale)
 				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.95), 3.0)
 				previous = current
-	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "BLUE: CITY   GOLD: REGIONS   WHITE: RAIL   ORANGE: STATIONS   GREEN: YOU   RED: GPS TARGET", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
+	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
