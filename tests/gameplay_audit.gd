@@ -1,0 +1,68 @@
+extends SceneTree
+
+const BUSINESS_SCRIPT = preload("res://scripts/business_manager.gd")
+
+var latest_portfolio: Dictionary = {}
+var portfolio_events := 0
+
+func _initialize() -> void:
+	call_deferred("_run_audit")
+
+func _run_audit() -> void:
+	var player := Node3D.new()
+	root.add_child(player)
+	var manager = BUSINESS_SCRIPT.new()
+	root.add_child(manager)
+	manager.player = player
+	manager.set_cash_balance(100000)
+	manager.portfolio_changed.connect(_on_portfolio_changed)
+
+	manager.purchase(0)
+	if not bool(manager.portfolio["0"]["owned"]):
+		_fail("Business purchase did not mark the business as owned")
+		return
+	manager.start_delivery(0)
+	if manager.active_delivery.is_empty():
+		_fail("Owned business could not start a delivery")
+		return
+	manager.purchase(1)
+	if not latest_portfolio.has("_active_delivery") or latest_portfolio["_active_delivery"].is_empty():
+		_fail("A later business transaction discarded the active delivery save data")
+		return
+
+	var before_income := int(manager.portfolio["0"]["collected"])
+	manager._process(1.0)
+	if int(manager.portfolio["0"]["collected"]) <= before_income:
+		_fail("Owned business did not accrue its passive income")
+		return
+	if portfolio_events < 3:
+		_fail("Business income changes were not emitted for autosave persistence")
+		return
+	if int(latest_portfolio["0"]["collected"]) != int(manager.portfolio["0"]["collected"]):
+		_fail("Latest portfolio save snapshot does not include accrued income")
+		return
+
+	var restored = BUSINESS_SCRIPT.new()
+	root.add_child(restored)
+	restored.restore_portfolio(latest_portfolio)
+	if restored.active_delivery.is_empty():
+		_fail("Active business delivery did not survive portfolio restoration")
+		return
+	if not bool(restored.portfolio["0"]["owned"]) or not bool(restored.portfolio["1"]["owned"]):
+		_fail("Owned business state did not survive portfolio restoration")
+		return
+	if int(restored.portfolio["0"]["collected"]) != int(latest_portfolio["0"]["collected"]):
+		_fail("Collected business income changed during save restoration")
+		return
+
+	print("GAMEPLAY AUDIT PASSED")
+	print("Verified: purchase, active delivery persistence, passive income autosave, and portfolio restoration.")
+	quit(0)
+
+func _on_portfolio_changed(data: Dictionary) -> void:
+	latest_portfolio = data.duplicate(true)
+	portfolio_events += 1
+
+func _fail(message: String) -> void:
+	push_error("GAMEPLAY AUDIT FAILED: " + message)
+	quit(1)
