@@ -198,8 +198,11 @@ func fail_current_mission(reason: String = "PLAYER DOWN") -> void:
 	objective_progress_changed.emit("MISSION FAILED — RESTART REQUIRED")
 
 func retry_current_mission() -> void:
-	if completed or dialogue_active:
+	if completed or (dialogue_active and not failed):
 		return
+	dialogue_active = false
+	dialogue_lines.clear()
+	dialogue_changed.emit("", "", false, 0, 0)
 	failed = false
 	mission_attempts += 1
 	attempt_count_changed.emit(mission_attempts)
@@ -290,7 +293,7 @@ func advance_dialogue() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if event.keycode == KEY_R and not dialogue_active:
+	if event.keycode == KEY_R and (not dialogue_active or failed):
 		retry_current_mission()
 		get_viewport().set_input_as_handled()
 		return
