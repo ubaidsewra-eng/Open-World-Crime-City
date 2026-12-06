@@ -124,6 +124,7 @@ func _process(delta: float) -> void:
 		clock_hud.text = "TIME: %02d:%02d" % [hour, int(fposmod(world_clock * 1440.0, 60.0))]
 	if player and minimap:
 		minimap.set("player_position", player.global_position)
+		minimap.set("player_rotation", player.global_rotation.y)
 		minimap.set("garage_position", garage_position)
 		minimap.set("safehouse_position", safehouse_position)
 		minimap.set("bank_position", bank_position)
@@ -2458,6 +2459,9 @@ func _start_gps() -> void:
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
+	if minimap:
+		minimap.set("gps", gps)
+		minimap.call("set_road_network", gps.road_network)
 
 
 
