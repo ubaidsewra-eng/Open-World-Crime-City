@@ -311,6 +311,19 @@ func _ready() -> void:
 	_start_side_jobs()
 	_start_gps()
 	_build_game_menu()
+	call_deferred("_audit_visual_mesh_resources")
+
+func _audit_visual_mesh_resources() -> void:
+	var missing_meshes: Array[String] = []
+	for node in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		if node is MeshInstance3D and node.mesh == null:
+			missing_meshes.append(str(node.get_path()))
+	for node in get_tree().root.find_children("*", "MultiMeshInstance3D", true, false):
+		if node is MultiMeshInstance3D and (node.multimesh == null or node.multimesh.mesh == null):
+			missing_meshes.append(str(node.get_path()) + " [MultiMesh]")
+	if not missing_meshes.is_empty():
+		push_error("WORLD VISUAL AUDIT: missing mesh resources: " + ", ".join(missing_meshes))
+
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
