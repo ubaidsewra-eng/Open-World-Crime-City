@@ -25,6 +25,7 @@ var animation_clock := 0.0
 var body_visual: MeshInstance3D
 var panic_cooldown := 0.0
 var traffic_director: Node
+var hit_reaction_timer := 0.0
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
@@ -57,6 +58,7 @@ func _physics_process(delta: float) -> void:
 	perception_timer -= delta
 	crossing_decision_timer -= delta
 	panic_cooldown = maxf(0.0, panic_cooldown - delta)
+	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
 	if perception_timer <= 0.0:
 		perception_timer = 0.28
 		_refresh_perception()
@@ -188,8 +190,23 @@ func _try_start_crossing() -> bool:
 		return true
 	return false
 
+func set_combat_target(attacker: Node3D) -> void:
+	if not is_instance_valid(attacker):
+		return
+	var away := global_position - attacker.global_position
+	away.y = 0.0
+	if away.length_squared() > 0.01:
+		panic_direction = away.normalized()
+	else:
+		panic_direction = -global_transform.basis.z
+	panic_timer = 4.0
+	panic_cooldown = 1.0
+	crossing_active = false
+
 func take_damage(amount: int) -> void:
-	health -= amount
+	health = maxi(0, health - maxi(0, amount))
+	hit_reaction_timer = 0.2
+	panic_timer = maxf(panic_timer, 3.5)
 	if health <= 0:
 		cash_dropped.emit(global_position, rng.randi_range(10, 35))
 		queue_free()
