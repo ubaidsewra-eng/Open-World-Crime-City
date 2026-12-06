@@ -528,10 +528,26 @@ func _build_region_hub_connectors() -> void:
 					basis, midpoint + basis * Vector3(side * 8.0, 0.34, offset)
 				))
 		_add_regional_road_collision(Vector3(14.0, 0.34, length), midpoint, yaw)
-	_add_multimesh_batch("RegionalHubConnectorRoads8", road_mesh, road_transforms, Color(0.055, 0.065, 0.075))
-	_add_multimesh_batch("RegionalHubConnectorShoulders16", shoulder_mesh, shoulder_transforms, Color(0.42, 0.41, 0.36))
-	_add_multimesh_batch("RegionalHubConnectorLaneDashes", dash_mesh, dash_transforms, Color(0.92, 0.78, 0.28))
-	_add_multimesh_batch("RegionalHubConnectorReflectors", reflector_mesh, reflector_transforms, Color(0.96, 0.76, 0.28))
+	_add_world_multimesh_batch("RegionalHubConnectorRoads8", road_mesh, road_transforms, Color(0.055, 0.065, 0.075))
+	_add_world_multimesh_batch("RegionalHubConnectorShoulders16", shoulder_mesh, shoulder_transforms, Color(0.42, 0.41, 0.36))
+	_add_world_multimesh_batch("RegionalHubConnectorLaneDashes", dash_mesh, dash_transforms, Color(0.92, 0.78, 0.28))
+	_add_world_multimesh_batch("RegionalHubConnectorReflectors", reflector_mesh, reflector_transforms, Color(0.96, 0.76, 0.28))
+
+
+func _add_world_multimesh_batch(node_name: String, mesh: Mesh, transforms: Array[Transform3D], tint: Color) -> void:
+	if transforms.is_empty():
+		return
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multi
+	instance.material_override = _material(tint)
+	add_child(instance)
 
 
 func _add_regional_road_collision(size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
