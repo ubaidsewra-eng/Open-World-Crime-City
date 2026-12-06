@@ -460,3 +460,10 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 256 crosswalk stripe elements at the four feeder connections in each settlement.
 - Updated the full-screen map to display the new loops and feeder roads.
 - The new roads extend the existing village layouts; they do not add new settlement names or claim that all regional terrain roads are complete.
+
+## Eight regional service compounds
+- Added eight distinct outer-region destinations: Pinewood Ranger Station, Mirror Lake Service Lodge, Redstone Mountain Rescue, Grand Canyon Visitor Centre, Suncoast Ferry Terminal, Silvermist Research Station, Dustland Truck Stop and Greenhaven Farm Co-op.
+- Each compound has a paved forecourt, marked parking bays, a main service building, garage, covered service canopy, signage and a collidable road connecting it to its regional hub.
+- Added eight GPS destinations and eight regional navigation connections.
+- Added all eight compound markers and their access roads to the full-screen map.
+- These are world locations and navigation destinations; gameplay service interactions are not claimed as implemented.
