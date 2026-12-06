@@ -147,6 +147,10 @@ func _ready() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+	if is_supercar:
+		cabin_mesh.size = Vector3(1.42, 0.48, 1.35)
+		cabin.position = Vector3(0, 1.18, -0.12)
+		_build_supercar_visuals()
 	# Driver cockpit: low-cost dashboard, steering wheel and live instrument display.
 	var dashboard := MeshInstance3D.new()
 	var dashboard_mesh := BoxMesh.new()
@@ -366,6 +370,74 @@ func _ready() -> void:
 	camera.position = Vector3(0, 3.4, 7.5)
 	camera.rotation_degrees.x = -17
 	camera_pivot.add_child(camera)
+
+
+func _add_supercar_piece(piece_name: String, piece_size: Vector3, piece_position: Vector3, material: Material) -> MeshInstance3D:
+	var piece := MeshInstance3D.new()
+	piece.name = piece_name
+	var piece_mesh := BoxMesh.new()
+	piece_mesh.size = piece_size
+	piece.mesh = piece_mesh
+	piece.position = piece_position
+	piece.material_override = material
+	add_child(piece)
+	return piece
+
+func _build_supercar_visuals() -> void:
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = paint_color.lightened(0.08)
+	body_material.metallic = 0.82
+	body_material.roughness = 0.19
+	var trim_material := StandardMaterial3D.new()
+	trim_material.albedo_color = Color(0.012, 0.018, 0.028)
+	trim_material.metallic = 0.72
+	trim_material.roughness = 0.24
+	var neon_material := StandardMaterial3D.new()
+	neon_material.albedo_color = Color(0.02, 0.82, 1.0)
+	neon_material.emission_enabled = true
+	neon_material.emission = Color(0.0, 0.72, 1.0) * 2.4
+	neon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_add_supercar_piece("FrontSculptedNose", Vector3(1.82, 0.2, 1.5), Vector3(0, 0.39, -1.34), body_material)
+	_add_supercar_piece("RearAerodynamicDeck", Vector3(1.82, 0.2, 1.12), Vector3(0, 0.42, 1.38), body_material)
+	_add_supercar_piece("FrontSplitter", Vector3(2.02, 0.09, 0.42), Vector3(0, 0.25, -2.0), trim_material)
+	_add_supercar_piece("RearDiffuser", Vector3(1.72, 0.16, 0.38), Vector3(0, 0.25, 1.98), trim_material)
+	for side in [-1.0, 1.0]:
+		_add_supercar_piece("SideSkirt_%s" % str(int(side)), Vector3(0.12, 0.2, 2.72), Vector3(side * 0.96, 0.34, 0.0), trim_material)
+		_add_supercar_piece("NeonSideStrip_%s" % str(int(side)), Vector3(0.035, 0.055, 2.42), Vector3(side * 1.015, 0.28, 0.0), neon_material)
+		_add_supercar_piece("FrontCanard_%s" % str(int(side)), Vector3(0.34, 0.07, 0.48), Vector3(side * 0.78, 0.34, -1.86), trim_material)
+		_add_supercar_piece("RearVent_%s" % str(int(side)), Vector3(0.36, 0.08, 0.58), Vector3(side * 0.62, 0.55, 1.38), trim_material)
+	_add_supercar_piece("FrontNeonBar", Vector3(1.1, 0.035, 0.035), Vector3(0, 0.43, -2.04), neon_material)
+	_add_supercar_piece("RearNeonBar", Vector3(1.1, 0.035, 0.035), Vector3(0, 0.48, 2.04), neon_material)
+	var exhaust_material := StandardMaterial3D.new()
+	exhaust_material.albedo_color = Color(0.12, 0.16, 0.2)
+	exhaust_material.metallic = 0.95
+	exhaust_material.roughness = 0.16
+	for side in [-1.0, 1.0]:
+		var exhaust := MeshInstance3D.new()
+		exhaust.name = "TwinTitaniumExhaust_%s" % str(int(side))
+		var exhaust_mesh := CylinderMesh.new()
+		exhaust_mesh.top_radius = 0.105
+		exhaust_mesh.bottom_radius = 0.105
+		exhaust_mesh.height = 0.24
+		exhaust.mesh = exhaust_mesh
+		exhaust.rotation.x = PI * 0.5
+		exhaust.position = Vector3(side * 0.38, 0.39, 2.12)
+		exhaust.material_override = exhaust_material
+		add_child(exhaust)
+		var exhaust_glow := OmniLight3D.new()
+		exhaust_glow.name = "ExhaustGlow_%s" % str(int(side))
+		exhaust_glow.position = Vector3(side * 0.38, 0.39, 2.24)
+		exhaust_glow.light_color = Color(0.02, 0.72, 1.0)
+		exhaust_glow.light_energy = 0.65
+		exhaust_glow.omni_range = 2.2
+		add_child(exhaust_glow)
+	var underglow := OmniLight3D.new()
+	underglow.name = "NeonUnderglow"
+	underglow.position = Vector3(0, 0.12, 0)
+	underglow.light_color = Color(0.0, 0.55, 1.0)
+	underglow.light_energy = 1.1
+	underglow.omni_range = 5.0
+	add_child(underglow)
 
 func _apply_handling_profile() -> void:
 	# Profiles tune the same vehicle controller without creating extra physics nodes.
