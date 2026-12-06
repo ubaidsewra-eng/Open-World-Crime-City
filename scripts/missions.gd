@@ -7,6 +7,7 @@ signal progress_changed(index: int, is_complete: bool)
 signal dialogue_changed(speaker: String, line: String, visible: bool, line_number: int, line_total: int)
 signal objective_progress_changed(text: String)
 signal attempt_count_changed(attempts: int)
+signal campaign_stats_changed(stats: Dictionary)
 
 const CAMPAIGN_LENGTH := 120
 const CHAPTERS := [
@@ -85,6 +86,20 @@ var checkpoint_player_transform := Transform3D.IDENTITY
 var checkpoint_car_transform := Transform3D.IDENTITY
 var checkpoint_valid := false
 var checkpoint_player_was_driving := false
+var mission_elapsed := 0.0
+var mission_peak_wanted := 0
+var mission_start_car_health := 100
+var campaign_stats := {
+	"completed": 0,
+	"failed": 0,
+	"perfect": 0,
+	"streak": 0,
+	"best_streak": 0,
+	"stars": 0,
+	"bonus_cash": 0,
+	"attempts": 0
+}
+var last_result_summary := ""
 
 func _ready() -> void:
 	_build_campaign()
@@ -108,7 +123,7 @@ func _ready() -> void:
 		marker.position = targets[mission_index] + Vector3.UP * 0.25
 		_reset_objective_tracking()
 		_capture_mission_checkpoint()
-		mission_updated.emit(mission_titles[mission_index], _progress_text())
+		mission_updated.emit(mission_titles[mission_index], _progress_text() + "\n" + last_result_summary)
 		_begin_opening_dialogue()
 
 func _build_campaign() -> void:
@@ -154,6 +169,9 @@ func _process(delta: float) -> void:
 		return
 	if marker:
 		marker.rotate_y(delta * 1.8)
+	mission_elapsed += delta
+	if world:
+		mission_peak_wanted = maxi(mission_peak_wanted, int(world.get("wanted_level")))
 	status_refresh_timer += delta
 	if status_refresh_timer >= 0.25:
 		status_refresh_timer = 0.0
@@ -195,6 +213,9 @@ func fail_current_mission(reason: String = "PLAYER DOWN") -> void:
 	if completed or failed:
 		return
 	failed = true
+	campaign_stats["failed"] = int(campaign_stats["failed"]) + 1
+	campaign_stats["streak"] = 0
+	campaign_stats_changed.emit(campaign_stats.duplicate(true))
 	mission_updated.emit("MISSION FAILED", reason + "\nPress R or use RETRY MISSION to try again.")
 	objective_progress_changed.emit("MISSION FAILED — RESTART REQUIRED")
 
@@ -206,6 +227,8 @@ func retry_current_mission() -> void:
 	dialogue_changed.emit("", "", false, 0, 0)
 	failed = false
 	mission_attempts += 1
+	campaign_stats["attempts"] = int(campaign_stats["attempts"]) + 1
+	campaign_stats_changed.emit(campaign_stats.duplicate(true))
 	attempt_count_changed.emit(mission_attempts)
 	_restore_mission_checkpoint()
 	_reset_objective_tracking()
@@ -237,6 +260,27 @@ func _objective_status_text() -> String:
 			return "CASH COLLECTED: $%d / $100" % maxi(0, current_cash - cash_at_start)
 	return "FOLLOW THE GREEN MARKER"
 
+func _optional_objective_complete() -> bool:
+	if mission_index < AUTHORED_OPENING_MISSIONS.size():
+		var mission_type := str(AUTHORED_OPENING_MISSIONS[mission_index]["type"])
+		match mission_type:
+			"COLLECT_CASH":
+				var current_cash := int(world.get("cash_total")) if world else cash_at_start
+				return current_cash >= cash_at_start + 200
+			"ESCAPE_POLICE":
+				return mission_peak_wanted <= 2 and mission_elapsed <= 150.0
+			"DRIVE_DISTANCE":
+				return mission_elapsed <= 150.0 and (int(car.get("health")) if car else 0) >= mission_start_car_health - 15
+			_:
+				return mission_elapsed <= 120.0
+	return mission_elapsed <= 150.0 and mission_attempts == 1
+
+func restore_campaign_stats(stats: Dictionary) -> void:
+	for key in campaign_stats.keys():
+		if stats.has(key):
+			campaign_stats[key] = maxi(0, int(stats[key]))
+	campaign_stats["streak"] = mini(int(campaign_stats["streak"]), int(campaign_stats["completed"]))
+
 func _capture_mission_checkpoint() -> void:
 	if player == null or car == null:
 		checkpoint_valid = false
@@ -265,6 +309,9 @@ func _reset_objective_tracking() -> void:
 	last_position = car.global_position if car else Vector3.ZERO
 	police_was_active = false
 	cash_at_start = int(world.get("cash_total")) if world else 0
+	mission_elapsed = 0.0
+	mission_peak_wanted = 0
+	mission_start_car_health = int(car.get("health")) if car else 100
 
 func _begin_opening_dialogue() -> void:
 	if mission_index >= OPENING_DIALOGUE.size():
@@ -312,11 +359,21 @@ func _unhandled_input(event: InputEvent) -> void:
 func _advance() -> void:
 	failed = false
 	var completed_index := mission_index
-	mission_index += 1
-	var payout := 150 + mission_index * 35
+	var optional_complete := _optional_objective_complete()
+	var stars := 3 if mission_attempts == 1 and optional_complete else (2 if mission_attempts <= 2 else 1)
+	var base_payout := 150 + (completed_index + 1) * 35
 	if completed_index < AUTHORED_OPENING_MISSIONS.size():
-		payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
-	reward_earned.emit(payout)
+		base_payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
+	var bonus := 350 if optional_complete else 0
+	campaign_stats["completed"] = int(campaign_stats["completed"]) + 1
+	campaign_stats["streak"] = int(campaign_stats["streak"]) + 1
+	campaign_stats["best_streak"] = maxi(int(campaign_stats["best_streak"]), int(campaign_stats["streak"]))
+	campaign_stats["stars"] = int(campaign_stats["stars"]) + stars
+	campaign_stats["bonus_cash"] = int(campaign_stats["bonus_cash"]) + bonus
+	campaign_stats_changed.emit(campaign_stats.duplicate(true))
+	last_result_summary = "LAST RESULT: %d/3 STARS • %s • +$%d BONUS" % [stars, "OPTIONAL OBJECTIVE COMPLETE" if optional_complete else "MAIN OBJECTIVE COMPLETE", bonus]
+	mission_index += 1
+	reward_earned.emit(base_payout + bonus)
 	if mission_index >= CAMPAIGN_LENGTH:
 		completed = true
 		if marker:
