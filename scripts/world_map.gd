@@ -87,9 +87,19 @@ func _draw() -> void:
 		for z in grid:
 			var point := _world_to_map(Vector2(float(x) * 40.0 + 20.0, float(z) * 40.0 + 20.0), area, scale)
 			draw_circle(point, 2.4, Color(0.34, 0.86, 1.0))
-	# New settlement markers, separate from the original 100 city sites.
+	# Draw each settlement's access road to its nearest regional hub.
 	for settlement in SETTLEMENT_POINTS:
 		var settlement_pos: Vector2 = _world_to_map(settlement.pos, area, scale)
+		var nearest_region: Vector2 = REGION_POINTS[0].pos
+		var nearest_distance: float = settlement.pos.distance_to(nearest_region)
+		for region in REGION_POINTS:
+			var region_position: Vector2 = region.pos
+			var region_distance: float = settlement.pos.distance_to(region_position)
+			if region_distance < nearest_distance:
+				nearest_region = region_position
+				nearest_distance = region_distance
+		var hub_pos: Vector2 = _world_to_map(nearest_region, area, scale)
+		draw_line(settlement_pos, hub_pos, Color(0.65, 0.72, 0.68, 0.8), 1.5)
 		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
 	# Outer region markers and names.
 	for region in REGION_POINTS:
