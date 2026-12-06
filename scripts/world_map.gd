@@ -288,6 +288,39 @@ func _draw() -> void:
 			var row := int(site_index / 12)
 			var site := center + Vector2(-132.0 + float(column) * 24.0,-120.0 + float(row) * 24.0)
 			draw_circle(_world_to_map(site,area,scale),0.8,Color(0.94,0.78,0.42))
+	# Eight residential estates with 1,000 homes, local streets and highway links.
+	var estate_names := ["PINEWOOD HEIGHTS","MIRROR SHORE","REDSTONE VILLAGE","CANYON VIEW","SUNCOAST GARDENS","SILVERMIST MEADOWS","DUSTLAND TERRACES","GREENHAVEN PARK"]
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var estate_center := Vector2(cos(angle),sin(angle)) * 1250.0
+		var top_left := _world_to_map(estate_center - Vector2(130,110),area,scale)
+		var bottom_right := _world_to_map(estate_center + Vector2(130,110),area,scale)
+		var estate_rect := Rect2(top_left,bottom_right - top_left)
+		draw_rect(estate_rect,Color(0.24,0.48,0.31,0.28),true)
+		draw_rect(estate_rect,Color(0.55,0.86,0.57,0.95),false,1.3)
+		for grid_x in range(7):
+			var x_offset := -120.0 + float(grid_x) * 40.0
+			var a := _world_to_map(estate_center + Vector2(x_offset,-100),area,scale)
+			var b := _world_to_map(estate_center + Vector2(x_offset,100),area,scale)
+			draw_line(a,b,Color(0.65,0.76,0.65,0.8),0.8)
+		for grid_z in range(6):
+			var z_offset := -100.0 + float(grid_z) * 40.0
+			var a := _world_to_map(estate_center + Vector2(-120,z_offset),area,scale)
+			var b := _world_to_map(estate_center + Vector2(120,z_offset),area,scale)
+			draw_line(a,b,Color(0.65,0.76,0.65,0.8),0.8)
+		var access_end := Vector2(clampf(estate_center.x,-1000.0,1000.0),clampf(estate_center.y,-1000.0,1000.0))
+		var access_start: Vector2
+		if absf(estate_center.x) > absf(estate_center.y):
+			access_start = estate_center + Vector2(-120.0 if estate_center.x > 0.0 else 120.0,-20.0)
+		else:
+			access_start = estate_center + Vector2(0.0,-100.0 if estate_center.y > 0.0 else 100.0)
+		draw_line(_world_to_map(access_start,area,scale),_world_to_map(access_end,area,scale),Color(0.98,0.76,0.36,0.95),1.6)
+		draw_string(ThemeDB.fallback_font,_world_to_map(estate_center,area,scale) + Vector2(3,-5),estate_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,7,Color(0.79,1.0,0.8))
+		for site_index in range(125):
+			var column := site_index % 13
+			var row := int(site_index / 13)
+			var home := estate_center + Vector2(-110.0 + float(column) * 20.0,-90.0 + float(row) * 20.0)
+			draw_circle(_world_to_map(home,area,scale),0.75,Color(0.66,0.96,0.68))
 	# Existing major city landmarks.
 	var landmarks := [
 		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
