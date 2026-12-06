@@ -6,6 +6,7 @@ class_name CityVehicle
 @export var steering_speed := 1.8
 @export var paint_color := Color(0.8, 0.08, 0.035)
 @export var vehicle_label := "SPORTS CAR"
+@export var is_supercar := false
 @export_enum("Compact", "Sedan", "Sports", "SUV", "Off-road") var handling_profile := 2
 var profile_damage_factor := 1.0
 var current_speed := 0.0
@@ -74,6 +75,7 @@ var abs_pulse_timer := 0.0
 var handbrake_active := false
 var parking_brake_active := false
 var speed_limiter_enabled := false
+var speed_limiter_available := true
 var speed_limiter_kmh := 80.0
 var gear_display := "D1"
 var engine_rpm := 850.0
@@ -100,6 +102,17 @@ signal vehicle_health_changed(value: int)
 func _ready() -> void:
 	_apply_handling_profile()
 	stock_max_speed = max_speed
+	if is_supercar:
+		speed_limiter_available = false
+		speed_limiter_enabled = false
+		vehicle_label = "NEON V12 SUPERCAR"
+		max_speed = 240.0 / 3.6
+		stock_max_speed = max_speed
+		acceleration = 34.0
+		steering_speed = 2.05
+		lateral_grip = 12.0
+		brake_strength = 48.0
+		profile_damage_factor = 0.55
 	floor_snap_length = 0.42
 	floor_max_angle = deg_to_rad(48.0)
 	floor_stop_on_slope = false
@@ -275,19 +288,19 @@ func _ready() -> void:
 	for at in [Vector3(0.82, 0.72, -2.04), Vector3(0.82, 0.72, 2.04)]:
 		right_indicators.append(_make_indicator(at))
 	nitro_particles = CPUParticles3D.new()
-	nitro_particles.amount = 18
+	nitro_particles.amount = 18 if not is_supercar else 42
 	nitro_particles.lifetime = 0.28
 	nitro_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	nitro_particles.emission_sphere_radius = 0.12
 	nitro_particles.direction = Vector3(0, 0, 1)
 	nitro_particles.spread = 12.0
 	nitro_particles.initial_velocity_min = 3.0
-	nitro_particles.initial_velocity_max = 6.0
+	nitro_particles.initial_velocity_max = 6.0 if not is_supercar else 12.0
 	nitro_particles.gravity = Vector3.ZERO
-	nitro_particles.color = Color(0.15, 0.65, 1.0, 0.85)
+	nitro_particles.color = Color(0.15, 0.65, 1.0, 0.85) if not is_supercar else Color(0.05, 0.95, 1.0, 1.0)
 	var flame := SphereMesh.new()
-	flame.radius = 0.07
-	flame.height = 0.14
+	flame.radius = 0.07 if not is_supercar else 0.13
+	flame.height = 0.14 if not is_supercar else 0.32
 	nitro_particles.mesh = flame
 	nitro_particles.position = Vector3(0, 0.35, 2.08)
 	nitro_particles.emitting = false
@@ -563,19 +576,19 @@ func _physics_process(delta: float) -> void:
 	handbrake_active = braking
 	if service_braking or braking or reverse_pedal > 0.05 or forward_pedal > 0.05 or fuel <= 0.0:
 		cruise_enabled = false
-	var damage_factor := lerpf(0.68, 1.0, float(health) / 100.0)
+	var damage_factor := lerpf(0.82, 1.0, float(health) / 100.0) if is_supercar else lerpf(0.68, 1.0, float(health) / 100.0)
 	var nitro_active := engine_on and Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 and not overheating
-	var speed_cap := 0.35 if throttle < -0.05 else (1.45 if nitro_active else 1.0)
+	var speed_cap := 0.35 if throttle < -0.05 else (1.0 if is_supercar and nitro_active else (1.45 if nitro_active else 1.0))
 	if transmission_manual and throttle > 0.05:
 		var manual_gear_caps := [0.20, 0.38, 0.58, 0.80, 1.0]
 		speed_cap = minf(speed_cap, float(manual_gear_caps[clampi(gear_index - 1, 0, 4)]))
 	var target_speed := throttle * max_speed * damage_factor * mode_speed_factor * speed_cap
-	if speed_limiter_enabled and target_speed > 0.0:
+	if speed_limiter_available and speed_limiter_enabled and target_speed > 0.0:
 		target_speed = minf(target_speed, speed_limiter_kmh / 3.6)
-	if cruise_enabled and speed_limiter_enabled:
+	if cruise_enabled and speed_limiter_available and speed_limiter_enabled:
 		cruise_speed = minf(cruise_speed, speed_limiter_kmh / 3.6)
 	# Smoothly bring an already-fast vehicle down to the selected limiter speed.
-	if speed_limiter_enabled and current_speed > speed_limiter_kmh / 3.6:
+	if speed_limiter_available and speed_limiter_enabled and current_speed > speed_limiter_kmh / 3.6:
 		current_speed = move_toward(current_speed, speed_limiter_kmh / 3.6, brake_strength * 0.55 * delta)
 	var acceleration_factor := mode_acceleration_factor * (1.8 if nitro_active else 1.0)
 	if absf(throttle) < 0.05:
@@ -733,7 +746,7 @@ func _update_transmission(delta: float, throttle: float) -> void:
 	engine_rpm = lerpf(engine_rpm, clampf(rpm_target, 850.0, 6500.0), minf(1.0, delta * 7.0))
 
 func get_driving_status() -> String:
-	var limiter_text := "LIMIT %d" % int(speed_limiter_kmh) if speed_limiter_enabled else "LIMIT OFF"
+	var limiter_text := "NO LIMIT" if not speed_limiter_available else ("LIMIT %d" % int(speed_limiter_kmh) if speed_limiter_enabled else "LIMIT OFF")
 	var parking_text := "PARK BRAKE" if parking_brake_active else "PARK OFF"
 	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF") + " | " + ("MANUAL" if transmission_manual else "AUTO")
 	var cruise_text := "CRUISE %d" % int(cruise_speed * 3.6) if cruise_enabled else "CRUISE OFF"
