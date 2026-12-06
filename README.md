@@ -522,3 +522,14 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Updated the world map to show the new street grids, all eight stations and the full rail corridor.
 - The railway is currently physical map infrastructure; a drivable/train vehicle, schedules, passenger AI and train gameplay are not yet implemented.
 - The map is now geographically populated across the central city, eight outer regions, regional trade districts, residential estates, arterial towns, highways and rail corridors. Final completion still requires in-game route, collision, scale and mobile-performance testing.
+
+
+## Final regional map connectivity audit
+- Corrected the regional arterial towns so each physical street grid has a matching road and GPS connection to the perimeter highway.
+- Corrected all 100 civic GPS addresses so they connect to the real city-edge access roads rather than connecting to themselves.
+- Corrected settlement ring construction so all eight junctions are created before the ring roads are linked.
+- Corrected the map drawing so the central-city street grid is shown only inside the actual central-city boundary.
+- Added named GPS targets for all eight regional trade districts, all eight residential estates and all eight passenger rail stations.
+- Added an automated Godot 4.3 map audit. It checks map bounds, required destination counts, all 2,000 arterial junctions, 3,720 arterial links, eight stations and full graph connectivity.
+- Latest successful audit: 9,203 of 9,203 navigation points reachable from the central city, with every point inside the +/-1,600 metre world boundary.
+- CI now fails on script parse/compile errors and runs the game headlessly before the navigation audit. This automated check does not replace visual testing on a physical Android device.
