@@ -43,6 +43,7 @@ func _init() -> void:
 	_build_regional_discovery_roads()
 	_build_settlement_access_nodes()
 	_build_facility_access_nodes()
+	_build_regional_service_nodes()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
@@ -199,6 +200,19 @@ func _build_facility_access_nodes() -> void:
 		var position: Vector2 = facilities[index]
 		graph.add_point(facility_id, position)
 		_connect(facility_id, 2000 + _nearest_region_index(position))
+
+
+
+func _build_regional_service_nodes() -> void:
+	var facilities := [
+		Vector2(0,-1535), Vector2(1405,-1120), Vector2(1535,0), Vector2(1405,1120),
+		Vector2(0,1535), Vector2(-1405,1120), Vector2(-1535,0), Vector2(-1405,-1120)
+	]
+	for index in range(facilities.size()):
+		var facility_id := 13200 + index
+		var position: Vector2 = facilities[index]
+		graph.add_point(facility_id, position)
+		_connect(facility_id, 2000 + index)
 
 func get_route(start: Vector2, finish: Vector2) -> PackedVector2Array:
 	if graph.get_point_count() == 0:
