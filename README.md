@@ -511,3 +511,14 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 1,000 individual home-address GPS destinations and matching map markers.
 - Batched repeated home and street meshes with MultiMesh to limit rendering overhead.
 - These are exterior residential properties; furnished interiors, residents and home-entry gameplay remain future work.
+
+
+## Regional road and rail network completion
+- Added eight new regional arterial towns, one aligned with each major outer-region corridor.
+- Each town contains a 25-by-10 street-junction grid: 250 GPS junctions per town and 2,000 total.
+- The eight grids add 3,720 connected local-road links, with matching physical road surfaces, collision and lane markings.
+- Added eight named passenger rail stations with station buildings, platforms, canopies, supports, access to the local street grid and map labels.
+- Added a continuous regional railway: eight radial station-to-outer-ring spurs plus an eight-sided outer loop, with track rails and sleepers.
+- Updated the world map to show the new street grids, all eight stations and the full rail corridor.
+- The railway is currently physical map infrastructure; a drivable/train vehicle, schedules, passenger AI and train gameplay are not yet implemented.
+- The map is now geographically populated across the central city, eight outer regions, regional trade districts, residential estates, arterial towns, highways and rail corridors. Final completion still requires in-game route, collision, scale and mobile-performance testing.
