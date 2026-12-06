@@ -206,9 +206,11 @@ func _process(delta: float) -> void:
 	else:
 		position += forward * current_speed * delta
 		_update_lane_change(delta, forward)
-		if absf(emergency_yield_offset) > 0.01:
-			var yield_side := Vector3(-forward.z, 0.0, forward.x)
-			position += yield_side * emergency_yield_offset * delta * 1.8
+		var yield_side := Vector3(-forward.z, 0.0, forward.x)
+		var road_lane_position := start_position + forward * (global_position - start_position).dot(forward) + yield_side * lane_offset
+		var emergency_lane_position := road_lane_position + yield_side * emergency_yield_offset
+		global_position.x = lerpf(global_position.x, emergency_lane_position.x, minf(1.0, delta * 3.0))
+		global_position.z = lerpf(global_position.z, emergency_lane_position.z, minf(1.0, delta * 3.0))
 		_try_start_intersection_turn()
 	turn_cooldown = maxf(0.0, turn_cooldown - delta)
 	# Keep avenue traffic circulating inside the expanded playable city.
