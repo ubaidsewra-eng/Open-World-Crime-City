@@ -49,6 +49,12 @@ var fall_peak_speed := 0.0
 var player_collider: CollisionShape3D
 var player_body_mesh: MeshInstance3D
 var crouching := false
+var movement_animation_time := 0.0
+var landing_bob := 0.0
+var was_on_floor := true
+var body_home_y := 0.9
+var camera_home_y := 1.55
+var weapon_home_position := Vector3(0.48, 1.12, -0.48)
 
 func _ready() -> void:
 	name = "Player"
@@ -68,6 +74,7 @@ func _ready() -> void:
 	mesh.height = 1.8
 	body_mesh.mesh = mesh
 	body_mesh.position.y = 0.9
+	body_home_y = 0.9
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.12, 0.28, 0.8)
 	body_mesh.material_override = mat
@@ -75,6 +82,7 @@ func _ready() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.55, 0)
+	camera_home_y = 1.55
 	add_child(camera_pivot)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 2.0, 5.5)
@@ -161,6 +169,7 @@ func _physics_process(delta: float) -> void:
 	if falling:
 		fall_peak_speed = maxf(fall_peak_speed, -velocity.y)
 	move_and_slide()
+	_update_movement_presentation(delta)
 	if falling and is_on_floor():
 		if fall_peak_speed > 14.0:
 			take_damage(mini(45, int((fall_peak_speed - 12.0) * 3.0)))
@@ -193,7 +202,42 @@ func _set_crouch(should_crouch: bool) -> void:
 	player_collider.position.y = 0.6 if crouching else 0.9
 	player_body_mesh.scale.y = 0.67 if crouching else 1.0
 	player_body_mesh.position.y = 0.6 if crouching else 0.9
-	camera_pivot.position.y = 1.05 if crouching else 1.55
+	body_home_y = 0.6 if crouching else 0.9
+	camera_home_y = 1.05 if crouching else 1.55
+	player_body_mesh.position.y = body_home_y
+	camera_pivot.position.y = camera_home_y
+
+
+func _update_movement_presentation(delta: float) -> void:
+	if player_body_mesh == null or camera_pivot == null:
+		return
+	movement_animation_time += delta
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var grounded := is_on_floor()
+	if grounded and not was_on_floor:
+		landing_bob = minf(landing_bob + 0.16 + horizontal_speed * 0.008, 0.28)
+	was_on_floor = grounded
+	landing_bob = move_toward(landing_bob, 0.0, delta * 0.9)
+
+	var movement_ratio := clampf(horizontal_speed / maxf(sprint_speed, 0.1), 0.0, 1.0)
+	var stride_rate := 7.0 + movement_ratio * 7.0
+	var stride := sin(movement_animation_time * stride_rate)
+	var bob_amount := 0.0
+	if grounded and horizontal_speed > 0.35:
+		bob_amount = absf(stride) * (0.025 + movement_ratio * 0.045)
+	if crouching:
+		bob_amount *= 0.45
+
+	player_body_mesh.position.y = body_home_y + bob_amount - landing_bob * 0.22
+	var lean_target := 0.0
+	if grounded and horizontal_speed > 0.5:
+		lean_target = -clampf(horizontal_speed / sprint_speed, 0.0, 1.0) * 0.07
+	player_body_mesh.rotation.z = lerp_angle(player_body_mesh.rotation.z, lean_target, minf(1.0, delta * 9.0))
+	var camera_bob := bob_amount * 0.45 - landing_bob * 0.35
+	camera_pivot.position.y = lerpf(camera_pivot.position.y, camera_home_y + camera_bob, minf(1.0, delta * 10.0))
+	if weapon_model:
+		var weapon_bob := bob_amount * 0.65
+		weapon_model.position.y = lerpf(weapon_model.position.y, weapon_home_position.y + weapon_bob, minf(1.0, delta * 12.0))
 
 func set_driving(value: bool) -> void:
 	active = not value
@@ -256,7 +300,7 @@ func reload_weapon() -> void:
 
 func _build_weapon_model() -> void:
 	weapon_model = Node3D.new()
-	weapon_model.position = Vector3(0.48, 1.12, -0.48)
+	weapon_model.position = weapon_home_position
 	add_child(weapon_model)
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
