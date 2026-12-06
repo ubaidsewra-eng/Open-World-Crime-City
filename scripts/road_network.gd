@@ -46,6 +46,8 @@ func _init() -> void:
 	_build_regional_service_nodes()
 	_build_regional_distributor_loops()
 	_build_regional_district_nodes()
+	_build_city_business_destinations()
+	_build_regional_trade_district_nodes()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
@@ -317,4 +319,53 @@ func _build_city_business_destinations() -> void:
 
 
 func get_city_business_destination_count() -> int:
+	return 1000
+
+
+func _build_regional_trade_district_nodes() -> void:
+	# GPS mirrors all eight physical 13-by-12 street grids and 1,000 premises.
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var center := Vector2(cos(angle),sin(angle)) * 850.0
+		for grid_x in range(13):
+			for grid_z in range(12):
+				var local := Vector2(-144.0 + float(grid_x) * 24.0,-132.0 + float(grid_z) * 24.0)
+				var point_id := 22000 + region_index * 200 + grid_x * 12 + grid_z
+				graph.add_point(point_id,center + local)
+				if grid_x > 0:
+					_connect(point_id,point_id - 12)
+				if grid_z > 0:
+					_connect(point_id,point_id - 1)
+		var access_end: Vector2
+		var edge_node_id: int
+		if absf(center.x) > absf(center.y):
+			var side_x := signf(center.x)
+			access_end = Vector2(side_x * 1000.0,center.y)
+			var edge_x := 12 if side_x > 0.0 else 0
+			edge_node_id = 22000 + region_index * 200 + edge_x * 12 + 6
+		else:
+			var side_z := signf(center.y)
+			access_end = Vector2(center.x,side_z * 1000.0)
+			var edge_z := 11 if side_z > 0.0 else 0
+			edge_node_id = 22000 + region_index * 200 + 6 * 12 + edge_z
+		var access_id := 26000 + region_index
+		var highway_id := graph.get_closest_point(access_end)
+		graph.add_point(access_id,access_end)
+		_connect(access_id,highway_id)
+		_connect(access_id,edge_node_id)
+		# Every named premises has its own GPS destination joined to its nearest street.
+		for site_index in range(125):
+			var column := site_index % 12
+			var row := int(site_index / 12)
+			var local_x := -132.0 + float(column) * 24.0
+			var local_z := -120.0 + float(row) * 24.0
+			var position := center + Vector2(local_x,local_z)
+			var grid_x := clampi(roundi((local_x + 144.0) / 24.0),0,12)
+			var grid_z := clampi(roundi((local_z + 132.0) / 24.0),0,11)
+			var node_id := 24000 + region_index * 125 + site_index
+			graph.add_point(node_id,position)
+			_connect(node_id,22000 + region_index * 200 + grid_x * 12 + grid_z)
+
+
+func get_regional_trade_destination_count() -> int:
 	return 1000
