@@ -80,6 +80,9 @@ var mission_attempts := 1
 var dialogue_lines: Array = []
 var dialogue_cursor := 0
 var dialogue_active := false
+var checkpoint_player_transform := Transform3D.IDENTITY
+var checkpoint_car_transform := Transform3D.IDENTITY
+var checkpoint_valid := false
 
 func _ready() -> void:
 	_build_campaign()
@@ -102,6 +105,7 @@ func _ready() -> void:
 		mission_index = clampi(mission_index, 0, CAMPAIGN_LENGTH - 1)
 		marker.position = targets[mission_index] + Vector3.UP * 0.25
 		_reset_objective_tracking()
+		_capture_mission_checkpoint()
 		mission_updated.emit(mission_titles[mission_index], _progress_text())
 		_begin_opening_dialogue()
 
@@ -197,6 +201,7 @@ func retry_current_mission() -> void:
 		return
 	failed = false
 	mission_attempts += 1
+	_restore_mission_checkpoint()
 	_reset_objective_tracking()
 	if marker:
 		marker.position = targets[mission_index] + Vector3.UP * 0.25
@@ -225,6 +230,24 @@ func _objective_status_text() -> String:
 			var current_cash := int(world.get("cash_total")) if world else cash_at_start
 			return "CASH COLLECTED: $%d / $100" % maxi(0, current_cash - cash_at_start)
 	return "FOLLOW THE GREEN MARKER"
+
+func _capture_mission_checkpoint() -> void:
+	if player == null or car == null:
+		checkpoint_valid = false
+		return
+	checkpoint_player_transform = player.global_transform
+	checkpoint_car_transform = car.global_transform
+	checkpoint_valid = true
+
+func _restore_mission_checkpoint() -> void:
+	if not checkpoint_valid or player == null or car == null:
+		return
+	car.global_transform = checkpoint_car_transform
+	player.global_transform = checkpoint_player_transform
+	car.set("velocity", Vector3.ZERO)
+	player.set("velocity", Vector3.ZERO)
+	if player.has_method("reset_motion_state"):
+		player.call("reset_motion_state")
 
 func _reset_objective_tracking() -> void:
 	drive_distance = 0.0
@@ -293,6 +316,7 @@ func _advance() -> void:
 		return
 	mission_attempts = 1
 	_reset_objective_tracking()
+	_capture_mission_checkpoint()
 	marker.position = targets[mission_index] + Vector3.UP * 0.25
 	progress_changed.emit(mission_index, false)
 	mission_updated.emit(mission_titles[mission_index], _progress_text())
