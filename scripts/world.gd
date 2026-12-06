@@ -1423,6 +1423,17 @@ func _spawn_vehicle() -> void:
 	yellow_car.position = Vector3(-43, 0.8, 5)
 	add_child(yellow_car)
 	yellow_car.set_weather(weather_mode)
+	var supercar = CAR_SCRIPT.new()
+	supercar.vehicle_label = "NEON V12 SUPERCAR"
+	supercar.is_supercar = true
+	supercar.handling_profile = 2
+	supercar.paint_color = Color(0.015, 0.045, 0.12)
+	supercar.max_speed = 240.0 / 3.6 / 1.12
+	supercar.position = Vector3(83, 0.8, 5)
+	supercar.nitro = 100.0
+	supercar.fuel = 100.0
+	add_child(supercar)
+	supercar.set_weather(weather_mode)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
