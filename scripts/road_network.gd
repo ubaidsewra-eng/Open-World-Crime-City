@@ -49,6 +49,7 @@ func _init() -> void:
 	_build_city_business_destinations()
 	_build_regional_trade_district_nodes()
 	_build_regional_residential_estate_nodes()
+	_build_regional_arterial_town_nodes()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
@@ -416,3 +417,40 @@ func _build_regional_residential_estate_nodes() -> void:
 
 func get_regional_residential_home_count() -> int:
 	return 1000
+
+
+func _build_regional_arterial_town_nodes() -> void:
+	# 8 regional towns x 250 junctions = 2,000 GPS intersections.
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0
+		var center := Vector2(cos(angle),sin(angle)) * 900.0
+		var rotation := angle - PI * 0.5
+		for grid_x in range(25):
+			for grid_z in range(10):
+				var local_x := -216.0 + float(grid_x) * 18.0
+				var local_z := -72.0 + float(grid_z) * 16.0
+				var position := center + Vector2(local_x,local_z).rotated(rotation)
+				var point_id := 32000 + region_index * 250 + grid_x * 10 + grid_z
+				graph.add_point(point_id,position)
+				if grid_x > 0:
+					_connect(point_id,point_id - 10)
+				if grid_z > 0:
+					_connect(point_id,point_id - 1)
+		# Each station address joins the nearest physical street junction.
+		var station_position := center + Vector2(27.0,16.0).rotated(rotation)
+		var station_id := 34000 + region_index
+		graph.add_point(station_id,station_position)
+		var nearest_grid_id := 32000 + region_index * 250 + 13 * 10 + 5
+		_connect(station_id,nearest_grid_id)
+
+
+func get_regional_arterial_junction_count() -> int:
+	return 2000
+
+
+func get_regional_arterial_road_link_count() -> int:
+	return 3720
+
+
+func get_regional_rail_station_count() -> int:
+	return 8
