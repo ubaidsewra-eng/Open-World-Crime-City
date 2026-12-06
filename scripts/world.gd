@@ -447,6 +447,7 @@ func _build_expansion_world() -> void:
 	_build_outer_region(Vector3(-1120, 0, -1120), "GREENHAVEN FARMLANDS", Color(0.34, 0.48, 0.25), 7)
 	_build_region_settlements()
 	_build_regional_infrastructure()
+	_build_regional_airfield_and_port()
 	for region in [Vector3(0, 0, -1250), Vector3(1120, 0, -1120), Vector3(1250, 0, 0), Vector3(1120, 0, 1120), Vector3(0, 0, 1250), Vector3(-1120, 0, 1120), Vector3(-1250, 0, 0), Vector3(-1120, 0, -1120)]:
 		var direction: Vector3 = region.normalized()
 		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
@@ -494,6 +495,46 @@ func _build_regional_infrastructure() -> void:
 	# A rural crossroad links the Greenhaven farm cluster to its access road.
 	_box(Vector3(150, 0.16, 9), Vector3(-1120, 0.08, -1120), mountain_road)
 	_box(Vector3(9, 0.16, 120), Vector3(-1120, 0.08, -1120), mountain_road)
+
+
+func _build_regional_airfield_and_port() -> void:
+	var asphalt := _material(Color(0.075, 0.085, 0.095))
+	var concrete := _material(Color(0.43, 0.45, 0.45))
+	var white := _material(Color(0.88, 0.89, 0.82))
+	var yellow := _material(Color(0.95, 0.72, 0.18))
+	var hangar := _material(Color(0.48, 0.53, 0.57))
+	var glass := _material(Color(0.18, 0.36, 0.48))
+	# Dustland Regional Airfield, positioned clear of the two desert settlements.
+	_box(Vector3(230, 0.12, 34), Vector3(-1250, 0.08, -245), asphalt)
+	_box(Vector3(72, 0.1, 22), Vector3(-1125, 0.07, -205), asphalt)
+	_box(Vector3(44, 0.12, 36), Vector3(-1120, 0.08, -255), concrete)
+	for x_offset in range(-105, 106, 30):
+		_box(Vector3(1.0, 0.035, 2.4), Vector3(-1250 + float(x_offset), 0.16, -245), white)
+	_box(Vector3(34, 0.12, 24), Vector3(-1088, 0.08, -245), concrete)
+	_box(Vector3(27, 9, 19), Vector3(-1088, 4.6, -245), hangar)
+	_box(Vector3(18, 5.5, 0.35), Vector3(-1088, 3.0, -235.3), glass)
+	_box(Vector3(8, 16, 8), Vector3(-1048, 8, -245), concrete)
+	_box(Vector3(9, 0.7, 9), Vector3(-1048, 16.3, -245), yellow)
+	# Taxiway edge lights and a small service apron.
+	for x_offset in [-105.0, -70.0, 70.0, 105.0]:
+		for side in [-1.0, 1.0]:
+			_box(Vector3(0.7, 0.8, 0.7), Vector3(-1250 + x_offset, 0.4, -245 + side * 20.0), yellow)
+	# Silvermist Harbour: two piers, a quay road and compact cargo facilities.
+	_box(Vector3(180, 0.16, 12), Vector3(-1000, 0.1, 1280), asphalt)
+	_box(Vector3(100, 0.55, 18), Vector3(-1015, 0.32, 1302), concrete)
+	_box(Vector3(12, 0.55, 86), Vector3(-1060, 0.32, 1350), concrete)
+	_box(Vector3(12, 0.55, 86), Vector3(-970, 0.32, 1350), concrete)
+	_box(Vector3(36, 7, 24), Vector3(-1015, 3.6, 1260), hangar)
+	_box(Vector3(16, 5, 0.3), Vector3(-1015, 2.8, 1247.7), glass)
+	for crane_x in [-1060.0, -970.0]:
+		_box(Vector3(2.0, 17, 2.0), Vector3(crane_x, 8.5, 1320), yellow)
+		_box(Vector3(18, 1.5, 2.0), Vector3(crane_x + 8.0, 16.5, 1320), yellow)
+		_box(Vector3(0.7, 12, 0.7), Vector3(crane_x + 15.0, 9.0, 1320), yellow)
+	for lamp_x in [-1080.0, -1035.0, -990.0, -945.0]:
+		_box(Vector3(0.5, 7, 0.5), Vector3(lamp_x, 3.5, 1280), white)
+	# A short coastal connector ties the harbour quay into the regional road.
+	_box(Vector3(9, 0.14, 105), Vector3(-1000, 0.08, 1170), asphalt)
+
 
 func _build_region_settlements() -> void:
 	# Sixteen new named settlements, positioned inside the eight existing outer regions.
