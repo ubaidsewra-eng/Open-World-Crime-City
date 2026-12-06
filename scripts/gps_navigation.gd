@@ -138,6 +138,32 @@ func get_direction() -> String:
 		return "EAST" if offset.x > 0.0 else "WEST"
 	return "SOUTH" if offset.y > 0.0 else "NORTH"
 
+
+func get_next_instruction() -> String:
+	if player == null or not has_target():
+		return "NO DESTINATION"
+	var player_point := Vector2(player.global_position.x, player.global_position.z)
+	var waypoint := Vector2(target_position.x, target_position.z)
+	if route_waypoint_index < route_points.size():
+		waypoint = route_points[route_waypoint_index]
+		if route_waypoint_index == route_points.size() - 1 and player_point.distance_to(waypoint) <= 12.0:
+			return "FINAL APPROACH"
+	var desired := waypoint - player_point
+	if desired.length_squared() < 0.01:
+		return "CONTINUE"
+	desired = desired.normalized()
+	var forward := Vector2(-player.global_transform.basis.z.x, -player.global_transform.basis.z.z).normalized()
+	if forward.length_squared() < 0.01:
+		return "CONTINUE"
+	var dot_value := clampf(forward.dot(desired), -1.0, 1.0)
+	var cross_value := forward.x * desired.y - forward.y * desired.x
+	var angle_degrees := rad_to_deg(acos(dot_value))
+	if angle_degrees < 24.0:
+		return "STRAIGHT"
+	if angle_degrees > 156.0:
+		return "TURN AROUND"
+	return "TURN RIGHT" if cross_value > 0.0 else "TURN LEFT"
+
 func _refresh_route() -> void:
 	route_points = PackedVector2Array()
 	route_waypoint_index = 0
