@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ROAD_NETWORK_SCRIPT = preload("res://scripts/road_network.gd")
+const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
 const WORLD_HALF_EXTENT := 1600.0
 
 func _initialize() -> void:
@@ -143,6 +144,33 @@ func _run_audit() -> void:
 		if not graph.has_point(station_id) or graph.get_id_path(0, station_id).is_empty():
 			_fail("Regional rail station is not reachable: " + str(region_index))
 			return
+
+	# Exercise the real GPS component: custom map pins must route and reuse one slot.
+	var gps_test = GPS_SCRIPT.new()
+	gps_test.road_network = network
+	var gps_test_player := Node3D.new()
+	root.add_child(gps_test_player)
+	gps_test.player = gps_test_player
+	root.add_child(gps_test)
+	var test_destinations: Array[Dictionary] = [
+		{"name": "AUDIT DESTINATION", "position": Vector3(400, 0, 400)}
+	]
+	gps_test.set_destinations(test_destinations)
+	gps_test.set_custom_target(Vector3(1500, 0, 1500), "AUDIT MAP WAYPOINT")
+	if not gps_test.has_target() or gps_test.route_points.is_empty():
+		_fail("GPS custom map waypoint did not create a route")
+		return
+	var custom_destination_count := gps_test.destinations.size()
+	gps_test.set_custom_target(Vector3(-1500, 0, -1500), "AUDIT MAP WAYPOINT 2")
+	if gps_test.destinations.size() != custom_destination_count:
+		_fail("GPS custom waypoint created duplicate destination entries")
+		return
+	var final_route_point: Vector2 = gps_test.route_points[gps_test.route_points.size() - 1]
+	if final_route_point.distance_to(Vector2(-1500, -1500)) > 0.1:
+		_fail("GPS custom waypoint route ended at the wrong map coordinate")
+		return
+	gps_test.queue_free()
+	gps_test_player.queue_free()
 
 	print("MAP AUDIT PASSED")
 	print("Navigation points: " + str(ids.size()))
