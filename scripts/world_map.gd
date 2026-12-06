@@ -202,6 +202,19 @@ func _draw() -> void:
 		var road_end := _world_to_map(region_center - inward * 18.0, area, scale)
 		draw_line(marker, road_end, Color(0.82, 0.76, 0.58, 0.85), 1.2)
 		draw_circle(marker, 2.8, Color(0.98, 0.78, 0.3))
+	# Regional civic and industrial destinations, with matching physical access spurs.
+	var district_types := ["CLINIC","FREIGHT","CIVIC","EQUIPMENT"]
+	for region_index in range(REGION_POINTS.size()):
+		var hub: Vector2 = REGION_POINTS[region_index].pos
+		for point_index in [1,3,5,7]:
+			var angle := float(point_index) * TAU / 16.0
+			var direction := Vector2(cos(angle),sin(angle))
+			var junction := hub + direction * 270.0
+			var site := hub + direction * 370.0
+			draw_line(_world_to_map(junction,area,scale),_world_to_map(site,area,scale),Color(0.92,0.78,0.48,0.95),1.6)
+			var marker := _world_to_map(site,area,scale)
+			draw_rect(Rect2(marker - Vector2(2.7,2.7),Vector2(5.4,5.4)),Color(0.48,0.88,0.98),true)
+			draw_string(ThemeDB.fallback_font,marker + Vector2(4,-3),district_types[int((point_index - 1) / 2)],HORIZONTAL_ALIGNMENT_LEFT,-1,7,Color(0.88,0.95,0.96))
 	# Outer region markers and names.
 	for region in REGION_POINTS:
 		var point: Vector2 = _world_to_map(region.pos, area, scale)
