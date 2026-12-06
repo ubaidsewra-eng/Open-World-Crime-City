@@ -363,9 +363,9 @@ func _build_site_signage(points: Array[Dictionary]) -> void:
 
 func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
 	var road_mesh := BoxMesh.new()
-	road_mesh.size = Vector3(7.0, 0.14, 46.0)
+	road_mesh.size = Vector3(7.0, 0.14, 1.0)
 	var shoulder_mesh := BoxMesh.new()
-	shoulder_mesh.size = Vector3(0.75, 0.18, 46.0)
+	shoulder_mesh.size = Vector3(0.75, 0.18, 1.0)
 	var reflector_mesh := BoxMesh.new()
 	reflector_mesh.size = Vector3(0.28, 0.65, 0.28)
 	var entrance_mesh := BoxMesh.new()
@@ -386,30 +386,33 @@ func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
 		var region_index := int(point.region)
 		var center: Vector2 = REGIONS[region_index].center
 		var inward := Vector3(center.x - site.x, 0.0, center.y - site.z).normalized()
+		var distance_to_hub := Vector2(center.x - site.x, center.y - site.z).length()
+		var road_length := maxf(48.0, distance_to_hub - 18.0)
 		var yaw := atan2(inward.x, inward.z)
 		var basis := Basis(Vector3.UP, yaw)
-		var road_center := site + inward * 27.0 + Vector3.UP * 0.08
-		road_transforms.append(Transform3D(basis, road_center))
+		var scaled_basis := basis.scaled(Vector3(1.0, 1.0, road_length))
+		var road_center := site + inward * (road_length * 0.5) + Vector3.UP * 0.08
+		road_transforms.append(Transform3D(scaled_basis, road_center))
 		var road_shape := CollisionShape3D.new()
 		var box_shape := BoxShape3D.new()
-		box_shape.size = Vector3(7.0, 0.3, 46.0)
+		box_shape.size = Vector3(7.0, 0.3, road_length)
 		road_shape.shape = box_shape
 		road_shape.transform = Transform3D(basis, road_center)
 		road_collision.add_child(road_shape)
-		for dash_index in range(3):
-			var dash_offset := float(dash_index - 1) * 12.0
+		var dash_count := int(road_length / 16.0)
+		for dash_index in range(dash_count):
+			var dash_offset := -road_length * 0.5 + 8.0 + float(dash_index) * 16.0
 			dash_transforms.append(Transform3D(basis, road_center + basis * Vector3(0.0, 0.095, dash_offset)))
 		for side in [-1.0, 1.0]:
 			var shoulder_offset := basis * Vector3(side * 3.85, 0.0, 0.0)
-			shoulder_transforms.append(Transform3D(basis, road_center + shoulder_offset))
-			var reflector_offset := basis * Vector3(side * 4.5, 0.34, -18.0)
+			shoulder_transforms.append(Transform3D(scaled_basis, road_center + shoulder_offset))
+			var reflector_offset := basis * Vector3(side * 4.5, 0.34, -road_length * 0.5 + 8.0)
 			reflector_transforms.append(Transform3D(basis, road_center + reflector_offset))
 		var gate_offset := basis * Vector3(0.0, 1.0, -22.0)
 		entrance_transforms.append(Transform3D(basis, site + gate_offset))
-	var dash_material := _make_material(Color(0.88, 0.86, 0.72))
-	_add_multimesh_batch("DiscoveryAccessRoads100", road_mesh, road_transforms, Color(0.12, 0.13, 0.14))
-	_add_multimesh_batch("DiscoveryRoadCentreDashes300", dash_mesh, dash_transforms, Color(0.88, 0.86, 0.72))
-	_add_multimesh_batch("DiscoveryRoadShoulders200", shoulder_mesh, shoulder_transforms, Color(0.43, 0.42, 0.36))
-	_add_multimesh_batch("DiscoveryRoadReflectors200", reflector_mesh, reflector_transforms, Color(0.95, 0.78, 0.32))
+	_add_multimesh_batch("DiscoveryHubConnectorRoads100", road_mesh, road_transforms, Color(0.12, 0.13, 0.14))
+	_add_multimesh_batch("DiscoveryHubRoadCentreDashes", dash_mesh, dash_transforms, Color(0.88, 0.86, 0.72))
+	_add_multimesh_batch("DiscoveryHubRoadShoulders200", shoulder_mesh, shoulder_transforms, Color(0.43, 0.42, 0.36))
+	_add_multimesh_batch("DiscoveryHubRoadReflectors200", reflector_mesh, reflector_transforms, Color(0.95, 0.78, 0.32))
 	_add_multimesh_batch("DiscoveryEntrancePylons100", entrance_mesh, entrance_transforms, Color(0.18, 0.27, 0.29))
 	add_child(road_collision)
