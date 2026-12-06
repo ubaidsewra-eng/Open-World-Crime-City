@@ -109,6 +109,8 @@ func _physics_process(delta: float) -> void:
 		var moving := Vector2(velocity.x, velocity.z).length()
 		body_visual.position.y = 0.82 + sin(animation_clock * (5.0 + moving * 1.5)) * 0.035 * clampf(moving / 2.0, 0.0, 1.0)
 		body_visual.rotation.z = lerpf(body_visual.rotation.z, -clampf(direction.x, -1.0, 1.0) * 0.06, minf(1.0, delta * 5.0))
+		var hit_squash := 0.12 if hit_reaction_timer > 0.0 else 0.0
+		body_visual.scale = Vector3(1.0 + hit_squash * 0.35, 1.0 - hit_squash, 1.0 + hit_squash * 0.35)
 
 func _refresh_perception() -> void:
 	cached_threat = null
