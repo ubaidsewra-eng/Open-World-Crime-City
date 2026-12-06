@@ -515,7 +515,7 @@ func _update_transmission(delta: float, throttle: float) -> void:
 
 func get_driving_status() -> String:
 	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF")
-	var cruise_text := "CRUISE ON" if cruise_enabled else "CRUISE OFF"
+	var cruise_text := "CRUISE %d" % int(cruise_speed * 3.6) if cruise_enabled else "CRUISE OFF"
 	return "%s | %d RPM | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, assists]
 
 func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
@@ -599,6 +599,9 @@ func exit_vehicle() -> void:
 		return
 	var old_driver := driver
 	driver = null
+	cruise_enabled = false
+	left_signal = false
+	right_signal = false
 	current_speed = 0.0
 	lateral_velocity = Vector3.ZERO
 	steering_input = 0.0
