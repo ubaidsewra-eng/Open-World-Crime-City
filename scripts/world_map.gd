@@ -106,6 +106,26 @@ func _draw() -> void:
 		var hub_pos: Vector2 = _world_to_map(nearest_region, area, scale)
 		draw_line(settlement_pos, hub_pos, Color(0.65, 0.72, 0.68, 0.8), 1.5)
 		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
+	# Draw the two existing local streets inside each of the 16 settlements.
+	for settlement in SETTLEMENT_POINTS:
+		var town: Vector2 = settlement.pos
+		var town_center := _world_to_map(town, area, scale)
+		var north := _world_to_map(town + Vector2(0, -70), area, scale)
+		var south := _world_to_map(town + Vector2(0, 70), area, scale)
+		var west := _world_to_map(town + Vector2(-43, 0), area, scale)
+		var east := _world_to_map(town + Vector2(43, 0), area, scale)
+		draw_line(north, south, Color(0.62, 0.68, 0.66, 0.9), 1.1)
+		draw_line(west, east, Color(0.62, 0.68, 0.66, 0.9), 1.1)
+		draw_circle(town_center, 2.0, Color(0.82, 0.9, 0.85))
+	# The airfield and harbour now have physical roads to their nearest regional hubs.
+	var facility_roads := [
+		[Vector2(-1250, -225), Vector2(-1250, 0)],
+		[Vector2(-1000, 1275), Vector2(-1120, 1120)]
+	]
+	for facility_road in facility_roads:
+		var road_start: Vector2 = _world_to_map(facility_road[0], area, scale)
+		var road_end: Vector2 = _world_to_map(facility_road[1], area, scale)
+		draw_line(road_start, road_end, Color(0.9, 0.78, 0.48, 0.95), 1.8)
 	# One hundred new regional discovery locations.
 	for discovery in REGIONAL_DISCOVERIES_SCRIPT.get_points():
 		var discovery_position: Vector3 = discovery.position
