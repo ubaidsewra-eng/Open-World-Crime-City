@@ -385,3 +385,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 200 road shoulders, 200 reflective roadside markers, and 100 entrance pylons.
 - The new scenery is grouped into four MultiMesh batches to reduce individual scene-node overhead.
 - The roads are visual access spurs; full drivable collision, AI pathfinding, and GPS turn-by-turn routing remain future work.
+
+
+## Regional discovery road functionality update
+- Added collision geometry to all 100 regional discovery access-road spurs.
+- Added 300 short centre-line dashes across those roads.
+- Added all 100 access spurs to the full-screen map as short route links.
+- Road surfaces use a shared static collision body and batched visual meshes.
+- These are short landmark approach roads, not a complete road-navigation graph; turn-by-turn GPS and AI driving routes remain future work.
