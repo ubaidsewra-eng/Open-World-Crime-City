@@ -13,12 +13,21 @@ var stopped_for_signal := false
 @export var traffic_braking := 8.5
 @export var following_distance := 5.0
 @export var decision_interval := 0.25
+@export var lane_width := 5.0
+@export var lane_change_duration := 2.4
+@export var lane_change_cooldown := 5.0
 var current_speed := 0.0
 var target_speed := 0.0
 var decision_timer := 0.0
 var cached_traffic: Array = []
 var cached_lights: Array = []
 var traffic_director: Node
+var lane_offset := 0.0
+var lane_change_from := 0.0
+var lane_change_to := 0.0
+var lane_change_elapsed := 0.0
+var lane_change_wait := 2.0
+var lane_change_active := false
 
 signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
@@ -175,6 +184,7 @@ func _process(delta: float) -> void:
 		brake_lamp_left.visible = braking
 		brake_lamp_right.visible = braking
 	position += forward * current_speed * delta
+	_update_lane_change(delta, forward)
 	# Keep avenue traffic circulating inside the expanded playable city.
 	if absf(position.z) > travel_limit:
 		position.z = -signf(position.z) * travel_limit
@@ -184,6 +194,8 @@ func _process(delta: float) -> void:
 func _update_driving_decision() -> void:
 	var forward := travel_axis.normalized()
 	var safe_speed := speed
+	var blocked_ahead := false
+	var nearest_blocker := 999.0
 	stopped_for_signal = false
 	for other in cached_traffic:
 		if other == self or not is_instance_valid(other):
@@ -191,7 +203,9 @@ func _update_driving_decision() -> void:
 		var offset: Vector3 = other.global_position - global_position
 		var ahead := offset.dot(forward)
 		var lateral := absf(offset.cross(forward).y)
-		if ahead > 0.0 and ahead < 18.0 and lateral < 2.8:
+		if ahead > 0.0 and ahead < 22.0 and lateral < 2.8:
+			blocked_ahead = true
+			nearest_blocker = minf(nearest_blocker, ahead)
 			var gap_ratio := clampf((ahead - following_distance) / 13.0, 0.0, 1.0)
 			safe_speed = minf(safe_speed, speed * gap_ratio)
 	for light in cached_lights:
@@ -206,7 +220,47 @@ func _update_driving_decision() -> void:
 			safe_speed = 0.0
 			stopped_for_signal = true
 			break
+	if blocked_ahead and nearest_blocker < 13.0 and not lane_change_active and lane_change_wait <= 0.0:
+		_try_lane_change(forward)
 	target_speed = safe_speed
+
+func _try_lane_change(forward: Vector3) -> void:
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	var candidates := [-lane_width, lane_width]
+	for offset in candidates:
+		var clear := true
+		for other in cached_traffic:
+			if other == self or not is_instance_valid(other):
+				continue
+			var relative: Vector3 = other.global_position - global_position
+			var ahead := relative.dot(forward)
+			var lateral := relative.dot(side) - offset
+			if absf(lateral) < 2.6 and ahead > -7.0 and ahead < 18.0:
+				clear = false
+				break
+		if clear:
+			lane_change_from = lane_offset
+			lane_change_to = lane_offset + offset
+			lane_change_elapsed = 0.0
+			lane_change_active = true
+			lane_change_wait = lane_change_cooldown
+			return
+
+func _update_lane_change(delta: float, forward: Vector3) -> void:
+	lane_change_wait = maxf(0.0, lane_change_wait - delta)
+	if not lane_change_active:
+		return
+	lane_change_elapsed += delta
+	var progress := clampf(lane_change_elapsed / lane_change_duration, 0.0, 1.0)
+	var eased := progress * progress * (3.0 - 2.0 * progress)
+	lane_offset = lerpf(lane_change_from, lane_change_to, eased)
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	var base_lane_position := start_position + forward * (global_position - start_position).dot(forward)
+	var desired_position := base_lane_position + side * lane_offset
+	global_position.x = lerpf(global_position.x, desired_position.x, minf(1.0, delta * 5.0))
+	global_position.z = lerpf(global_position.z, desired_position.z, minf(1.0, delta * 5.0))
+	if progress >= 1.0:
+		lane_change_active = false
 
 func _on_near_miss_body_entered(body: Node3D) -> void:
 	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
