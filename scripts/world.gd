@@ -287,6 +287,9 @@ func _ready() -> void:
 	var city_decor := CITY_DECOR_SCRIPT.new()
 	city_decor.name = "CityStreetDecor"
 	add_child(city_decor)
+	var performance_manager := preload("res://scripts/mobile_performance.gd").new()
+	performance_manager.name = "MobilePerformanceManager"
+	add_child(performance_manager)
 	_build_garage()
 	_build_safehouse_and_bank()
 	_build_city_interiors()
