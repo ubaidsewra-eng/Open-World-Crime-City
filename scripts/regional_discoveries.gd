@@ -370,10 +370,17 @@ func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
 	reflector_mesh.size = Vector3(0.28, 0.65, 0.28)
 	var entrance_mesh := BoxMesh.new()
 	entrance_mesh.size = Vector3(0.42, 2.0, 0.42)
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3(0.18, 0.035, 3.2)
 	var road_transforms: Array[Transform3D] = []
 	var shoulder_transforms: Array[Transform3D] = []
 	var reflector_transforms: Array[Transform3D] = []
 	var entrance_transforms: Array[Transform3D] = []
+	var dash_transforms: Array[Transform3D] = []
+	var road_collision := StaticBody3D.new()
+	road_collision.name = "RegionalDiscoveryRoadCollision100"
+	road_collision.collision_layer = 1
+	road_collision.collision_mask = 1
 	for point in points:
 		var site: Vector3 = point.position
 		var region_index := int(point.region)
@@ -383,6 +390,15 @@ func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
 		var basis := Basis(Vector3.UP, yaw)
 		var road_center := site + inward * 27.0 + Vector3.UP * 0.08
 		road_transforms.append(Transform3D(basis, road_center))
+		var road_shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = Vector3(7.0, 0.3, 46.0)
+		road_shape.shape = box_shape
+		road_shape.transform = Transform3D(basis, road_center)
+		road_collision.add_child(road_shape)
+		for dash_index in range(3):
+			var dash_offset := float(dash_index - 1) * 12.0
+			dash_transforms.append(Transform3D(basis, road_center + basis * Vector3(0.0, 0.095, dash_offset)))
 		for side in [-1.0, 1.0]:
 			var shoulder_offset := basis * Vector3(side * 3.85, 0.0, 0.0)
 			shoulder_transforms.append(Transform3D(basis, road_center + shoulder_offset))
@@ -390,7 +406,10 @@ func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
 			reflector_transforms.append(Transform3D(basis, road_center + reflector_offset))
 		var gate_offset := basis * Vector3(0.0, 1.0, -22.0)
 		entrance_transforms.append(Transform3D(basis, site + gate_offset))
+	var dash_material := _make_material(Color(0.88, 0.86, 0.72))
 	_add_multimesh_batch("DiscoveryAccessRoads100", road_mesh, road_transforms, Color(0.12, 0.13, 0.14))
+	_add_multimesh_batch("DiscoveryRoadCentreDashes300", dash_mesh, dash_transforms, Color(0.88, 0.86, 0.72))
 	_add_multimesh_batch("DiscoveryRoadShoulders200", shoulder_mesh, shoulder_transforms, Color(0.43, 0.42, 0.36))
 	_add_multimesh_batch("DiscoveryRoadReflectors200", reflector_mesh, reflector_transforms, Color(0.95, 0.78, 0.32))
 	_add_multimesh_batch("DiscoveryEntrancePylons100", entrance_mesh, entrance_transforms, Color(0.18, 0.27, 0.29))
+	add_child(road_collision)
