@@ -235,6 +235,18 @@ func _run_audit() -> void:
 		_fail("World map zoom did not change map coordinate scale")
 		return
 	map_test.queue_free()
+	var no_route_test = GPS_SCRIPT.new()
+	root.add_child(no_route_test)
+	no_route_test.road_network = null
+	no_route_test.player = gps_test_player
+	no_route_test.set_destinations(test_destinations)
+	if not no_route_test.select_target(0):
+		_fail("GPS could not select a destination for no-route handling audit")
+		return
+	if no_route_test.get_distance() != -1.0 or no_route_test.get_next_instruction() != "NO ROAD ROUTE" or no_route_test.get_eta_seconds() != 0:
+		_fail("GPS no-route state incorrectly reports a drivable route or ETA")
+		return
+	no_route_test.queue_free()
 	gps_test.queue_free()
 	gps_test_player.queue_free()
 
