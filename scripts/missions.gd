@@ -243,8 +243,9 @@ func _objective_status_text() -> String:
 		return "CAMPAIGN COMPLETE"
 	var core := _objective_status_core()
 	var optional_hint := _optional_objective_hint()
-	var career := "CAREER: %d MISSIONS • %d STARS • STREAK %d • BEST %d" % [int(campaign_stats["completed"]), int(campaign_stats["stars"]), int(campaign_stats["streak"]), int(campaign_stats["best_streak"])]
-	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career
+	var career := "CAREER: %d MISSIONS • %d STARS • PERFECT %d • STREAK %d • BEST %d" % [int(campaign_stats["completed"]), int(campaign_stats["stars"]), int(campaign_stats["perfect"]), int(campaign_stats["streak"]), int(campaign_stats["best_streak"])]
+	var result_line := ("\n" + last_result_summary) if not last_result_summary.is_empty() else ""
+	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career + result_line
 
 func _objective_status_core() -> String:
 	match _objective_type():
