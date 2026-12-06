@@ -321,6 +321,32 @@ func _draw() -> void:
 			var row := int(site_index / 13)
 			var home := estate_center + Vector2(-110.0 + float(column) * 20.0,-90.0 + float(row) * 20.0)
 			draw_circle(_world_to_map(home,area,scale),0.75,Color(0.66,0.96,0.68))
+	# Eight regional arterial towns: all 2,000 GPS junctions and the continuous rail loop.
+	var station_names := ["PINEWOOD CENTRAL","MIRROR LAKE EXCHANGE","REDSTONE TERMINAL","CANYON GATE STATION","SUNCOAST CENTRAL","SILVERMIST EXCHANGE","DUSTLAND TERMINAL","GREENHAVEN CENTRAL"]
+	var rail_outer_points: Array[Vector2] = []
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0
+		var town_center := Vector2(cos(angle),sin(angle)) * 900.0
+		var rotation := angle - PI * 0.5
+		for grid_x in range(25):
+			var local_x := -216.0 + float(grid_x) * 18.0
+			var a := _world_to_map(town_center + Vector2(local_x,-72).rotated(rotation),area,scale)
+			var b := _world_to_map(town_center + Vector2(local_x,72).rotated(rotation),area,scale)
+			draw_line(a,b,Color(0.46,0.54,0.58,0.88),0.75)
+		for grid_z in range(10):
+			var local_z := -72.0 + float(grid_z) * 16.0
+			var a := _world_to_map(town_center + Vector2(-216,local_z).rotated(rotation),area,scale)
+			var b := _world_to_map(town_center + Vector2(216,local_z).rotated(rotation),area,scale)
+			draw_line(a,b,Color(0.46,0.54,0.58,0.88),0.75)
+		var station_position := town_center + Vector2(27,16).rotated(rotation)
+		var station_map := _world_to_map(station_position,area,scale)
+		draw_circle(station_map,3.2,Color(1.0,0.76,0.3))
+		draw_string(ThemeDB.fallback_font,station_map + Vector2(4,-3),station_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,7,Color(1.0,0.91,0.65))
+		rail_outer_points.append(Vector2(cos(angle),sin(angle)) * 1580.0)
+		draw_line(_world_to_map(town_center,area,scale),_world_to_map(rail_outer_points[region_index],area,scale),Color(0.78,0.82,0.88,0.95),1.7)
+	for region_index in range(8):
+		draw_line(_world_to_map(rail_outer_points[region_index],area,scale),_world_to_map(rail_outer_points[(region_index + 1) % 8],area,scale),Color(0.78,0.82,0.88,0.95),1.7)
+		draw_circle(_world_to_map(rail_outer_points[region_index],area,scale),2.0,Color(0.84,0.88,0.94))
 	# Existing major city landmarks.
 	var landmarks := [
 		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
