@@ -402,3 +402,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added repeated centre-line dashes along the longer connectors and roadside reflectors.
 - Updated the full-screen map to draw each discovery connector all the way to its regional hub.
 - These are regional landmark access connectors; they do not yet form a complete street graph or support turn-by-turn GPS pathfinding.
+
+
+## City road graph and street-following GPS
+- Added an A* navigation graph for all 961 intersections in the 31 x 31 central-city road grid.
+- The graph contains 1,860 bidirectional road links joining adjacent intersections.
+- GPS now finds a shortest street-grid route between the player's nearest intersection and the destination's nearest intersection.
+- GPS direction guidance follows the next route waypoint instead of always pointing directly at the destination.
+- The full-screen map draws the calculated route in cyan, following the city street grid.
+- The route graph currently covers the central 1.2 km city grid. Regional highways, settlement streets and landmark access roads still need to be joined into one continuous world-wide navigation graph.
