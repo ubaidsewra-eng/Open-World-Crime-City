@@ -45,6 +45,8 @@ var wheel_ground_rays: Array[RayCast3D] = []
 var front_wheel_nodes: Array[MeshInstance3D] = []
 var body_visual: MeshInstance3D
 var cabin_visual: MeshInstance3D
+var door_pivots: Array[Node3D] = []
+var doors_open := false
 var camera_pivot: Node3D
 var previous_horizontal_velocity := Vector3.ZERO
 var suspension_phase := 0.0
@@ -122,6 +124,24 @@ func _ready() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+	# Four hinged door visuals; they add no extra collision bodies.
+	for side in [-1.0, 1.0]:
+		for row in [-1.0, 1.0]:
+			var hinge := Node3D.new()
+			hinge.name = "DoorHinge_%s_%s" % [str(int(side)), str(int(row))]
+			hinge.position = Vector3(side * 0.79, 1.02, row * 0.58)
+			add_child(hinge)
+			var door := MeshInstance3D.new()
+			var door_mesh := BoxMesh.new()
+			door_mesh.size = Vector3(0.09, 0.55, 1.05)
+			door.mesh = door_mesh
+			door.position = Vector3(side * 0.34, -0.02, row * 0.02)
+			var door_material := StandardMaterial3D.new()
+			door_material.albedo_color = paint_color.darkened(0.08)
+			door_material.metallic = 0.48
+			door.material_override = door_material
+			hinge.add_child(door)
+			door_pivots.append(hinge)
 	var wheel_mat := StandardMaterial3D.new()
 	wheel_mat.albedo_color = Color(0.035, 0.04, 0.045)
 	for side in [-1, 1]:
@@ -366,12 +386,20 @@ func _physics_process(delta: float) -> void:
 		damage_smoke.emitting = health < 55
 	if damage_sparks:
 		damage_sparks.emitting = health < 25
+	var door_angle := 0.92 if doors_open else 0.0
+	for index in range(door_pivots.size()):
+		var hinge := door_pivots[index]
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var row := -1.0 if index < 2 else 1.0
+		hinge.rotation.y = lerpf(hinge.rotation.y, door_angle * side * row, minf(1.0, delta * 5.5))
 	if driver == null:
 		if drift_particles:
 			drift_particles.emitting = false
 		if nitro_particles:
 			nitro_particles.emitting = false
 		return
+	if Input.is_action_just_pressed("door_toggle"):
+		doors_open = not doors_open
 	if Input.is_action_just_pressed("cruise_control"):
 		if cruise_enabled:
 			cruise_enabled = false
@@ -635,6 +663,7 @@ func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> 
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
+	_update_damage_deformation()
 	if damage_smoke:
 		damage_smoke.emitting = health < 55
 	vehicle_health_changed.emit(health)
@@ -645,6 +674,15 @@ func take_damage(amount: int) -> void:
 			global_position += Vector3(0, 0.5, 0)
 		health = 100
 		vehicle_health_changed.emit(health)
+
+func _update_damage_deformation() -> void:
+	# Progressive visual compression reflects damage without extra physics bodies.
+	if body_visual:
+		var damage_ratio := 1.0 - float(health) / 100.0
+		body_visual.scale = Vector3(1.0 - damage_ratio * 0.055, 1.0 - damage_ratio * 0.14, 1.0 - damage_ratio * 0.045)
+	if cabin_visual:
+		var cabin_damage := 1.0 - float(health) / 100.0
+		cabin_visual.scale = Vector3(1.0 - cabin_damage * 0.025, 1.0 - cabin_damage * 0.045, 1.0 - cabin_damage * 0.025)
 
 func set_weather(mode: int) -> void:
 	weather_mode = clampi(mode, 0, 2)
@@ -657,6 +695,7 @@ func set_headlights(enabled: bool) -> void:
 
 func repair() -> void:
 	health = 100
+	_update_damage_deformation()
 	tyre_condition = 100.0
 	engine_temperature = 35.0
 	overheating = false
