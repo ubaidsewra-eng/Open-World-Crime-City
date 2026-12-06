@@ -2,6 +2,7 @@ extends Node3D
 class_name CityTrafficCar
 
 @export var speed := 7.0
+@export_enum("Compact", "Sedan", "Sports", "SUV", "Van", "Truck") var vehicle_class := 1
 @export var travel_axis := Vector3.FORWARD
 @export var travel_limit := 570.0
 var start_position := Vector3.ZERO
@@ -23,21 +24,25 @@ signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
 var brake_lamp_right: MeshInstance3D
 var rng := RandomNumberGenerator.new()
+var vehicle_length := 3.5
+var vehicle_width := 1.8
+var vehicle_height := 0.8
 
 func _ready() -> void:
 	add_to_group("city_traffic")
 	start_position = position
 	traffic_director = get_tree().get_first_node_in_group("city_traffic_directors")
 	rng.randomize()
+	_apply_vehicle_profile()
 	current_speed = speed
 	target_speed = speed
 	decision_timer = rng.randf_range(0.0, decision_interval)
 	rotation.y = atan2(-travel_axis.normalized().x, -travel_axis.normalized().z)
 	var body := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.8, 0.8, 3.5)
+	mesh.size = Vector3(vehicle_width, vehicle_height, vehicle_length)
 	body.mesh = mesh
-	body.position.y = 0.65
+	body.position.y = vehicle_height * 0.5 + 0.25
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = Color(rng.randf_range(0.08,0.85), rng.randf_range(0.12,0.75), rng.randf_range(0.18,0.9))
 	paint.metallic = 0.35
@@ -45,9 +50,9 @@ func _ready() -> void:
 	add_child(body)
 	var roof := MeshInstance3D.new()
 	var roof_mesh := BoxMesh.new()
-	roof_mesh.size = Vector3(1.4, 0.55, 1.7)
+	roof_mesh.size = Vector3(vehicle_width * 0.78, 0.55, vehicle_length * 0.48)
 	roof.mesh = roof_mesh
-	roof.position = Vector3(0, 1.25, -0.1)
+	roof.position = Vector3(0, vehicle_height + 0.55, -0.1)
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.06, 0.12, 0.16)
 	roof.material_override = glass
@@ -61,7 +66,7 @@ func _ready() -> void:
 		var lamp_mesh := BoxMesh.new()
 		lamp_mesh.size = Vector3(0.34, 0.13, 0.06)
 		headlamp.mesh = lamp_mesh
-		headlamp.position = Vector3(side * 0.58, 0.72, -1.78)
+		headlamp.position = Vector3(side * vehicle_width * 0.32, vehicle_height * 0.58, -vehicle_length * 0.5 - 0.03)
 		headlamp.material_override = head_mat
 		add_child(headlamp)
 	var brake_mat := StandardMaterial3D.new()
@@ -74,8 +79,8 @@ func _ready() -> void:
 	brake_mesh.size = Vector3(0.3, 0.12, 0.06)
 	brake_lamp_left.mesh = brake_mesh
 	brake_lamp_right.mesh = brake_mesh
-	brake_lamp_left.position = Vector3(-0.55, 0.62, 1.78)
-	brake_lamp_right.position = Vector3(0.55, 0.62, 1.78)
+	brake_lamp_left.position = Vector3(-vehicle_width * 0.32, vehicle_height * 0.5, vehicle_length * 0.5 + 0.03)
+	brake_lamp_right.position = Vector3(vehicle_width * 0.32, vehicle_height * 0.5, vehicle_length * 0.5 + 0.03)
 	brake_lamp_left.material_override = brake_mat
 	brake_lamp_right.material_override = brake_mat
 	brake_lamp_left.visible = false
@@ -88,9 +93,9 @@ func _ready() -> void:
 	near_area.collision_mask = 1
 	var near_shape := CollisionShape3D.new()
 	var near_box := BoxShape3D.new()
-	near_box.size = Vector3(4.8, 1.6, 6.2)
+	near_box.size = Vector3(vehicle_width + 3.0, 1.6, vehicle_length + 2.7)
 	near_shape.shape = near_box
-	near_shape.position.y = 0.65
+	near_shape.position.y = vehicle_height * 0.5 + 0.25
 	near_area.add_child(near_shape)
 	near_area.body_entered.connect(_on_near_miss_body_entered)
 	add_child(near_area)
@@ -100,12 +105,54 @@ func _ready() -> void:
 	hit_area.collision_mask = 1
 	var hit_shape := CollisionShape3D.new()
 	var hit_box := BoxShape3D.new()
-	hit_box.size = Vector3(2.3, 1.2, 4.0)
+	hit_box.size = Vector3(vehicle_width + 0.5, vehicle_height + 0.4, vehicle_length + 0.5)
 	hit_shape.shape = hit_box
-	hit_shape.position.y = 0.65
+	hit_shape.position.y = vehicle_height * 0.5 + 0.25
 	hit_area.add_child(hit_shape)
 	hit_area.body_entered.connect(_on_traffic_body_entered)
 	add_child(hit_area)
+
+func _apply_vehicle_profile() -> void:
+	match vehicle_class:
+		0: # Compact
+			vehicle_width = 1.55
+			vehicle_height = 0.72
+			vehicle_length = 3.0
+			speed *= 0.92
+			traffic_acceleration *= 1.15
+			following_distance = 4.2
+		1: # Sedan
+			pass
+		2: # Sports
+			vehicle_width = 1.85
+			vehicle_height = 0.72
+			vehicle_length = 4.0
+			speed *= 1.35
+			traffic_acceleration *= 1.35
+			traffic_braking *= 1.2
+			following_distance = 6.0
+		3: # SUV
+			vehicle_width = 2.0
+			vehicle_height = 1.05
+			vehicle_length = 4.2
+			speed *= 0.88
+			traffic_acceleration *= 0.82
+			following_distance = 6.5
+		4: # Van
+			vehicle_width = 1.95
+			vehicle_height = 1.35
+			vehicle_length = 4.6
+			speed *= 0.82
+			traffic_acceleration *= 0.78
+			following_distance = 7.0
+		5: # Truck
+			vehicle_width = 2.25
+			vehicle_height = 1.5
+			vehicle_length = 6.0
+			speed *= 0.68
+			traffic_acceleration *= 0.62
+			traffic_braking *= 0.78
+			following_distance = 9.0
 
 func _process(delta: float) -> void:
 	impact_cooldown = maxf(0.0, impact_cooldown - delta)
