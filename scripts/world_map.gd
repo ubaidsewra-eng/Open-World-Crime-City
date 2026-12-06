@@ -20,6 +20,16 @@ const FACILITY_POINTS := [
 	{"name":"DUSTLAND AIRFIELD","pos":Vector2(-1250,-245),"color":Color(0.98,0.88,0.42)},
 	{"name":"SILVERMIST HARBOUR","pos":Vector2(-1000,1300),"color":Color(0.35,0.86,1.0)}
 ]
+const SERVICE_POINTS := [
+	{"name":"PINEWOOD RANGER STATION","pos":Vector2(0,-1535)},
+	{"name":"MIRROR LAKE SERVICE LODGE","pos":Vector2(1405,-1120)},
+	{"name":"REDSTONE MOUNTAIN RESCUE","pos":Vector2(1535,0)},
+	{"name":"GRAND CANYON VISITOR CENTRE","pos":Vector2(1405,1120)},
+	{"name":"SUNCOAST FERRY TERMINAL","pos":Vector2(0,1535)},
+	{"name":"SILVERMIST RESEARCH STATION","pos":Vector2(-1405,1120)},
+	{"name":"DUSTLAND TRUCK STOP","pos":Vector2(-1535,0)},
+	{"name":"GREENHAVEN FARM CO-OP","pos":Vector2(-1405,-1120)}
+]
 const REGION_POINTS := [
 	{"name":"PINEWOOD FOREST","pos":Vector2(0, -1250)},
 	{"name":"MIRROR LAKE","pos":Vector2(1120, -1120)},
@@ -106,6 +116,21 @@ func _draw() -> void:
 		var hub_pos: Vector2 = _world_to_map(nearest_region, area, scale)
 		draw_line(settlement_pos, hub_pos, Color(0.65, 0.72, 0.68, 0.8), 1.5)
 		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
+
+	# Regional service compounds and their physical access roads.
+	for service in SERVICE_POINTS:
+		var service_pos: Vector2 = service.pos
+		var nearest_region: Vector2 = REGION_POINTS[0].pos
+		var nearest_distance: float = service_pos.distance_to(nearest_region)
+		for region in REGION_POINTS:
+			var region_position: Vector2 = region.pos
+			var region_distance: float = service_pos.distance_to(region_position)
+			if region_distance < nearest_distance:
+				nearest_region = region_position
+				nearest_distance = region_distance
+		draw_line(_world_to_map(nearest_region, area, scale), _world_to_map(service_pos, area, scale), Color(0.93,0.73,0.34,0.95), 1.8)
+		var marker := _world_to_map(service_pos, area, scale)
+		draw_rect(Rect2(marker - Vector2(3.2,3.2), Vector2(6.4,6.4)), Color(1.0,0.77,0.3), true)
 	# Draw the two existing local streets inside each of the 16 settlements.
 	for settlement in SETTLEMENT_POINTS:
 		var town: Vector2 = settlement.pos
