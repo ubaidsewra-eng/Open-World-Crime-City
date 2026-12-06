@@ -21,11 +21,13 @@ var income_timer := 0.0
 var nearby_index := -1
 var last_prompt := ""
 var owned_markers: Array[MeshInstance3D] = []
+var active_delivery: Dictionary = {}
+var delivery_marker: MeshInstance3D
 
 func _ready() -> void:
 	for i in range(businesses.size()):
 		if not portfolio.has(str(i)):
-			portfolio[str(i)] = {"owned": false, "level": 0, "collected": 0}
+			portfolio[str(i)] = {"owned": false, "level": 0, "collected": 0, "staff": 0, "stock": 100.0}
 		var marker := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 1.8
@@ -40,6 +42,19 @@ func _ready() -> void:
 		marker.material_override = material
 		add_child(marker)
 		owned_markers.append(marker)
+	var delivery_mesh := SphereMesh.new()
+	delivery_mesh.radius = 2.2
+	delivery_mesh.height = 4.4
+	delivery_marker = MeshInstance3D.new()
+	delivery_marker.name = "BusinessDeliveryDestination"
+	delivery_marker.mesh = delivery_mesh
+	var delivery_material := StandardMaterial3D.new()
+	delivery_material.albedo_color = Color(0.2, 0.75, 1.0)
+	delivery_material.emission_enabled = true
+	delivery_material.emission = Color(0.12, 0.55, 1.0)
+	delivery_marker.material_override = delivery_material
+	delivery_marker.visible = false
+	add_child(delivery_marker)
 
 func set_cash_balance(value: int) -> void:
 	cash_balance = maxi(0, value)
@@ -56,7 +71,7 @@ func restore_portfolio(saved: Dictionary) -> void:
 	for key in saved.keys():
 		if portfolio.has(str(key)) and saved[key] is Dictionary:
 			var item: Dictionary = saved[key]
-			portfolio[str(key)] = {"owned": bool(item.get("owned", false)), "level": clampi(int(item.get("level", 0)), 0, 3), "collected": maxi(0, int(item.get("collected", 0)))}
+			portfolio[str(key)] = {"owned": bool(item.get("owned", false)), "level": clampi(int(item.get("level", 0)), 0, 3), "collected": maxi(0, int(item.get("collected", 0))), "staff": clampi(int(item.get("staff", 0)), 0, 3), "stock": clampf(float(item.get("stock", 100.0)), 0.0, 100.0)}
 	_refresh_markers()
 	portfolio_changed.emit(portfolio.duplicate(true))
 
@@ -74,9 +89,25 @@ func _process(delta: float) -> void:
 			var item: Dictionary = portfolio[str(i)]
 			if bool(item["owned"]):
 				var level := int(item["level"])
-				var income := int(businesses[i]["income"]) * (1 + level)
-				item["collected"] = int(item["collected"]) + int(round(float(income) * elapsed))
+				var staff := int(item.get("staff", 0))
+				var stock := clampf(float(item.get("stock", 100.0)), 0.0, 100.0)
+				var supply_factor := lerpf(0.35, 1.0, stock / 100.0)
+				var staff_factor := 1.0 + float(staff) * 0.08
+				var income := float(int(businesses[i]["income"]) * (1 + level)) * supply_factor * staff_factor
+				item["collected"] = int(item["collected"]) + int(round(income * elapsed))
+				item["stock"] = maxf(0.0, stock - 0.12 * elapsed)
 				portfolio[str(i)] = item
+				portfolio[str(i)] = item
+	if not active_delivery.is_empty():
+		var destination: Vector3 = active_delivery["target"]
+		delivery_marker.global_position = destination + Vector3.UP * 2.5
+		if player.global_position.distance_to(destination) <= 14.0:
+			var reward := int(active_delivery["reward"])
+			var delivered_name: String = businesses[int(active_delivery["index"])]["name"]
+			active_delivery.clear()
+			delivery_marker.visible = false
+			cash_changed.emit(reward)
+			status_changed.emit("DELIVERY COMPLETE — %s PAID $%d" % [delivered_name, reward])
 	var best_distance := 12.0
 	nearby_index = -1
 	for i in range(businesses.size()):
@@ -90,7 +121,7 @@ func _process(delta: float) -> void:
 		if not bool(item["owned"]):
 			prompt = "BUSINESS: %s | BUY $%d [B]" % [businesses[nearby_index]["name"], businesses[nearby_index]["price"]]
 		else:
-			prompt = "%s L%d | COLLECT $%d [C] | UPGRADE [U]" % [businesses[nearby_index]["name"], int(item["level"]) + 1, int(item["collected"])]
+			prompt = "%s L%d | $%d READY [C] | STAFF %d [H] | STOCK %d%% [O] | DELIVERY [K] | UPGRADE [U]" % [businesses[nearby_index]["name"], int(item["level"]) + 1, int(item["collected"]), int(item.get("staff", 0)), int(round(float(item.get("stock", 100.0))))]
 		if prompt != last_prompt:
 			last_prompt = prompt
 			status_changed.emit(prompt)
@@ -109,6 +140,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			upgrade(nearby_index)
 		KEY_C:
 			collect(nearby_index)
+		KEY_H:
+			hire_staff(nearby_index)
+		KEY_O:
+			restock(nearby_index)
+		KEY_K:
+			start_delivery(nearby_index)
 
 func purchase(index: int) -> void:
 	if index < 0 or index >= businesses.size():
@@ -144,6 +181,60 @@ func upgrade(index: int) -> void:
 	portfolio_changed.emit(portfolio.duplicate(true))
 	status_changed.emit("%s UPGRADED TO LEVEL %d — INCOME INCREASED" % [businesses[index]["name"], level + 2])
 
+func hire_staff(index: int) -> void:
+	if index < 0 or index >= businesses.size():
+		return
+	var item: Dictionary = portfolio[str(index)]
+	if not bool(item["owned"]):
+		status_changed.emit("BUY THIS BUSINESS BEFORE HIRING")
+		return
+	var staff := int(item.get("staff", 0))
+	if staff >= 3:
+		status_changed.emit("THIS BUSINESS HAS ITS FULL STAFF TEAM")
+		return
+	var cost := 3500 * (staff + 1)
+	if not _spend(cost):
+		return
+	item["staff"] = staff + 1
+	portfolio[str(index)] = item
+	portfolio_changed.emit(portfolio.duplicate(true))
+	status_changed.emit("STAFF HIRED — %s INCOME BONUS +8%%" % businesses[index]["name"])
+
+func restock(index: int) -> void:
+	if index < 0 or index >= businesses.size():
+		return
+	var item: Dictionary = portfolio[str(index)]
+	if not bool(item["owned"]):
+		status_changed.emit("BUY THIS BUSINESS BEFORE ORDERING STOCK")
+		return
+	var stock := float(item.get("stock", 100.0))
+	if stock >= 99.0:
+		status_changed.emit("STOCK IS ALREADY FULL")
+		return
+	var cost := 1200 + index * 250
+	if not _spend(cost):
+		return
+	item["stock"] = minf(100.0, stock + 50.0)
+	portfolio[str(index)] = item
+	portfolio_changed.emit(portfolio.duplicate(true))
+	status_changed.emit("SUPPLIES DELIVERED — STOCK NOW %d%%" % int(round(float(item["stock"])))
+
+func start_delivery(index: int) -> void:
+	if index < 0 or index >= businesses.size():
+		return
+	if not bool(portfolio[str(index)]["owned"]):
+		status_changed.emit("BUY THIS BUSINESS TO UNLOCK ITS DELIVERIES")
+		return
+	if not active_delivery.is_empty():
+		status_changed.emit("FINISH YOUR CURRENT BUSINESS DELIVERY FIRST")
+		return
+	var destination: Vector3 = businesses[index]["position"] + Vector3(0, 0, 90)
+	var reward := 900 + int(businesses[index]["price"]) / 18
+	active_delivery = {"index": index, "target": destination, "reward": reward}
+	delivery_marker.global_position = destination + Vector3.UP * 2.5
+	delivery_marker.visible = true
+	status_changed.emit("DELIVERY STARTED — REACH THE BLUE MARKER TO EARN $%d" % reward)
+
 func collect(index: int) -> void:
 	if index < 0 or index >= businesses.size():
 		return
@@ -169,7 +260,7 @@ func get_summary() -> String:
 		var item: Dictionary = portfolio[str(i)]
 		if bool(item["owned"]):
 			owned += 1
-			income += int(businesses[i]["income"]) * (1 + int(item["level"]))
+			income += int(round(float(int(businesses[i]["income"]) * (1 + int(item["level"]))) * lerpf(0.35, 1.0, float(item.get("stock", 100.0)) / 100.0) * (1.0 + float(int(item.get("staff", 0))) * 0.08)))
 			stored += int(item["collected"])
 	return "BUSINESSES %d/%d | INCOME $%d/SEC | READY $%d" % [owned, businesses.size(), income, stored]
 
