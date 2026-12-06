@@ -234,6 +234,20 @@ func _run_audit() -> void:
 	if zoomed_pixel.distance_to(test_area.get_center()) < 0.01:
 		_fail("World map zoom did not change map coordinate scale")
 		return
+	if map_test._get_scale_bar_distance(0.25) != 600:
+		_fail("World map scale bar did not select a readable real-world distance")
+		return
+	if map_test._get_scale_bar_distance(0.0) != 0:
+		_fail("World map scale bar did not safely handle a zero scale")
+		return
+	map_test._set_zoom(100.0)
+	if not is_equal_approx(map_test.zoom_level, 4.0):
+		_fail("World map zoom exceeded its maximum limit")
+		return
+	map_test._set_zoom(0.1)
+	if not is_equal_approx(map_test.zoom_level, 1.0):
+		_fail("World map zoom went below its minimum limit")
+		return
 	map_test.queue_free()
 	var no_route_test = GPS_SCRIPT.new()
 	root.add_child(no_route_test)
