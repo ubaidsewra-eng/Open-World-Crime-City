@@ -357,3 +357,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added distinct low-poly forest, lake, mountain, canyon, island/coastal, wetland, desert and farmland scenery.
 - Added GPS destinations, district names and minimap markers for all eight outer regions.
 - This is an original connected map expansion, not a recreation of GTA 6's copyrighted map. Region scenery is an initial world foundation; detailed roads, settlements, interiors, missions, boats, aircraft and environmental simulation remain to be developed and tested.
+
+
+## Outer settlement road-network update
+- Connected each of the 16 new outer settlements to its nearest regional highway hub with a dedicated access road.
+- Kept the settlement streets connected to those access roads.
+- Updated the full-screen map to draw the new settlement-to-region road links.
+- No additional place names were introduced in this update; existing city and settlement names remain unchanged.
+- Roads are currently straight prototype connectors; terrain-following curves, bridges, intersections, traffic lanes and road signage remain future polish work.
