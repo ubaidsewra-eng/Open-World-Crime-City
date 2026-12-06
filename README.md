@@ -563,3 +563,5 @@ The drivable vehicle controller supports five selectable-by-configuration handli
 
 - Garage vehicle display now assigns selected vehicles to separate marked service-pad slots instead of stacking them at one point.
 - Driving status now reports fuel, tyre condition, body health, door state, engine state and driving assists.
+
+- First-person driving now includes a cockpit dashboard, a steering wheel that follows steering input, and a live instrument readout for speed, gear, RPM and fuel. The instrument display changes warning color at low fuel or critical vehicle health.
