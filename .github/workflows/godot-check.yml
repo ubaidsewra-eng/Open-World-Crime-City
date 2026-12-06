@@ -21,10 +21,16 @@ jobs:
           use-dotnet: false
 
       - name: Import project and validate scripts
-        run: godot --headless --editor --path . --quit
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
 
       - name: Run the game briefly in headless mode
-        run: godot --headless --path . --quit-after 5
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 5 2>&1 | tee /tmp/godot-run.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' /tmp/godot-run.log; then exit 1; fi
 
       - name: Audit world bounds and complete GPS connectivity
         run: godot --headless --path . --script res://tests/map_audit.gd
