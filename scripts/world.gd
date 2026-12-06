@@ -2499,8 +2499,6 @@ func _build_city_business_frontages() -> void:
 	var count := 0
 	for x in range(-15,15):
 		for z in range(-15,15):
-			if _is_special_city_plot(x,z):
-				continue
 			if count >= 900:
 				break
 			var center := Vector3(float(x) * 40.0 + 20.0,0.0,float(z) * 40.0 + 20.0)
