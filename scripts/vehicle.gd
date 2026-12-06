@@ -452,6 +452,9 @@ func _physics_process(delta: float) -> void:
 		parking_brake_active = not parking_brake_active
 		if parking_brake_active:
 			cruise_enabled = false
+	# Pressing the accelerator deliberately releases the parking brake.
+	if parking_brake_active and (Input.is_action_pressed("move_forward") or Input.is_action_pressed("move_back")):
+		parking_brake_active = false
 	if Input.is_action_just_pressed("speed_limiter"):
 		speed_limiter_enabled = not speed_limiter_enabled
 	if Input.is_action_just_pressed("door_toggle"):
@@ -571,6 +574,9 @@ func _physics_process(delta: float) -> void:
 		target_speed = minf(target_speed, speed_limiter_kmh / 3.6)
 	if cruise_enabled and speed_limiter_enabled:
 		cruise_speed = minf(cruise_speed, speed_limiter_kmh / 3.6)
+	# Smoothly bring an already-fast vehicle down to the selected limiter speed.
+	if speed_limiter_enabled and current_speed > speed_limiter_kmh / 3.6:
+		current_speed = move_toward(current_speed, speed_limiter_kmh / 3.6, brake_strength * 0.55 * delta)
 	var acceleration_factor := mode_acceleration_factor * (1.8 if nitro_active else 1.0)
 	if absf(throttle) < 0.05:
 		if cruise_enabled:
