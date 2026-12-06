@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name CityMobileControls
 
+const LOOK_AREA_SCRIPT = preload("res://scripts/touch_look_area.gd")
+
 class VirtualStick extends Control:
 	signal vector_changed(value: Vector2)
 	var touch_index := -1
@@ -52,10 +54,13 @@ class VirtualStick extends Control:
 		draw_arc(knob_position, 34.0, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 2.0)
 
 
+signal look_delta(value: Vector2)
+
 var player: Node
 var overlay: Control
 var joystick: VirtualStick
 var held_actions: Array[String] = []
+var look_area: Control
 
 func _ready() -> void:
 	layer = 20
@@ -77,6 +82,21 @@ func _build_overlay() -> void:
 	joystick.position = Vector2(34, -206)
 	overlay.add_child(joystick)
 	joystick.vector_changed.connect(_on_joystick_changed)
+
+	look_area = Control.new()
+	look_area.name = "CameraLookArea"
+	look_area.anchor_left = 0.48
+	look_area.anchor_top = 0.0
+	look_area.anchor_right = 1.0
+	look_area.anchor_bottom = 0.72
+	look_area.offset_left = 0.0
+	look_area.offset_top = 0.0
+	look_area.offset_right = -12.0
+	look_area.offset_bottom = 0.0
+	look_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	look_area.set_script(LOOK_AREA_SCRIPT)
+	overlay.add_child(look_area)
+	look_area.look_delta.connect(_on_look_delta)
 
 	_add_action_button("JUMP", "jump", Vector2(-104, -224), Vector2(88, 72))
 	_add_action_button("SPRINT", "sprint", Vector2(-204, -148), Vector2(92, 62))
@@ -104,6 +124,9 @@ func _add_action_button(caption: String, action: String, offset: Vector2, button
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	overlay.add_child(button)
+
+func _on_look_delta(value: Vector2) -> void:
+	look_delta.emit(value)
 
 func _on_joystick_changed(value: Vector2) -> void:
 	_set_action("move_left", value.x < -0.22)
