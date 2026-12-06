@@ -10,9 +10,8 @@ const REGIONS := [
 	{"center":Vector2(-1250,0),"angle":2.78},
 	{"center":Vector2(-1120,-1120),"angle":3.18}
 ]
-const REGION_NAMES := [["PINEWOOD","Whispering Pines","Ranger Lookout","Wolf Creek Falls","Old Logging Camp","Eagle Nest Ridge","Fern Hollow","Northstar Cabin","Mossy Bridge","Timber Wolf Trail","Cedar Run","Lost Prospector Mine","Moonrise Clearing","Bearclaw Crossing"],["MIRROR LAKE","Glasswater Pier","Blue Heron Point","Stillwater Lodge","Frostline Marina","Silver Birch Cove","Echowood Island","Otter Creek","Lakewatch Tower","Pebble Beach Camp","Northwind Boathouse","Crystal Reed Bay","Paddlefish Inlet"],["REDSTONE","Iron Peak Summit","Switchback Station","Granite Crown","Raven's Perch","Copper Vein Mine","Highpass Relay","Boulderfield Camp","Thunder Ridge","Slate Quarry","Avalanche Memorial","Redrock Tunnel","Eagle Pass Bridge"],["CANYON","Sunscar Mesa","Dry River Bend","Coyote Bluff","Dust Devil Basin","Painted Arch","Rattlesnake Gulch","Copperhead Crossing","Red Sand Overlook","Last Chance Depot","Scorpion Wash","Canyon Echo Camp","Pioneer Fossil Site"],["SUNCOAST","Turtle Bay","Pelican Shoals","Coral Lantern Point","Seafarer Cove","Bluefin Beach","Driftwood Pier","Whale Song Lookout","Seaglass Strand","Lagoon Garden","Saltwind Resort","Stormwatch Beacon","Starfish Inlet","Southlight Jetty"],["SILVERMIST","Heron Marsh","Willowfen Boardwalk","Blackwater Hide","Reedveil Landing","Egret Watch","Cypress Hollow","Fogbell Pier","Mirestone Causeway","Dragonfly Pool","Mosslight Sanctuary","Mudlark Crossing","Rainbird Camp","Stillfen Reserve"],["DUSTLAND","Sunstroke Junction","Drybone Outpost","Mirage Flats","Rustbucket Yard","Jackal Ridge","Cinderstone Pit","Dust Devil Ranch","Old Route 9","Saguaro Wells","Red Dune Lookout","Broken Windmill","Scorchline Relay","Ghost Train Siding"],["GREENHAVEN","Golden Harvest Farm","Applewood Orchard","Windmill Rise","Cloverfield Barn","Haystack Crossing","Meadowlark Pond","Old Mill Ford","Sunflower Ridge","Harvest Moon Silo","Greenbriar Lane","Shepherd's Rest","Barleybrook Farm","Foxglove Meadow"]]
+const REGION_NAMES := [["Whispering Pines","Ranger Lookout","Wolf Creek Falls","Old Logging Camp","Eagle Nest Ridge","Fern Hollow","Northstar Cabin","Mossy Bridge","Timber Wolf Trail","Cedar Run","Lost Prospector Mine","Moonrise Clearing","Bearclaw Crossing"],["Glasswater Pier","Blue Heron Point","Stillwater Lodge","Frostline Marina","Silver Birch Cove","Echowood Island","Otter Creek","Lakewatch Tower","Pebble Beach Camp","Northwind Boathouse","Crystal Reed Bay","Paddlefish Inlet"],["Iron Peak Summit","Switchback Station","Granite Crown","Raven's Perch","Copper Vein Mine","Highpass Relay","Boulderfield Camp","Thunder Ridge","Slate Quarry","Avalanche Memorial","Redrock Tunnel","Eagle Pass Bridge"],["Sunscar Mesa","Dry River Bend","Coyote Bluff","Dust Devil Basin","Painted Arch","Rattlesnake Gulch","Copperhead Crossing","Red Sand Overlook","Last Chance Depot","Scorpion Wash","Canyon Echo Camp","Pioneer Fossil Site"],["Turtle Bay","Pelican Shoals","Coral Lantern Point","Seafarer Cove","Bluefin Beach","Driftwood Pier","Whale Song Lookout","Seaglass Strand","Lagoon Garden","Saltwind Resort","Stormwatch Beacon","Starfish Inlet","Southlight Jetty"],["Heron Marsh","Willowfen Boardwalk","Blackwater Hide","Reedveil Landing","Egret Watch","Cypress Hollow","Fogbell Pier","Mirestone Causeway","Dragonfly Pool","Mosslight Sanctuary","Mudlark Crossing","Rainbird Camp","Stillfen Reserve"],["Sunstroke Junction","Drybone Outpost","Mirage Flats","Rustbucket Yard","Jackal Ridge","Cinderstone Pit","Dust Devil Ranch","Old Route 9","Saguaro Wells","Red Dune Lookout","Broken Windmill","Scorchline Relay","Ghost Train Siding"],["Golden Harvest Farm","Applewood Orchard","Windmill Rise","Cloverfield Barn","Haystack Crossing","Meadowlark Pond","Old Mill Ford","Sunflower Ridge","Harvest Moon Silo","Greenbriar Lane","Shepherd's Rest","Barleybrook Farm","Foxglove Meadow"]]
 const SITE_NAMES := [
-	"PINEWOOD",
 	"Whispering Pines",
 	"Ranger Lookout",
 	"Wolf Creek Falls",
@@ -26,7 +25,6 @@ const SITE_NAMES := [
 	"Lost Prospector Mine",
 	"Moonrise Clearing",
 	"Bearclaw Crossing",
-	"MIRROR LAKE",
 	"Glasswater Pier",
 	"Blue Heron Point",
 	"Stillwater Lodge",
@@ -39,7 +37,6 @@ const SITE_NAMES := [
 	"Northwind Boathouse",
 	"Crystal Reed Bay",
 	"Paddlefish Inlet",
-	"REDSTONE",
 	"Iron Peak Summit",
 	"Switchback Station",
 	"Granite Crown",
@@ -52,7 +49,6 @@ const SITE_NAMES := [
 	"Avalanche Memorial",
 	"Redrock Tunnel",
 	"Eagle Pass Bridge",
-	"CANYON",
 	"Sunscar Mesa",
 	"Dry River Bend",
 	"Coyote Bluff",
@@ -65,7 +61,6 @@ const SITE_NAMES := [
 	"Scorpion Wash",
 	"Canyon Echo Camp",
 	"Pioneer Fossil Site",
-	"SUNCOAST",
 	"Turtle Bay",
 	"Pelican Shoals",
 	"Coral Lantern Point",
@@ -79,7 +74,6 @@ const SITE_NAMES := [
 	"Stormwatch Beacon",
 	"Starfish Inlet",
 	"Southlight Jetty",
-	"SILVERMIST",
 	"Heron Marsh",
 	"Willowfen Boardwalk",
 	"Blackwater Hide",
@@ -93,7 +87,6 @@ const SITE_NAMES := [
 	"Mudlark Crossing",
 	"Rainbird Camp",
 	"Stillfen Reserve",
-	"DUSTLAND",
 	"Sunstroke Junction",
 	"Drybone Outpost",
 	"Mirage Flats",
@@ -107,7 +100,6 @@ const SITE_NAMES := [
 	"Broken Windmill",
 	"Scorchline Relay",
 	"Ghost Train Siding",
-	"GREENHAVEN",
 	"Golden Harvest Farm",
 	"Applewood Orchard",
 	"Windmill Rise",
