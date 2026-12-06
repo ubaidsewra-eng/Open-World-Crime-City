@@ -88,8 +88,11 @@ func has_target() -> bool:
 func get_distance() -> float:
 	if player == null or not has_target():
 		return 0.0
-	if route_points.is_empty() or route_waypoint_index >= route_points.size():
-		return player.global_position.distance_to(target_position)
+	if route_points.is_empty():
+		# Never present a straight-line shortcut as a drivable GPS route.
+		return -1.0
+	if route_waypoint_index >= route_points.size():
+		return -1.0
 	var player_point := Vector2(player.global_position.x, player.global_position.z)
 	var distance := player_point.distance_to(route_points[route_waypoint_index])
 	for index in range(route_waypoint_index, route_points.size() - 1):
