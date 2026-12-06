@@ -67,6 +67,11 @@ var abs_enabled := true
 var traction_control_enabled := true
 var stability_control_enabled := true
 var service_braking := false
+var drive_mode_index := 0
+var drive_mode_name := "NORMAL"
+var mode_speed_factor := 1.0
+var mode_acceleration_factor := 1.0
+var mode_fuel_factor := 1.0
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
@@ -310,6 +315,24 @@ func _physics_process(delta: float) -> void:
 		if nitro_particles:
 			nitro_particles.emitting = false
 		return
+	if Input.is_action_just_pressed("drive_mode"):
+		drive_mode_index = (drive_mode_index + 1) % 3
+		match drive_mode_index:
+			0:
+				drive_mode_name = "NORMAL"
+				mode_speed_factor = 1.0
+				mode_acceleration_factor = 1.0
+				mode_fuel_factor = 1.0
+			1:
+				drive_mode_name = "SPORT"
+				mode_speed_factor = 1.12
+				mode_acceleration_factor = 1.25
+				mode_fuel_factor = 1.18
+			2:
+				drive_mode_name = "ECO"
+				mode_speed_factor = 0.84
+				mode_acceleration_factor = 0.78
+				mode_fuel_factor = 0.72
 	if nitro_particles:
 		nitro_particles.emitting = Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0
 	if drift_particles:
@@ -368,13 +391,13 @@ func _physics_process(delta: float) -> void:
 	if fuel <= 0.0:
 		throttle = 0.0
 	elif absf(throttle) > 0.05:
-		fuel = maxf(0.0, fuel - 0.32 * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
+		fuel = maxf(0.0, fuel - 0.32 * mode_fuel_factor * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
 	var braking := Input.is_action_pressed("handbrake")
 	var damage_factor := lerpf(0.68, 1.0, float(health) / 100.0)
 	var nitro_active := Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 and not overheating
 	var speed_cap := 0.35 if throttle < -0.05 else (1.45 if nitro_active else 1.0)
-	var target_speed := throttle * max_speed * damage_factor * speed_cap
-	var acceleration_factor := 1.8 if nitro_active else 1.0
+	var target_speed := throttle * max_speed * damage_factor * mode_speed_factor * speed_cap
+	var acceleration_factor := mode_acceleration_factor * (1.8 if nitro_active else 1.0)
 	if absf(throttle) < 0.05:
 		current_speed = move_toward(current_speed, 0.0, rolling_resistance * delta)
 	else:
@@ -478,7 +501,7 @@ func _update_transmission(delta: float, throttle: float) -> void:
 
 func get_driving_status() -> String:
 	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF")
-	return "%s | %d RPM | %s" % [gear_display, int(engine_rpm), assists]
+	return "%s | %d RPM | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, assists]
 
 func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
 	suspension_phase += delta * (5.0 + absf(current_speed) * 0.18)
