@@ -58,6 +58,7 @@ var supercar_exhaust_particles: Array[CPUParticles3D] = []
 var engine_audio_player: AudioStreamPlayer3D
 var engine_audio_playback: AudioStreamGeneratorPlayback
 var engine_audio_phase := 0.0
+var nitro_engagement := 0.0
 var engine_audio_sample_rate := 22050.0
 var damage_smoke: CPUParticles3D
 var drift_particles: CPUParticles3D
@@ -666,7 +667,7 @@ func _physics_process(delta: float) -> void:
 	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
 		return
-	if Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0:
+	if engine_on and not overheating and Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0:
 		nitro = maxf(0.0, nitro - 28.0 * delta)
 	else:
 		nitro = minf(100.0, nitro + 10.0 * delta)
@@ -716,6 +717,8 @@ func _physics_process(delta: float) -> void:
 		var manual_gear_caps := [0.20, 0.38, 0.58, 0.80, 1.0]
 		speed_cap = minf(speed_cap, float(manual_gear_caps[clampi(gear_index - 1, 0, 4)]))
 	var target_speed := throttle * max_speed * damage_factor * mode_speed_factor * speed_cap
+	if is_supercar:
+		target_speed = clampf(target_speed, -max_speed * 0.35, max_speed)
 	if speed_limiter_available and speed_limiter_enabled and target_speed > 0.0:
 		target_speed = minf(target_speed, speed_limiter_kmh / 3.6)
 	if cruise_enabled and speed_limiter_available and speed_limiter_enabled:
@@ -723,7 +726,8 @@ func _physics_process(delta: float) -> void:
 	# Smoothly bring an already-fast vehicle down to the selected limiter speed.
 	if speed_limiter_available and speed_limiter_enabled and current_speed > speed_limiter_kmh / 3.6:
 		current_speed = move_toward(current_speed, speed_limiter_kmh / 3.6, brake_strength * 0.55 * delta)
-	var acceleration_factor := mode_acceleration_factor * (1.8 if nitro_active else 1.0)
+	nitro_engagement = move_toward(nitro_engagement, 1.0 if nitro_active else 0.0, delta * (5.0 if nitro_active else 8.0))
+	var acceleration_factor := mode_acceleration_factor * lerpf(1.0, 1.8, nitro_engagement)
 	if absf(throttle) < 0.05:
 		if cruise_enabled:
 			current_speed = move_toward(current_speed, cruise_speed, acceleration * 0.45 * delta)
