@@ -5,6 +5,7 @@ signal mission_updated(title: String, progress: String)
 signal reward_earned(amount: int)
 signal progress_changed(index: int, is_complete: bool)
 signal dialogue_changed(speaker: String, line: String, visible: bool, line_number: int, line_total: int)
+signal objective_progress_changed(text: String)
 
 const CAMPAIGN_LENGTH := 120
 const CHAPTERS := [
@@ -73,6 +74,8 @@ var last_position := Vector3.ZERO
 var marker: MeshInstance3D
 var police_was_active := false
 var cash_at_start := 0
+var status_refresh_timer := 0.0
+var mission_attempts := 1
 var dialogue_lines: Array = []
 var dialogue_cursor := 0
 var dialogue_active := false
@@ -144,6 +147,10 @@ func _process(delta: float) -> void:
 		return
 	if marker:
 		marker.rotate_y(delta * 1.8)
+	status_refresh_timer += delta
+	if status_refresh_timer >= 0.25:
+		status_refresh_timer = 0.0
+		objective_progress_changed.emit(_objective_status_text())
 	match _objective_type():
 		"ENTER_CAR":
 			if car.get("driver") == player:
@@ -176,6 +183,39 @@ func _process(delta: float) -> void:
 			var current_cash := int(world.get("cash_total")) if world else cash_at_start
 			if current_cash >= cash_at_start + 100:
 				_advance()
+
+func retry_current_mission() -> void:
+	if completed or dialogue_active:
+		return
+	mission_attempts += 1
+	_reset_objective_tracking()
+	if marker:
+		marker.position = targets[mission_index] + Vector3.UP * 0.25
+		marker.visible = true
+	mission_updated.emit(mission_titles[mission_index], _progress_text() + "\nCHECKPOINT RESTARTED — ATTEMPT %d" % mission_attempts)
+	objective_progress_changed.emit(_objective_status_text())
+
+func _objective_status_text() -> String:
+	if completed:
+		return "CAMPAIGN COMPLETE"
+	match _objective_type():
+		"ENTER_CAR":
+			return "STATUS: FIND YOUR VEHICLE"
+		"DRIVE_DISTANCE":
+			var remaining := maxf(0.0, 250.0 - drive_distance)
+			var destination_distance := car.global_position.distance_to(targets[mission_index]) if car else 0.0
+			return "DRIVE: %d / 250 m   •   DESTINATION: %d m" % [int(minf(drive_distance, 250.0)), int(destination_distance)]
+		"DRIVE_TO":
+			var drive_to_distance := car.global_position.distance_to(targets[mission_index]) if car else 0.0
+			return "DESTINATION: %d m away" % int(drive_to_distance)
+		"ESCAPE_POLICE":
+			return "STATUS: %s" % ("LOSE THE POLICE" if int(world.get("wanted_level")) > 0 else ("TRIGGER A PURSUIT" if not police_was_active else "ESCAPED — COMPLETE"))
+		"ON_FOOT":
+			return "STATUS: %s" % ("ON FOOT — REACH THE MARKER" if car.get("driver") != player else "EXIT YOUR VEHICLE")
+		"COLLECT_CASH":
+			var current_cash := int(world.get("cash_total")) if world else cash_at_start
+			return "CASH COLLECTED: $%d / $100" % maxi(0, current_cash - cash_at_start)
+	return "FOLLOW THE GREEN MARKER"
 
 func _reset_objective_tracking() -> void:
 	drive_distance = 0.0
@@ -219,6 +259,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		advance_dialogue()
 		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_R:
+		retry_current_mission()
+		get_viewport().set_input_as_handled()
 
 func _advance() -> void:
 	var completed_index := mission_index
@@ -235,6 +278,7 @@ func _advance() -> void:
 		mission_updated.emit("CAMPAIGN COMPLETE", "All 120 original story missions finished. Final empire bonus: $25,000!")
 		progress_changed.emit(CAMPAIGN_LENGTH - 1, true)
 		return
+	mission_attempts = 1
 	_reset_objective_tracking()
 	marker.position = targets[mission_index] + Vector3.UP * 0.25
 	progress_changed.emit(mission_index, false)
