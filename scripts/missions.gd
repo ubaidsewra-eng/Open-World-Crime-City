@@ -270,7 +270,7 @@ func _optional_objective_hint() -> String:
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		match str(AUTHORED_OPENING_MISSIONS[mission_index]["type"]):
 			"COLLECT_CASH":
-				return "Collect $200 total for an extra $350"
+				return "Collect $100 within 120 seconds for an extra $350"
 			"ESCAPE_POLICE":
 				return "Keep wanted level at 2 stars or less; escape within 150s"
 			"DRIVE_DISTANCE":
@@ -285,7 +285,7 @@ func _optional_objective_complete() -> bool:
 		match mission_type:
 			"COLLECT_CASH":
 				var current_cash := int(world.get("cash_total")) if world else cash_at_start
-				return current_cash >= cash_at_start + 200
+				return current_cash >= cash_at_start + 100 and mission_elapsed <= 120.0
 			"ESCAPE_POLICE":
 				return mission_peak_wanted <= 2 and mission_elapsed <= 150.0
 			"DRIVE_DISTANCE":
