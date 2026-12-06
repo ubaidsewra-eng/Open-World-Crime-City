@@ -196,6 +196,9 @@ func _run_audit() -> void:
 	if gps_test.target_position.distance_to(Vector3(400, 0, 400)) > 0.1:
 		_fail("GPS direct destination selection chose the wrong coordinates")
 		return
+	if gps_test.get_eta_seconds() <= 0:
+		_fail("GPS ETA did not return a positive arrival estimate")
+		return
 	gps_test.queue_free()
 	gps_test_player.queue_free()
 
