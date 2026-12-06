@@ -774,6 +774,10 @@ var mission_elapsed := 0.0
 var mission_peak_wanted := 0
 var mission_start_car_health := 100
 var mission_start_player_health := 100
+var mission_player_damaged := false
+var mission_car_damaged := false
+var mission_last_player_health := 100
+var mission_last_car_health := 100
 var campaign_stats := {
 	"completed": 0,
 	"failed": 0,
@@ -855,6 +859,14 @@ func _process(delta: float) -> void:
 	if marker:
 		marker.rotate_y(delta * 1.8)
 	mission_elapsed += delta
+	var observed_player_health := int(player.get("health"))
+	var observed_car_health := int(car.get("health"))
+	if observed_player_health < mission_last_player_health:
+		mission_player_damaged = true
+	if observed_car_health < mission_last_car_health:
+		mission_car_damaged = true
+	mission_last_player_health = observed_player_health
+	mission_last_car_health = observed_car_health
 	if world:
 		mission_peak_wanted = maxi(mission_peak_wanted, int(world.get("wanted_level")))
 	status_refresh_timer += delta
@@ -981,13 +993,13 @@ func _optional_objective_complete() -> bool:
 			"ESCAPE_POLICE":
 				return mission_peak_wanted <= 2 and mission_elapsed <= 150.0
 			"DRIVE_DISTANCE":
-				return mission_elapsed <= 150.0 and (int(car.get("health")) if car else 0) >= mission_start_car_health - 15
+				return mission_elapsed <= 150.0 and not mission_car_damaged and (int(car.get("health")) if car else 0) >= mission_start_car_health - 15
 			"DRIVE_TO":
-				return mission_elapsed <= 120.0 and (int(car.get("health")) if car else 0) >= mission_start_car_health - 10
+				return mission_elapsed <= 120.0 and not mission_car_damaged and (int(car.get("health")) if car else 0) >= mission_start_car_health - 10
 			"ON_FOOT":
-				return mission_elapsed <= 120.0 and (int(player.get("health")) if player else 0) >= mission_start_player_health and (int(world.get("wanted_level")) if world else 0) == 0
+				return mission_elapsed <= 120.0 and not mission_player_damaged and (int(world.get("wanted_level")) if world else 0) == 0
 			"ENTER_CAR":
-				return mission_elapsed <= 120.0 and (int(player.get("health")) if player else 0) >= mission_start_player_health
+				return mission_elapsed <= 120.0 and not mission_player_damaged
 			_:
 				return mission_elapsed <= 120.0
 	return mission_elapsed <= 150.0 and mission_attempts == 1
@@ -1030,6 +1042,10 @@ func _reset_objective_tracking() -> void:
 	mission_peak_wanted = 0
 	mission_start_car_health = int(car.get("health")) if car else 100
 	mission_start_player_health = int(player.get("health")) if player else 100
+	mission_player_damaged = false
+	mission_car_damaged = false
+	mission_last_player_health = mission_start_player_health
+	mission_last_car_health = mission_start_car_health
 
 func _begin_opening_dialogue() -> void:
 	if mission_index >= OPENING_DIALOGUE.size():
