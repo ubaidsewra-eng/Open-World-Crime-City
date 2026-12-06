@@ -1850,11 +1850,12 @@ func _garage_select_next() -> void:
 	var selected: CityVehicle = candidates[next_index]
 	selected.current_speed = 0.0
 	selected.lateral_velocity = Vector3.ZERO
-	selected.global_position = garage_position + Vector3(0.0, 0.8, 5.0)
+	var display_slot := Vector3(-5.0 + float(next_index % 3) * 5.0, 0.8, -3.0 + float(int(next_index / 3)) * 5.0)
+	selected.global_position = garage_position + display_slot
 	selected.global_rotation = Vector3.ZERO
 	selected.repair()
 	player.vehicle = selected
-	_notify("SELECTED: " + selected.vehicle_label + " — PRESS USE TO ENTER")
+	_notify("GARAGE SLOT %d/6: %s — APPROACH AND PRESS ENTER" % [next_index + 1, selected.vehicle_label])
 
 func _use_garage() -> void:
 	if player == null or player.global_position.distance_to(garage_position) > 16.0:
