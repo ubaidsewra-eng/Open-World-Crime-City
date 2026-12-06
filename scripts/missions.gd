@@ -164,7 +164,8 @@ func _advance() -> void:
 
 func _progress_text() -> String:
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
-		return str(AUTHORED_OPENING_MISSIONS[mission_index]["progress"])
+		var authored: Dictionary = AUTHORED_OPENING_MISSIONS[mission_index]
+		return str(authored["brief"]) + "\nOBJECTIVE: " + str(authored["progress"])
 	match _objective_type():
 		"ENTER_CAR":
 			return "Enter your red car"
