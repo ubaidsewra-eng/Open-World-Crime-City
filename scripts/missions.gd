@@ -83,6 +83,36 @@ const OPENING_DIALOGUE := [
 		{"speaker":"MAYA","line":"We have enough to identify Hale's next move."},
 		{"speaker":"PLAYER","line":"Where is he heading?"},
 		{"speaker":"MAYA","line":"The northern overlook. Get there before his convoy leaves."}
+	],
+	[
+		{"speaker":"MAYA","line":"Hale's convoy is carrying more than cash. We need proof of who funds him."},
+		{"speaker":"PLAYER","line":"Where do I start?"},
+		{"speaker":"MAYA","line":"The airport freight terminal. Find the shipment manifest and stay alert."}
+	],
+	[
+		{"speaker":"PLAYER","line":"The manifest names a private security contractor."},
+		{"speaker":"MAYA","line":"Their field office is across the industrial district. Get there before they move the files."},
+		{"speaker":"PLAYER","line":"I'll take the main road and make it quick."}
+	],
+	[
+		{"speaker":"MAYA","line":"The office records show payments routed through a storage depot."},
+		{"speaker":"PLAYER","line":"Then the depot is our next stop."},
+		{"speaker":"MAYA","line":"Go on foot for the final approach. Cameras cover the vehicle entrance."}
+	],
+	[
+		{"speaker":"PLAYER","line":"I found the transfer schedule. Hale is moving the money tonight."},
+		{"speaker":"MAYA","line":"The schedule points to a safe route through the eastern highway."},
+		{"speaker":"PLAYER","line":"I'll get ahead of the convoy."}
+	],
+	[
+		{"speaker":"DISPATCH","line":"All units, be advised: a high-priority suspect is moving through the eastern corridor."},
+		{"speaker":"PLAYER","line":"They are trying to box me in."},
+		{"speaker":"MAYA","line":"Break away from the pursuit. We still need you for the final lead."}
+	],
+	[
+		{"speaker":"MAYA","line":"The convoy's route is exposed, but Hale has bought protection across the city."},
+		{"speaker":"PLAYER","line":"How do we hit back?"},
+		{"speaker":"MAYA","line":"Recover the emergency funds from the old market. Then we can expose the whole network."}
 	]
 ]
 const AUTHORED_OPENING_MISSIONS := [
@@ -97,7 +127,13 @@ const AUTHORED_OPENING_MISSIONS := [
 	{"chapter":"THE INDUSTRIAL WAR","name":"The Missing Ledger","type":"DRIVE_TO","target":Vector3(680,0,240),"brief":"The courier has the ledger that connects Hale to the freight operation. Reach the old exchange.","progress":"Drive to the old exchange marker","reward":1250},
 	{"chapter":"THE INDUSTRIAL WAR","name":"Break the Tail","type":"ESCAPE_POLICE","target":Vector3(180,0,-220),"brief":"Hale's crew reported the ledger theft. Trigger the pursuit and escape before returning to Maya.","progress":"Trigger a police pursuit, then clear your wanted level","reward":1450},
 	{"chapter":"AIRPORT NIGHTFALL","name":"Market Recovery","type":"COLLECT_CASH","target":Vector3(-120,0,120),"brief":"Recover the cash stash mentioned in the ledger. Collect enough money to fund the next move.","progress":"Collect $100 in cash pickups","reward":1350},
-	{"chapter":"AIRPORT NIGHTFALL","name":"The Northern Overlook","type":"DRIVE_DISTANCE","target":Vector3(0,0,-1120),"brief":"Maya has identified Hale's next move. Drive north and reach the overlook before the convoy leaves.","progress":"Drive at least 250 metres and reach the northern overlook","reward":1650}
+	{"chapter":"AIRPORT NIGHTFALL","name":"The Northern Overlook","type":"DRIVE_DISTANCE","target":Vector3(0,0,-1120),"brief":"Maya has identified Hale's next move. Drive north and reach the overlook before the convoy leaves.","progress":"Drive at least 250 metres and reach the northern overlook","reward":1650},
+	{"chapter":"AIRPORT NIGHTFALL","name":"Manifest of Shadows","type":"DRIVE_TO","target":Vector3(980,0,-620),"brief":"A shipment manifest could expose the people funding Hale. Reach the airport freight terminal and secure the lead.","progress":"Drive to the airport freight terminal","reward":1850},
+	{"chapter":"THE WATERFRONT JOBS","name":"The Contractor's Office","type":"DRIVE_TO","target":Vector3(760,0,-260),"brief":"The manifest identifies a private security contractor. Reach its industrial office before the records disappear.","progress":"Drive to the contractor office marker","reward":1950},
+	{"chapter":"THE WATERFRONT JOBS","name":"Quiet Entry","type":"ON_FOOT","target":Vector3(920,0,180),"brief":"A storage depot holds the transfer schedule. Park outside and approach the depot on foot.","progress":"Exit your vehicle and reach the depot marker on foot","reward":2100},
+	{"chapter":"THE WATERFRONT JOBS","name":"The Eastern Route","type":"DRIVE_DISTANCE","target":Vector3(1120,0,520),"brief":"The transfer schedule reveals an eastern highway route. Cover the distance and reach the corridor before the convoy.","progress":"Drive at least 250 metres and reach the eastern corridor","reward":2250},
+	{"chapter":"THE WATERFRONT JOBS","name":"Corridor Lockdown","type":"ESCAPE_POLICE","target":Vector3(180,0,-220),"brief":"A high-priority alert brings police units to the corridor. Trigger the pursuit and escape their search.","progress":"Trigger a police pursuit, then clear your wanted level","reward":2450},
+	{"chapter":"THE WATERFRONT JOBS","name":"Emergency Capital","type":"COLLECT_CASH","target":Vector3(-120,0,120),"brief":"Hale's protection network is expensive. Recover the emergency funds and prepare to expose the operation.","progress":"Collect $100 in cash pickups","reward":2600}
 ]
 
 var mission_index := 0
