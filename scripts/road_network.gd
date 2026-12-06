@@ -184,14 +184,13 @@ func _build_settlement_access_nodes() -> void:
 			position + Vector2(-70, 0), position + Vector2(-70, -95)
 		]
 		var ring_base_id := 15000 + index * 8
+		# Add every ring point first so each bidirectional edge can be created.
+		for ring_index in range(ring_positions.size()):
+			graph.add_point(ring_base_id + ring_index, ring_positions[ring_index])
 		for ring_index in range(ring_positions.size()):
 			var ring_id := ring_base_id + ring_index
-			graph.add_point(ring_id, ring_positions[ring_index])
 			var next_ring_id := ring_base_id + ((ring_index + 1) % ring_positions.size())
-			if ring_index == ring_positions.size() - 1:
-				_connect(ring_id, next_ring_id)
-			else:
-				_connect(ring_id, next_ring_id)
+			_connect(ring_id,next_ring_id)
 		# Match the four physical links between existing street arms and loop.
 		_connect(street_center_id + 1, ring_base_id)
 		_connect(street_center_id + 2, ring_base_id + 4)
