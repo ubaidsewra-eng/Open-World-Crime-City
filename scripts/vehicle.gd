@@ -54,6 +54,11 @@ var camera_pivot: Node3D
 var previous_horizontal_velocity := Vector3.ZERO
 var suspension_phase := 0.0
 var nitro_particles: CPUParticles3D
+var supercar_exhaust_particles: Array[CPUParticles3D] = []
+var engine_audio_player: AudioStreamPlayer3D
+var engine_audio_playback: AudioStreamGeneratorPlayback
+var engine_audio_phase := 0.0
+var engine_audio_sample_rate := 22050.0
 var damage_smoke: CPUParticles3D
 var drift_particles: CPUParticles3D
 var damage_sparks: CPUParticles3D
@@ -439,6 +444,59 @@ func _build_supercar_visuals() -> void:
 	underglow.omni_range = 5.0
 	add_child(underglow)
 
+	for side in [-1.0, 1.0]:
+		var exhaust_flame := CPUParticles3D.new()
+		exhaust_flame.name = "TwinNitroFlame_%s" % str(int(side))
+		exhaust_flame.amount = 26
+		exhaust_flame.lifetime = 0.2
+		exhaust_flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		exhaust_flame.emission_sphere_radius = 0.045
+		exhaust_flame.direction = Vector3(0, 0, 1)
+		exhaust_flame.spread = 7.0
+		exhaust_flame.initial_velocity_min = 8.0
+		exhaust_flame.initial_velocity_max = 17.0
+		exhaust_flame.gravity = Vector3.ZERO
+		exhaust_flame.color = Color(0.08, 0.82, 1.0, 1.0)
+		var exhaust_flame_mesh := SphereMesh.new()
+		exhaust_flame_mesh.radius = 0.085
+		exhaust_flame_mesh.height = 0.28
+		exhaust_flame.mesh = exhaust_flame_mesh
+		exhaust_flame.position = Vector3(side * 0.38, 0.39, 2.28)
+		exhaust_flame.emitting = false
+		add_child(exhaust_flame)
+		supercar_exhaust_particles.append(exhaust_flame)
+	engine_audio_player = AudioStreamPlayer3D.new()
+	engine_audio_player.name = "ProceduralEngineAudio"
+	engine_audio_player.max_distance = 95.0
+	engine_audio_player.unit_size = 8.0
+	var engine_stream := AudioStreamGenerator.new()
+	engine_stream.mix_rate = int(engine_audio_sample_rate)
+	engine_stream.buffer_length = 0.18
+	engine_audio_player.stream = engine_stream
+	engine_audio_player.volume_db = -13.0 if is_supercar else -19.0
+	add_child(engine_audio_player)
+	engine_audio_player.play()
+	engine_audio_playback = engine_audio_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+func _update_engine_audio() -> void:
+	if engine_audio_playback == null:
+		return
+	var rpm_ratio := clampf(engine_rpm / 7000.0, 0.0, 1.0)
+	var base_frequency := (34.0 + rpm_ratio * 92.0) if engine_on and fuel > 0.0 else 16.0
+	if is_supercar:
+		base_frequency *= 1.12
+	var amplitude := (0.12 + rpm_ratio * 0.13) if engine_on and fuel > 0.0 else 0.025
+	if is_supercar:
+		amplitude *= 1.2
+	var frames_to_fill := engine_audio_playback.get_frames_available()
+	for frame_index in range(frames_to_fill):
+		var fundamental := sin(engine_audio_phase)
+		var second_harmonic := sin(engine_audio_phase * 2.01) * 0.38
+		var third_harmonic := sin(engine_audio_phase * 3.02) * 0.16
+		var sample := (fundamental + second_harmonic + third_harmonic) * amplitude
+		engine_audio_playback.push_frame(Vector2(sample, sample))
+		engine_audio_phase = fposmod(engine_audio_phase + TAU * base_frequency / engine_audio_sample_rate, TAU)
+
 func _apply_handling_profile() -> void:
 	# Profiles tune the same vehicle controller without creating extra physics nodes.
 	match handling_profile:
@@ -580,8 +638,11 @@ func _physics_process(delta: float) -> void:
 				mode_speed_factor = 0.84
 				mode_acceleration_factor = 0.78
 				mode_fuel_factor = 0.72
+	var exhaust_boost_active := is_supercar and engine_on and Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0 and not overheating
 	if nitro_particles:
 		nitro_particles.emitting = engine_on and Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0
+	for exhaust_flame in supercar_exhaust_particles:
+		exhaust_flame.emitting = exhaust_boost_active
 	if drift_particles:
 		drift_particles.emitting = Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0
 	if Input.is_action_just_pressed("indicator_left"):
@@ -683,6 +744,7 @@ func _physics_process(delta: float) -> void:
 		current_speed = move_toward(current_speed, 0.0, brake_strength * 1.6 * delta)
 		lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, lateral_grip * 2.5 * delta)
 	_update_transmission(delta, throttle)
+	_update_engine_audio()
 	if reverse_lamp_left:
 		reverse_lamp_left.visible = current_speed < -0.5
 	if brake_lamp_left:
