@@ -5,6 +5,7 @@ var map_open := false
 var map_button: Button
 var previous_m_key := false
 const WORLD_HALF := 1600.0
+const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const SETTLEMENT_POINTS := [
 	{"name":"TRAILWATCH","pos":Vector2(-82,-1230)}, {"name":"TIMBERLINE","pos":Vector2(82,-1270)},
 	{"name":"BLUEWATER","pos":Vector2(1060,-1150)}, {"name":"NORTHSHORE","pos":Vector2(1175,-1050)},
@@ -105,6 +106,11 @@ func _draw() -> void:
 		var hub_pos: Vector2 = _world_to_map(nearest_region, area, scale)
 		draw_line(settlement_pos, hub_pos, Color(0.65, 0.72, 0.68, 0.8), 1.5)
 		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
+	# One hundred new regional discovery locations.
+	for discovery in REGIONAL_DISCOVERIES_SCRIPT.get_points():
+		var discovery_position: Vector3 = discovery.position
+		var marker := _world_to_map(Vector2(discovery_position.x, discovery_position.z), area, scale)
+		draw_circle(marker, 2.8, Color(0.98, 0.78, 0.3))
 	# Outer region markers and names.
 	for region in REGION_POINTS:
 		var point: Vector2 = _world_to_map(region.pos, area, scale)
