@@ -389,7 +389,6 @@ func _draw() -> void:
 		var target: Vector3 = world.gps.target_position
 		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
 		draw_circle(target_pos, 7.0, Color(1.0, 0.2, 0.18))
-		draw_line(area.get_center(), target_pos, Color(1.0, 0.35, 0.22, 0.65), 1.5)
 		# Follow the A-star street route instead of drawing a misleading
 		# straight line through buildings and blocks.
 		var route: PackedVector2Array = world.gps.route_points
