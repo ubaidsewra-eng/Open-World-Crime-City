@@ -112,13 +112,13 @@ func _build_overlay() -> void:
 	_add_driving_button("BRAKE", "move_back", Vector2(-100, -300), Vector2(96, 68))
 	_add_driving_button("HANDBRAKE", "handbrake", Vector2(-204, -148), Vector2(96, 62))
 	_add_driving_button("NITRO", "nitro", Vector2(-100, -224), Vector2(96, 68))
-	_add_driving_button("MODE", "drive_mode", Vector2(-350, -340), Vector2(66, 42))
-	_add_driving_button("CRUISE", "cruise_control", Vector2(-420, -340), Vector2(66, 42))
-	_add_driving_button("VIEW", "camera_view", Vector2(-490, -340), Vector2(66, 42))
-	_add_driving_button("L TURN", "indicator_left", Vector2(-280, -340), Vector2(66, 42))
-	_add_driving_button("R TURN", "indicator_right", Vector2(-210, -340), Vector2(66, 42))
-	_add_driving_button("HAZARD", "hazard_lights", Vector2(-140, -340), Vector2(66, 42))
-	_add_driving_button("HORN", "horn", Vector2(-70, -340), Vector2(66, 42))
+	_add_driving_button("MODE", "drive_mode", Vector2(-356, -340), Vector2(42, 38))
+	_add_driving_button("CRUISE", "cruise_control", Vector2(-312, -340), Vector2(42, 38))
+	_add_driving_button("VIEW", "camera_view", Vector2(-268, -340), Vector2(42, 38))
+	_add_driving_button("L TURN", "indicator_left", Vector2(-224, -340), Vector2(42, 38))
+	_add_driving_button("R TURN", "indicator_right", Vector2(-180, -340), Vector2(42, 38))
+	_add_driving_button("HAZARD", "hazard_lights", Vector2(-136, -340), Vector2(42, 38))
+	_add_driving_button("HORN", "horn", Vector2(-92, -340), Vector2(42, 38))
 	set_driving(false)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
@@ -152,7 +152,7 @@ func _add_driving_button(caption: String, action: String, offset: Vector2, butto
 	button.anchor_right = 1.0
 	button.anchor_bottom = 1.0
 	button.position = offset
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", 10 if button_size.x < 70.0 else 14)
 	button.add_theme_color_override("font_color", Color.WHITE)
 	button.modulate = Color(0.95, 0.72, 0.48, 0.92)
 	button.button_down.connect(_press_action.bind(action))
