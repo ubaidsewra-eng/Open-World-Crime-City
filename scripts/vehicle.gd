@@ -8,6 +8,14 @@ class_name CityVehicle
 @export var vehicle_label := "SPORTS CAR"
 var current_speed := 0.0
 var stock_max_speed := 28.0
+@export var brake_strength := 34.0
+@export var rolling_resistance := 2.8
+@export var lateral_grip := 8.5
+@export var handbrake_grip := 1.35
+@export var steering_response := 7.0
+@export var steering_low_speed_factor := 0.32
+var lateral_velocity := Vector3.ZERO
+var steering_input := 0.0
 var driver: CityPlayer
 var camera: Camera3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -48,6 +56,9 @@ signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
 	stock_max_speed = max_speed
+	floor_snap_length = 0.42
+	floor_max_angle = deg_to_rad(48.0)
+	floor_stop_on_slope = false
 	name = vehicle_label.replace(" ", "")
 	add_to_group("drivable_vehicles")
 	var shape := BoxShape3D.new()
@@ -325,10 +336,16 @@ func _physics_process(delta: float) -> void:
 		throttle = 0.0
 	elif absf(throttle) > 0.05:
 		fuel = maxf(0.0, fuel - 0.32 * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
-	if Input.is_action_pressed("handbrake"):
-		current_speed = move_toward(current_speed, 0.0, acceleration * 1.4 * delta)
+	var braking := Input.is_action_pressed("handbrake")
+	var target_speed := throttle * max_speed
+	if absf(throttle) < 0.05:
+		current_speed = move_toward(current_speed, 0.0, rolling_resistance * delta)
+	elif signf(throttle) != signf(current_speed) and absf(current_speed) > 1.0:
+		current_speed = move_toward(current_speed, 0.0, brake_strength * delta)
 	else:
-		current_speed = move_toward(current_speed, throttle * max_speed, acceleration * delta)
+		current_speed = move_toward(current_speed, target_speed, acceleration * delta)
+	if braking:
+		current_speed = move_toward(current_speed, 0.0, brake_strength * 1.35 * delta)
 	if reverse_lamp_left:
 		reverse_lamp_left.visible = current_speed < -0.5
 	if brake_lamp_left:
@@ -342,13 +359,25 @@ func _physics_process(delta: float) -> void:
 		wheel.rotate_x(current_speed * delta / 0.43)
 	if camera:
 		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
-	if abs(current_speed) > 0.5:
-		var drift_factor := 2.0 if Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0 else 1.0
-		var weather_grip := 0.78 if weather_mode == 2 else 1.0
-		rotate_y(-steer * steering_speed * (1.0 + handling_upgrade_level * 0.12) * drift_factor * weather_grip * delta * sign(current_speed))
+	steering_input = move_toward(steering_input, steer, steering_response * delta)
+	if absf(current_speed) > 0.5:
+		var speed_ratio := clampf(absf(current_speed) / 12.0, 0.0, 1.0)
+		var low_speed_factor := lerpf(steering_low_speed_factor, 1.0, speed_ratio)
+		var drift_factor := 1.28 if braking and absf(current_speed) > 8.0 else 1.0
+		var weather_grip := 0.72 if weather_mode == 2 else 1.0
+		var upgrade_factor := 1.0 + handling_upgrade_level * 0.10
+		rotate_y(-steering_input * steering_speed * low_speed_factor * upgrade_factor * drift_factor * weather_grip * delta * signf(current_speed))
 	var forward := -global_transform.basis.z
-	velocity.x = forward.x * current_speed
-	velocity.z = forward.z * current_speed
+	var right := global_transform.basis.x
+	var grip := lateral_grip * (0.62 if weather_mode == 2 else 1.0)
+	if braking and absf(current_speed) > 8.0:
+		grip = handbrake_grip
+	var lateral_accel := right * steering_input * current_speed * (0.20 if braking else 0.075)
+	lateral_velocity += lateral_accel * delta
+	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, grip * delta * maxf(1.0, absf(current_speed) / 8.0))
+	var desired_horizontal := forward * current_speed + lateral_velocity
+	velocity.x = desired_horizontal.x
+	velocity.z = desired_horizontal.z
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
@@ -358,7 +387,10 @@ func _physics_process(delta: float) -> void:
 	if get_slide_collision_count() > 0 and impact_speed > 9.0 and collision_lock <= 0.0:
 		take_damage(int(impact_speed * 1.2))
 		current_speed *= 0.55
+		lateral_velocity *= 0.35
 		collision_lock = 0.8
+	elif get_slide_collision_count() > 0:
+		lateral_velocity *= 0.5
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
@@ -421,6 +453,8 @@ func exit_vehicle() -> void:
 	var old_driver := driver
 	driver = null
 	current_speed = 0.0
+	lateral_velocity = Vector3.ZERO
+	steering_input = 0.0
 	old_driver.global_position = global_position + global_transform.basis.x * 2.0 + Vector3.UP * 0.2
 	old_driver.set_driving(false)
 	var player_camera := old_driver.get_node_or_null("CameraPivot/Camera3D")
