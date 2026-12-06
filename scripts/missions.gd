@@ -53,6 +53,36 @@ const OPENING_DIALOGUE := [
 		{"speaker":"MAYA","line":"A driver up north has information about the people behind the setup."},
 		{"speaker":"PLAYER","line":"I'll get there. What am I looking for?"},
 		{"speaker":"MAYA","line":"A blue warehouse beside the north route. Don't leave until you have answers."}
+	],
+	[
+		{"speaker":"MAYA","line":"The driver gave us a name: Victor Hale. He controls the old freight yard."},
+		{"speaker":"PLAYER","line":"Then I'll find the yard and see what he left behind."},
+		{"speaker":"MAYA","line":"Go to the freight office. Keep your car close; this could turn ugly."}
+	],
+	[
+		{"speaker":"PLAYER","line":"The office is empty. Someone moved the records."},
+		{"speaker":"MAYA","line":"A dockworker saw a courier heading for the waterfront on foot."},
+		{"speaker":"PLAYER","line":"I'll search the waterfront. No sirens this time."}
+	],
+	[
+		{"speaker":"COURIER","line":"You are late. Hale's people are watching every road."},
+		{"speaker":"PLAYER","line":"Give me the ledger and get out of here."},
+		{"speaker":"COURIER","line":"Take it. The ledger lists a drop at the old exchange."}
+	],
+	[
+		{"speaker":"MAYA","line":"They know you have the ledger. Police scanners are lighting up."},
+		{"speaker":"PLAYER","line":"I'll draw them away from the exchange."},
+		{"speaker":"MAYA","line":"Lose the pursuit, then return to the city."}
+	],
+	[
+		{"speaker":"MAYA","line":"The ledger points to a cash stash near the market."},
+		{"speaker":"PLAYER","line":"I'll recover it. That should buy us time."},
+		{"speaker":"MAYA","line":"Do it quickly. Hale is moving his crew tonight."}
+	],
+	[
+		{"speaker":"MAYA","line":"We have enough to identify Hale's next move."},
+		{"speaker":"PLAYER","line":"Where is he heading?"},
+		{"speaker":"MAYA","line":"The northern overlook. Get there before his convoy leaves."}
 	]
 ]
 const AUTHORED_OPENING_MISSIONS := [
@@ -61,7 +91,13 @@ const AUTHORED_OPENING_MISSIONS := [
 	{"chapter":"THE FIRST SPARK","name":"A Message on Foot","type":"ON_FOOT","target":Vector3(40,0,40),"brief":"A courier left something at the bank. Leave your vehicle and reach the meeting point on foot.","progress":"Leave your car and reach the bank meeting point on foot","reward":650},
 	{"chapter":"DOCKSIDE DEBTS","name":"Cash on the Pavement","type":"COLLECT_CASH","target":Vector3(80,0,-80),"brief":"You need a little cash to settle an urgent debt. Collect cash around the city before returning to business.","progress":"Collect $100 in cash pickups","reward":700},
 	{"chapter":"DOCKSIDE DEBTS","name":"Lose the Tail","type":"ESCAPE_POLICE","target":Vector3(180,0,-220),"brief":"The deal attracts police attention. Trigger a pursuit, then break line of sight and escape.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":900},
-	{"chapter":"NORTHSIDE PRESSURE","name":"The Long Run North","type":"DRIVE_DISTANCE","target":Vector3(0,0,-560),"brief":"A trusted driver needs you across town. Cover the distance in your car and reach the northside route.","progress":"Drive 250 metres in your car","reward":850}
+	{"chapter":"NORTHSIDE PRESSURE","name":"The Long Run North","type":"DRIVE_DISTANCE","target":Vector3(0,0,-560),"brief":"A trusted driver needs you across town. Cover the distance in your car and reach the northside route.","progress":"Drive 250 metres in your car","reward":850},
+	{"chapter":"NORTHSIDE PRESSURE","name":"The Freight Office","type":"DRIVE_TO","target":Vector3(-360,0,-520),"brief":"The driver identified Victor Hale. Reach the old freight office and search for his records.","progress":"Drive to the freight office marker","reward":1050},
+	{"chapter":"THE INDUSTRIAL WAR","name":"Footsteps at the Waterfront","type":"ON_FOOT","target":Vector3(520,0,360),"brief":"A dockworker spotted a courier near the waterfront. Park nearby and approach on foot.","progress":"Exit your vehicle and reach the waterfront marker on foot","reward":1150},
+	{"chapter":"THE INDUSTRIAL WAR","name":"The Missing Ledger","type":"DRIVE_TO","target":Vector3(680,0,240),"brief":"The courier has the ledger that connects Hale to the freight operation. Reach the old exchange.","progress":"Drive to the old exchange marker","reward":1250},
+	{"chapter":"THE INDUSTRIAL WAR","name":"Break the Tail","type":"ESCAPE_POLICE","target":Vector3(180,0,-220),"brief":"Hale's crew reported the ledger theft. Trigger the pursuit and escape before returning to Maya.","progress":"Trigger a police pursuit, then clear your wanted level","reward":1450},
+	{"chapter":"AIRPORT NIGHTFALL","name":"Market Recovery","type":"COLLECT_CASH","target":Vector3(-120,0,120),"brief":"Recover the cash stash mentioned in the ledger. Collect enough money to fund the next move.","progress":"Collect $100 in cash pickups","reward":1350},
+	{"chapter":"AIRPORT NIGHTFALL","name":"The Northern Overlook","type":"DRIVE_DISTANCE","target":Vector3(0,0,-1120),"brief":"Maya has identified Hale's next move. Drive north and reach the overlook before the convoy leaves.","progress":"Drive at least 250 metres and reach the northern overlook","reward":1650}
 ]
 
 var mission_index := 0
