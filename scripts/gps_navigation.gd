@@ -109,19 +109,50 @@ func get_target_distance() -> float:
 
 
 func get_eta_seconds() -> int:
-	if not has_target():
+	if not has_target() or route_points.is_empty():
 		return 0
 	var estimated_speed := 8.0
 	if player != null:
 		var active_vehicle: Variant = player.get("vehicle")
-		if active_vehicle is Object and is_instance_valid(active_vehicle):
-			if active_vehicle.get("driver") == player:
-				estimated_speed = maxf(absf(float(active_vehicle.get("current_speed"))), 3.0)
-			elif player is CharacterBody3D:
-				estimated_speed = maxf(player.velocity.length(), 1.6)
+		if active_vehicle is Object and is_instance_valid(active_vehicle) and active_vehicle.get("driver") == player:
+			# Vehicle current_speed is stored in metres per second.
+			estimated_speed = maxf(absf(float(active_vehicle.get("current_speed"))), 3.0)
 		elif player is CharacterBody3D:
-			estimated_speed = maxf(player.velocity.length(), 1.6)
+			var horizontal_velocity := Vector2(player.velocity.x, player.velocity.z).length()
+			estimated_speed = maxf(horizontal_velocity, 1.6)
 	return ceili(get_distance() / estimated_speed)
+
+
+func get_next_instruction_distance() -> float:
+	if route_points.size() < 3 or route_waypoint_index >= route_points.size() - 2 or player == null:
+		return -1.0
+	var player_point := Vector2(player.global_position.x, player.global_position.z)
+	var distance_to_turn := player_point.distance_to(route_points[route_waypoint_index])
+	for index in range(route_waypoint_index, route_points.size() - 2):
+		var first_direction := (route_points[index + 1] - route_points[index]).normalized()
+		var second_direction := (route_points[index + 2] - route_points[index + 1]).normalized()
+		var turn_angle := absf(rad_to_deg(atan2(
+			first_direction.x * second_direction.y - first_direction.y * second_direction.x,
+			first_direction.dot(second_direction)
+		)))
+		if turn_angle >= 28.0:
+			return distance_to_turn
+		distance_to_turn += route_points[index + 1].distance_to(route_points[index + 2])
+	return -1.0
+
+
+func get_next_turn_direction() -> String:
+	if route_points.size() < 3 or route_waypoint_index >= route_points.size() - 2:
+		return "NO TURN"
+	for index in range(route_waypoint_index, route_points.size() - 2):
+		var first_direction := (route_points[index + 1] - route_points[index]).normalized()
+		var second_direction := (route_points[index + 2] - route_points[index + 1]).normalized()
+		var cross_value := first_direction.x * second_direction.y - first_direction.y * second_direction.x
+		var dot_value := clampf(first_direction.dot(second_direction), -1.0, 1.0)
+		var turn_angle := absf(rad_to_deg(atan2(cross_value, dot_value)))
+		if turn_angle >= 28.0:
+			return "TURN RIGHT" if cross_value > 0.0 else "TURN LEFT"
+	return "NO TURN"
 
 
 func get_direction() -> String:
@@ -142,12 +173,12 @@ func get_direction() -> String:
 func get_next_instruction() -> String:
 	if player == null or not has_target():
 		return "NO DESTINATION"
+	if route_points.is_empty():
+		return "NO ROAD ROUTE"
 	var player_point := Vector2(player.global_position.x, player.global_position.z)
-	var waypoint := Vector2(target_position.x, target_position.z)
-	if route_waypoint_index < route_points.size():
-		waypoint = route_points[route_waypoint_index]
-		if route_waypoint_index == route_points.size() - 1 and player_point.distance_to(waypoint) <= 12.0:
-			return "FINAL APPROACH"
+	var waypoint := route_points[min(route_waypoint_index, route_points.size() - 1)]
+	if route_waypoint_index == route_points.size() - 1 and player_point.distance_to(waypoint) <= 12.0:
+		return "FINAL APPROACH"
 	var desired := waypoint - player_point
 	if desired.length_squared() < 0.01:
 		return "CONTINUE"
@@ -162,10 +193,15 @@ func get_next_instruction() -> String:
 	var dot_value := clampf(forward.dot(desired), -1.0, 1.0)
 	var cross_value := forward.x * desired.y - forward.y * desired.x
 	var angle_degrees := rad_to_deg(acos(dot_value))
-	if angle_degrees < 24.0:
-		return "STRAIGHT"
 	if angle_degrees > 156.0:
 		return "TURN AROUND"
+	var turn_distance := get_next_instruction_distance()
+	var upcoming_turn := get_next_turn_direction()
+	if turn_distance >= 0.0 and turn_distance > 12.0 and upcoming_turn != "NO TURN":
+		if angle_degrees < 35.0:
+			return "STRAIGHT - %s IN %dm" % [upcoming_turn, roundi(turn_distance)]
+	if angle_degrees < 24.0:
+		return "STRAIGHT"
 	return "TURN RIGHT" if cross_value > 0.0 else "TURN LEFT"
 
 func _refresh_route() -> void:
