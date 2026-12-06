@@ -87,6 +87,12 @@ func get_distance() -> float:
 	var distance := player_point.distance_to(route_points[route_waypoint_index])
 	for index in range(route_waypoint_index, route_points.size() - 1):
 		distance += route_points[index].distance_to(route_points[index + 1])
+	# The road route terminates at the closest street node. Keep the final
+	# destination approach as a separate distance instead of drawing a
+	# straight shortcut through buildings or terrain.
+	distance += route_points[route_points.size() - 1].distance_to(
+		Vector2(target_position.x, target_position.z)
+	)
 	return distance
 
 func get_target_distance() -> float:
@@ -100,6 +106,9 @@ func get_direction() -> String:
 	var waypoint := Vector2(target_position.x, target_position.z)
 	if route_waypoint_index < route_points.size():
 		waypoint = route_points[route_waypoint_index]
+		var final_road_point := route_waypoint_index == route_points.size() - 1
+		if final_road_point and Vector2(player.global_position.x, player.global_position.z).distance_to(waypoint) <= 12.0:
+			waypoint = Vector2(target_position.x, target_position.z)
 	var offset := waypoint - Vector2(player.global_position.x, player.global_position.z)
 	if absf(offset.x) > absf(offset.y):
 		return "EAST" if offset.x > 0.0 else "WEST"
@@ -114,11 +123,9 @@ func _refresh_route() -> void:
 	var start := Vector2(player.global_position.x, player.global_position.z)
 	var finish := Vector2(target_position.x, target_position.z)
 	route_points = road_network.get_route(start, finish)
-	# The route ends at the nearest street intersection. GPS then guides
-	# the player from that intersection to the actual destination.
-	if route_points.size() > 0:
-		if route_points[route_points.size() - 1].distance_to(finish) > 1.0:
-			route_points.append(finish)
+	# Keep the A-star route strictly on the road graph. The final approach
+	# to an off-road destination is handled separately by the direction and
+	# distance readouts, never as a false straight road segment.
 
 func _distance_to_remaining_route(point: Vector2) -> float:
 	if route_points.is_empty():
