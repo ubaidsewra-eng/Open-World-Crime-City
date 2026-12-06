@@ -115,7 +115,11 @@ func _process(delta: float) -> void:
 			if car.get("driver") == player:
 				drive_distance += car.global_position.distance_to(last_position)
 				last_position = car.global_position
-				if drive_distance >= 250.0:
+				var distance_complete := drive_distance >= 250.0
+				var destination_complete := true
+				if mission_index < AUTHORED_OPENING_MISSIONS.size():
+					destination_complete = car.global_position.distance_to(targets[mission_index]) < 24.0
+				if distance_complete and destination_complete:
 					_advance()
 			else:
 				last_position = car.global_position
@@ -165,7 +169,10 @@ func _advance() -> void:
 func _progress_text() -> String:
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		var authored: Dictionary = AUTHORED_OPENING_MISSIONS[mission_index]
-		return str(authored["brief"]) + "\nOBJECTIVE: " + str(authored["progress"])
+		var objective := str(authored["progress"])
+		if str(authored["type"]) == "DRIVE_DISTANCE":
+			objective += " and reach the northside destination"
+		return str(authored["brief"]) + "\nOBJECTIVE: " + objective
 	match _objective_type():
 		"ENTER_CAR":
 			return "Enter your red car"
