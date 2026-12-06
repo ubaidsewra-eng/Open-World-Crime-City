@@ -44,6 +44,7 @@ func _init() -> void:
 	_build_settlement_access_nodes()
 	_build_facility_access_nodes()
 	_build_regional_service_nodes()
+	_build_regional_distributor_loops()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
@@ -213,6 +214,31 @@ func _build_regional_service_nodes() -> void:
 		var position: Vector2 = facilities[index]
 		graph.add_point(facility_id, position)
 		_connect(facility_id, 2000 + index)
+
+
+func _build_regional_distributor_loops() -> void:
+	# GPS graph mirrors the eight physical 16-section distributor loops.
+	var centers := [
+		Vector2(0,-1250), Vector2(1120,-1120),
+		Vector2(1250,0), Vector2(1120,1120),
+		Vector2(0,1250), Vector2(-1120,1120),
+		Vector2(-1250,0), Vector2(-1120,-1120)
+	]
+	for region_index in range(centers.size()):
+		var center: Vector2 = centers[region_index]
+		var ids: Array[int] = []
+		for point_index in range(16):
+			var angle := float(point_index) * TAU / 16.0
+			var position := center + Vector2(cos(angle),sin(angle)) * 270.0
+			var point_id := 16000 + region_index * 16 + point_index
+			graph.add_point(point_id, position)
+			ids.append(point_id)
+		for point_index in range(16):
+			_connect(ids[point_index], ids[(point_index + 1) % 16])
+		# Connect four cardinal junctions to the existing regional hub node.
+		for point_index in [0,4,8,12]:
+			_connect(2000 + region_index, ids[point_index])
+
 
 func get_route(start: Vector2, finish: Vector2) -> PackedVector2Array:
 	if graph.get_point_count() == 0:
