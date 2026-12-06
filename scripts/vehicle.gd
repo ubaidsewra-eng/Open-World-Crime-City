@@ -7,8 +7,6 @@ class_name CityVehicle
 @export var paint_color := Color(0.8, 0.08, 0.035)
 @export var vehicle_label := "SPORTS CAR"
 @export_enum("Compact", "Sedan", "Sports", "SUV", "Off-road") var handling_profile := 2
-var profile_grip_factor := 1.0
-var profile_brake_factor := 1.0
 var profile_damage_factor := 1.0
 var current_speed := 0.0
 var stock_max_speed := 28.0
@@ -310,8 +308,6 @@ func _apply_handling_profile() -> void:
 			acceleration *= 0.96
 			steering_speed *= 0.96
 			lateral_grip *= 1.0
-			profile_grip_factor = 1.0
-			profile_brake_factor = 1.0
 			profile_damage_factor = 1.0
 		2: # Sports: fast acceleration and sharper steering, lower grip margin.
 			max_speed *= 1.12
