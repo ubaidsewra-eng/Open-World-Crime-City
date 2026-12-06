@@ -72,11 +72,21 @@ func restore_portfolio(saved: Dictionary) -> void:
 		if portfolio.has(str(key)) and saved[key] is Dictionary:
 			var item: Dictionary = saved[key]
 			portfolio[str(key)] = {"owned": bool(item.get("owned", false)), "level": clampi(int(item.get("level", 0)), 0, 3), "collected": maxi(0, int(item.get("collected", 0))), "staff": clampi(int(item.get("staff", 0)), 0, 3), "stock": clampf(float(item.get("stock", 100.0)), 0.0, 100.0)}
+	var saved_delivery = saved.get("_active_delivery", {})
+	if saved_delivery is Dictionary and not saved_delivery.is_empty():
+		var delivery_index := int(saved_delivery.get("index", -1))
+		var delivery_target = saved_delivery.get("target", Vector3.ZERO)
+		if delivery_index >= 0 and delivery_index < businesses.size() and delivery_target is Vector3 and bool(portfolio[str(delivery_index)]["owned"]):
+			active_delivery = {"index": delivery_index, "target": delivery_target, "reward": maxi(0, int(saved_delivery.get("reward", 0)))}
+			delivery_marker.global_position = delivery_target + Vector3.UP * 2.5
+			delivery_marker.visible = true
 	_refresh_markers()
-	portfolio_changed.emit(portfolio.duplicate(true))
+	portfolio_changed.emit(get_portfolio_save())
 
 func get_portfolio_save() -> Dictionary:
-	return portfolio.duplicate(true)
+	var saved := portfolio.duplicate(true)
+	saved["_active_delivery"] = active_delivery.duplicate(true)
+	return saved
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(player):
@@ -108,6 +118,7 @@ func _process(delta: float) -> void:
 			delivery_marker.visible = false
 			cash_changed.emit(reward)
 			status_changed.emit("DELIVERY COMPLETE — %s PAID $%d" % [delivered_name, reward])
+			portfolio_changed.emit(get_portfolio_save())
 	var best_distance := 12.0
 	nearby_index = -1
 	for i in range(businesses.size()):
@@ -233,6 +244,7 @@ func start_delivery(index: int) -> void:
 	active_delivery = {"index": index, "target": destination, "reward": reward}
 	delivery_marker.global_position = destination + Vector3.UP * 2.5
 	delivery_marker.visible = true
+	portfolio_changed.emit(get_portfolio_save())
 	status_changed.emit("DELIVERY STARTED — REACH THE BLUE MARKER TO EARN $%d" % reward)
 
 func collect(index: int) -> void:
