@@ -172,7 +172,9 @@ func _process(delta: float) -> void:
 		if world_environment:
 			world_environment.ambient_light_energy = 0.25 + daylight * 0.65
 		for vehicle_node in get_tree().get_nodes_in_group("drivable_vehicles"):
-			vehicle_node.set_headlights(sun.light_energy < 0.45)
+			if vehicle_node is CityVehicle and not vehicle_node.headlights_manual_override:
+				vehicle_node.headlights_on = sun.light_energy < 0.45
+				vehicle_node.set_headlights(vehicle_node.headlights_on)
 	if service_timer > 0.0:
 		service_timer -= delta
 		if service_timer <= 0.0 and status_label:
