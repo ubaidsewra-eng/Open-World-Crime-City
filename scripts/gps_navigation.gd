@@ -22,7 +22,8 @@ const OFF_ROUTE_DISTANCE := 45.0
 const REROUTE_DELAY := 1.25
 
 func _ready() -> void:
-	road_network = ROAD_NETWORK_SCRIPT.new()
+	if road_network == null:
+		road_network = ROAD_NETWORK_SCRIPT.new()
 	marker = MeshInstance3D.new()
 	var ring := CylinderMesh.new()
 	ring.top_radius = 1.35
