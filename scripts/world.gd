@@ -41,6 +41,7 @@ var saved_mission_index := 0
 var saved_missions_complete := false
 var saved_mission_attempts := 1
 var saved_campaign_stats: Dictionary = {}
+var saved_side_job_stats: Dictionary = {}
 var saved_ammo := 12
 var player_xp := 0
 var player_level := 1
@@ -2276,7 +2277,13 @@ func _start_side_jobs() -> void:
 	side_jobs.player = player
 	side_jobs.reward_earned.connect(_on_mission_reward)
 	side_jobs.status_changed.connect(_notify)
+	side_jobs.stats_changed.connect(_on_side_job_stats_changed)
 	add_child(side_jobs)
+	side_jobs.restore_career_stats(saved_side_job_stats)
+
+func _on_side_job_stats_changed(stats: Dictionary) -> void:
+	saved_side_job_stats = stats.duplicate(true)
+	_save_game()
 
 func _start_gps() -> void:
 	gps = GPS_SCRIPT.new()
@@ -2518,6 +2525,7 @@ func _load_save() -> void:
 		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
 		saved_mission_attempts = clampi(int(save.get_value("player", "mission_attempts", 1)), 1, 9999)
 		saved_campaign_stats = save.get_value("player", "campaign_stats", {}) as Dictionary
+		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
 		var capacities := [12, 60, 8]
@@ -2547,6 +2555,7 @@ func _save_game() -> void:
 	save.set_value("player", "missions_complete", saved_missions_complete)
 	save.set_value("player", "mission_attempts", saved_mission_attempts)
 	save.set_value("player", "campaign_stats", saved_campaign_stats)
+	save.set_value("player", "side_job_stats", saved_side_job_stats)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "clock", world_clock)
