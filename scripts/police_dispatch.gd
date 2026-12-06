@@ -64,10 +64,12 @@ func _dispatch_units() -> void:
 			unit.queue_free()
 
 func _update_response_units() -> void:
-	for unit in response_units:
+	for index in range(response_units.size()):
+		var unit: Node3D = response_units[index]
 		if is_instance_valid(unit):
 			unit.set("target", target)
 			unit.set("wanted_level", wanted_level)
+			unit.set("response_slot", index)
 
 func _deploy_roadblocks() -> void:
 	if not roadblocks.is_empty() or target == null:
