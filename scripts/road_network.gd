@@ -154,6 +154,20 @@ func _build_settlement_access_nodes() -> void:
 		var position: Vector2 = SETTLEMENTS[index]
 		graph.add_point(settlement_id, position)
 		_connect(settlement_id, 2000 + _nearest_region_index(position))
+		# Match the existing physical two-street cross inside every settlement.
+		var street_center_id := 14000 + index * 5
+		graph.add_point(street_center_id, position)
+		_connect(settlement_id, street_center_id)
+		var street_ends := [
+			position + Vector2(0, -70),
+			position + Vector2(0, 70),
+			position + Vector2(-43, 0),
+			position + Vector2(43, 0)
+		]
+		for arm_index in range(street_ends.size()):
+			var arm_id := street_center_id + arm_index + 1
+			graph.add_point(arm_id, street_ends[arm_index])
+			_connect(street_center_id, arm_id)
 		settlement_count += 1
 
 func _build_facility_access_nodes() -> void:
