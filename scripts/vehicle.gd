@@ -6,6 +6,10 @@ class_name CityVehicle
 @export var steering_speed := 1.8
 @export var paint_color := Color(0.8, 0.08, 0.035)
 @export var vehicle_label := "SPORTS CAR"
+@export_enum("Compact", "Sedan", "Sports", "SUV", "Off-road") var handling_profile := 2
+var profile_grip_factor := 1.0
+var profile_brake_factor := 1.0
+var profile_damage_factor := 1.0
 var current_speed := 0.0
 var stock_max_speed := 28.0
 @export var brake_strength := 34.0
@@ -84,6 +88,7 @@ var tyre_condition := 100.0
 signal vehicle_health_changed(value: int)
 
 func _ready() -> void:
+	_apply_handling_profile()
 	stock_max_speed = max_speed
 	floor_snap_length = 0.42
 	floor_max_angle = deg_to_rad(48.0)
@@ -289,6 +294,46 @@ func _ready() -> void:
 	camera.position = Vector3(0, 3.4, 7.5)
 	camera.rotation_degrees.x = -17
 	camera_pivot.add_child(camera)
+
+func _apply_handling_profile() -> void:
+	# Profiles tune the same vehicle controller without creating extra physics nodes.
+	match handling_profile:
+		0: # Compact: light, agile, modest top speed.
+			max_speed *= 0.86
+			acceleration *= 1.12
+			steering_speed *= 1.16
+			lateral_grip *= 1.12
+			brake_strength *= 0.92
+			profile_damage_factor = 0.92
+		1: # Sedan: balanced everyday handling.
+			max_speed *= 0.94
+			acceleration *= 0.96
+			steering_speed *= 0.96
+			lateral_grip *= 1.0
+			profile_grip_factor = 1.0
+			profile_brake_factor = 1.0
+			profile_damage_factor = 1.0
+		2: # Sports: fast acceleration and sharper steering, lower grip margin.
+			max_speed *= 1.12
+			acceleration *= 1.18
+			steering_speed *= 1.08
+			lateral_grip *= 0.94
+			brake_strength *= 1.12
+			profile_damage_factor = 1.12
+		3: # SUV: heavier feel and more stable steering.
+			max_speed *= 0.90
+			acceleration *= 0.88
+			steering_speed *= 0.82
+			lateral_grip *= 1.08
+			brake_strength *= 0.96
+			profile_damage_factor = 0.88
+		4: # Off-road: slower, high grip and better rough-surface traction.
+			max_speed *= 0.82
+			acceleration *= 0.92
+			steering_speed *= 0.90
+			lateral_grip *= 1.28
+			brake_strength *= 1.04
+			profile_damage_factor = 0.78
 
 func _make_indicator(at: Vector3) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
@@ -520,7 +565,7 @@ func _physics_process(delta: float) -> void:
 		var wear_rate := 0.075 * clampf(absf(current_speed) / 24.0, 0.5, 1.8) * clampf(lateral_velocity.length() / 5.0, 0.4, 1.5)
 		tyre_condition = maxf(0.0, tyre_condition - wear_rate * delta)
 	if get_slide_collision_count() > 0 and impact_speed > 9.0 and collision_lock <= 0.0:
-		take_damage(int(impact_speed * 1.2))
+		take_damage(int(impact_speed * 1.2 * profile_damage_factor))
 		if impact_speed > 15.0:
 			tyre_condition = maxf(0.0, tyre_condition - impact_speed * 0.32)
 		current_speed *= 0.55
