@@ -217,7 +217,7 @@ func restock(index: int) -> void:
 	item["stock"] = minf(100.0, stock + 50.0)
 	portfolio[str(index)] = item
 	portfolio_changed.emit(portfolio.duplicate(true))
-	status_changed.emit("SUPPLIES DELIVERED — STOCK NOW %d%%" % int(round(float(item["stock"])))
+	status_changed.emit("SUPPLIES DELIVERED — STOCK NOW %d%%" % int(round(float(item["stock"]))))
 
 func start_delivery(index: int) -> void:
 	if index < 0 or index >= businesses.size():
