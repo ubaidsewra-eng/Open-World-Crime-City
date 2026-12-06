@@ -196,7 +196,7 @@ func _get_cached_road_lines(area: Rect2, scale: float) -> PackedVector2Array:
 	if world == null or world.gps == null or world.gps.road_network == null:
 		return PackedVector2Array()
 	var graph: AStar2D = world.gps.road_network.graph
-	var graph_id := world.gps.road_network.get_instance_id()
+	var graph_id: int = world.gps.road_network.get_instance_id()
 	if cached_road_graph_id == graph_id and cached_road_map_center == map_center and is_equal_approx(cached_road_zoom, zoom_level) and cached_road_area_size == area.size:
 		return cached_road_lines
 	cached_road_lines = PackedVector2Array()
