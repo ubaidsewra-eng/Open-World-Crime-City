@@ -160,6 +160,14 @@ func _run_audit() -> void:
 	if not gps_test.has_target() or gps_test.route_points.is_empty():
 		_fail("GPS custom map waypoint did not create a route")
 		return
+	var first_route_destination: Vector2 = gps_test.route_points[gps_test.route_points.size() - 1]
+	if first_route_destination.distance_to(Vector2(1500, 1500)) < 1.0:
+		_fail("GPS road route incorrectly draws a straight off-road destination leg")
+		return
+	var expected_road_end: Vector2 = graph.get_point_position(graph.get_closest_point(Vector2(1500, 1500)))
+	if first_route_destination.distance_to(expected_road_end) > 0.1:
+		_fail("GPS road route does not terminate at the nearest connected road node")
+		return
 	var custom_destination_count: int = gps_test.destinations.size()
 	gps_test.set_custom_target(Vector3(-1500, 0, -1500), "AUDIT MAP WAYPOINT 2")
 	if gps_test.destinations.size() != custom_destination_count:
