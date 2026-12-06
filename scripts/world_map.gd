@@ -258,40 +258,40 @@ func _draw() -> void:
 	var trade_district_names := ["PINEWOOD TRADE","MIRROR LAKE TRADE","REDSTONE TRADE","GRAND CANYON TRADE","SUNCOAST TRADE","SILVERMIST TRADE","DUSTLAND TRADE","GREENHAVEN TRADE"]
 	for region_index in range(8):
 		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
-		var center := Vector2(cos(angle),sin(angle)) * 850.0
-		var top_left := _world_to_map(center - Vector2(144,132),area,scale)
-		var bottom_right := _world_to_map(center + Vector2(144,132),area,scale)
+		var trade_center_map := Vector2(cos(angle),sin(angle)) * 850.0
+		var top_left := _world_to_map(trade_center_map - Vector2(144,132),area,scale)
+		var bottom_right := _world_to_map(trade_center_map + Vector2(144,132),area,scale)
 		var district_rect := Rect2(top_left,bottom_right - top_left)
 		draw_rect(district_rect,Color(0.16,0.48,0.55,0.24),true)
 		draw_rect(district_rect,Color(0.35,0.83,0.9,0.95),false,1.4)
 		for grid_x in range(13):
 			var x_offset := -144.0 + float(grid_x) * 24.0
-			var a := _world_to_map(center + Vector2(x_offset,-132),area,scale)
-			var b := _world_to_map(center + Vector2(x_offset,132),area,scale)
+			var a := _world_to_map(trade_center_map + Vector2(x_offset,-132),area,scale)
+			var b := _world_to_map(trade_center_map + Vector2(x_offset,132),area,scale)
 			draw_line(a,b,Color(0.55,0.68,0.7,0.72),0.7)
 		for grid_z in range(12):
 			var z_offset := -132.0 + float(grid_z) * 24.0
-			var a := _world_to_map(center + Vector2(-144,z_offset),area,scale)
-			var b := _world_to_map(center + Vector2(144,z_offset),area,scale)
+			var a := _world_to_map(trade_center_map + Vector2(-144,z_offset),area,scale)
+			var b := _world_to_map(trade_center_map + Vector2(144,z_offset),area,scale)
 			draw_line(a,b,Color(0.55,0.68,0.7,0.72),0.7)
 		var access_start: Vector2
 		var access_end: Vector2
-		if absf(center.x) > absf(center.y):
-			var side_x := signf(center.x)
-			access_start = center + Vector2(side_x * 144.0,0)
-			access_end = Vector2(side_x * 1000.0,center.y)
+		if absf(trade_center_map.x) > absf(trade_center_map.y):
+			var side_x := signf(trade_center_map.x)
+			access_start = trade_center_map + Vector2(side_x * 144.0,0)
+			access_end = Vector2(side_x * 1000.0,trade_center_map.y)
 		else:
-			var side_z := signf(center.y)
-			access_start = center + Vector2(0,side_z * 132.0)
-			access_end = Vector2(center.x,side_z * 1000.0)
+			var side_z := signf(trade_center_map.y)
+			access_start = trade_center_map + Vector2(0,side_z * 132.0)
+			access_end = Vector2(trade_center_map.x,side_z * 1000.0)
 		draw_line(_world_to_map(access_start,area,scale),_world_to_map(access_end,area,scale),Color(1.0,0.72,0.28,0.95),1.8)
-		var title_position := _world_to_map(center,area,scale) + Vector2(4,-5)
+		var title_position := _world_to_map(trade_center_map,area,scale) + Vector2(4,-5)
 		draw_string(ThemeDB.fallback_font,title_position,trade_district_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,8,Color(0.78,0.96,1.0))
 		# Plot markers correspond to the 125 physical premises in this district.
 		for site_index in range(125):
 			var column := site_index % 12
 			var row := int(site_index / 12)
-			var site := center + Vector2(-132.0 + float(column) * 24.0,-120.0 + float(row) * 24.0)
+			var site := trade_center_map + Vector2(-132.0 + float(column) * 24.0,-120.0 + float(row) * 24.0)
 			draw_circle(_world_to_map(site,area,scale),0.8,Color(0.94,0.78,0.42))
 	# Eight residential estates with 1,000 homes, local streets and highway links.
 	var estate_names := ["PINEWOOD HEIGHTS","MIRROR SHORE","REDSTONE VILLAGE","CANYON VIEW","SUNCOAST GARDENS","SILVERMIST MEADOWS","DUSTLAND TERRACES","GREENHAVEN PARK"]
