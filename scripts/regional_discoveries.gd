@@ -160,9 +160,165 @@ func _ready() -> void:
 	tower_node.multimesh = towers
 	tower_node.material_override = _make_material(Color(0.92,0.67,0.24))
 	add_child(tower_node)
+	_build_regional_landmark_sets(points)
 
 func _make_material(tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
 	material.roughness = 0.82
 	return material
+
+func _build_regional_landmark_sets(points: Array[Dictionary]) -> void:
+	var region_colors := [
+		Color(0.20, 0.43, 0.24), Color(0.30, 0.56, 0.62),
+		Color(0.48, 0.43, 0.39), Color(0.68, 0.40, 0.25),
+		Color(0.22, 0.62, 0.55), Color(0.34, 0.52, 0.39),
+		Color(0.70, 0.48, 0.22), Color(0.72, 0.62, 0.31)
+	]
+	for region_index in range(8):
+		var primary_mesh: Mesh
+		var accent_mesh: Mesh
+		match region_index:
+			0:
+				var canopy := SphereMesh.new()
+				canopy.radius = 1.7
+				canopy.height = 3.4
+				primary_mesh = canopy
+				var trunk := CylinderMesh.new()
+				trunk.top_radius = 0.24
+				trunk.bottom_radius = 0.42
+				trunk.height = 4.2
+				accent_mesh = trunk
+			1:
+				var pier := BoxMesh.new()
+				pier.size = Vector3(7.0, 0.38, 2.6)
+				primary_mesh = pier
+				var post := BoxMesh.new()
+				post.size = Vector3(0.28, 1.5, 0.28)
+				accent_mesh = post
+			2:
+				var peak := CylinderMesh.new()
+				peak.top_radius = 0.12
+				peak.bottom_radius = 1.25
+				peak.height = 7.0
+				peak.radial_segments = 6
+				primary_mesh = peak
+				var boulder := SphereMesh.new()
+				boulder.radius = 0.8
+				boulder.height = 1.5
+				accent_mesh = boulder
+			3:
+				var mesa := BoxMesh.new()
+				mesa.size = Vector3(4.8, 6.2, 4.8)
+				primary_mesh = mesa
+				var pillar := BoxMesh.new()
+				pillar.size = Vector3(1.1, 3.2, 1.1)
+				accent_mesh = pillar
+			4:
+				var palm_top := SphereMesh.new()
+				palm_top.radius = 1.65
+				palm_top.height = 1.5
+				primary_mesh = palm_top
+				var palm_trunk := CylinderMesh.new()
+				palm_trunk.top_radius = 0.18
+				palm_trunk.bottom_radius = 0.34
+				palm_trunk.height = 5.8
+				accent_mesh = palm_trunk
+			5:
+				var reed := CylinderMesh.new()
+				reed.top_radius = 0.10
+				reed.bottom_radius = 0.15
+				reed.height = 3.8
+				reed.radial_segments = 5
+				primary_mesh = reed
+				var cattail := SphereMesh.new()
+				cattail.radius = 0.32
+				cattail.height = 0.65
+				accent_mesh = cattail
+			6:
+				var cactus := CylinderMesh.new()
+				cactus.top_radius = 0.38
+				cactus.bottom_radius = 0.48
+				cactus.height = 3.8
+				cactus.radial_segments = 7
+				primary_mesh = cactus
+				var cactus_arm := BoxMesh.new()
+				cactus_arm.size = Vector3(0.38, 1.5, 0.38)
+				accent_mesh = cactus_arm
+			7:
+				var silo := CylinderMesh.new()
+				silo.top_radius = 0.88
+				silo.bottom_radius = 0.88
+				silo.height = 5.0
+				primary_mesh = silo
+				var roof := CylinderMesh.new()
+				roof.top_radius = 0.0
+				roof.bottom_radius = 1.15
+				roof.height = 1.5
+				accent_mesh = roof
+		var primary_transforms: Array[Transform3D] = []
+		var accent_transforms: Array[Transform3D] = []
+		for point in points:
+			if int(point.region) != region_index:
+				continue
+			var site: Vector3 = point.position
+			var angle := float(primary_transforms.size()) * 0.47
+			var primary_position := site + Vector3.UP * 2.0
+			var accent_position := site + Vector3.UP * 2.0
+			match region_index:
+				0:
+					primary_position = site + Vector3.UP * 5.1
+					accent_position = site + Vector3.UP * 2.1
+				1:
+					primary_position = site + Vector3.UP * 0.55
+					accent_position = site + Vector3.UP * 0.85
+				2:
+					primary_position = site + Vector3.UP * 3.6
+					accent_position = site + Vector3.UP * 0.75
+				3:
+					primary_position = site + Vector3.UP * 3.2
+					accent_position = site + Vector3.UP * 1.7
+				4:
+					primary_position = site + Vector3.UP * 5.2
+					accent_position = site + Vector3.UP * 2.9
+				5:
+					primary_position = site + Vector3.UP * 1.9
+					accent_position = site + Vector3.UP * 0.45
+				6:
+					primary_position = site + Vector3.UP * 2.1
+					accent_position = site + Vector3.UP * 2.0
+				7:
+					primary_position = site + Vector3.UP * 2.8
+					accent_position = site + Vector3.UP * 5.8
+			var primary_scale := Vector3.ONE
+			if region_index == 5:
+				primary_scale = Vector3(1.0, 1.0 + float(primary_transforms.size() % 3) * 0.28, 1.0)
+			primary_transforms.append(Transform3D(Basis(Vector3.UP, angle).scaled(primary_scale), primary_position))
+			for accent_index in range(2):
+				var side := -1.0 if accent_index == 0 else 1.0
+				var offset := Vector3(side * 1.35, 0.0, 0.85 if accent_index == 0 else -0.85)
+				var accent_angle := angle + float(accent_index) * 0.35
+				if region_index == 1:
+					offset = Vector3(side * 2.6, 0.0, 0.0)
+				elif region_index == 6:
+					offset = Vector3(side * 0.65, 1.0, 0.0)
+				elif region_index == 7:
+					offset = Vector3(side * 0.85, 0.0, 0.0)
+				accent_transforms.append(Transform3D(Basis(Vector3.UP, accent_angle), accent_position + offset))
+		_add_multimesh_batch("Region%dSignatureLandmarks" % region_index, primary_mesh, primary_transforms, region_colors[region_index])
+		_add_multimesh_batch("Region%dSupportingProps" % region_index, accent_mesh, accent_transforms, region_colors[region_index].lightened(0.18))
+
+func _add_multimesh_batch(batch_name: String, source_mesh: Mesh, transforms: Array[Transform3D], tint: Color) -> void:
+	if transforms.is_empty():
+		return
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = source_mesh
+	batch.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		batch.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = batch_name
+	instance.multimesh = batch
+	instance.material_override = _make_material(tint)
+	add_child(instance)
