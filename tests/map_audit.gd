@@ -190,6 +190,12 @@ func _run_audit() -> void:
 	if gps_test.target_name != "AUDIT MAP WAYPOINT 2":
 		_fail("GPS rerouting changed the selected destination")
 		return
+	if not gps_test.select_target(0) or gps_test.target_name != "AUDIT DESTINATION":
+		_fail("GPS direct destination selection failed")
+		return
+	if gps_test.target_position.distance_to(Vector3(400, 0, 400)) > 0.1:
+		_fail("GPS direct destination selection chose the wrong coordinates")
+		return
 	gps_test.queue_free()
 	gps_test_player.queue_free()
 
