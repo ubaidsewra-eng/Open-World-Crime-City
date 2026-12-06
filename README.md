@@ -3,6 +3,7 @@
 An original open-world action driving prototype built with **Godot 4**. This is not Rockstar's GTA 6 and contains no GTA copyrighted assets.
 
 ## Current prototype
+- Eight collidable regional hub connector roads link outer-region hubs to the perimeter highway, with batched shoulders, lane dashes and reflectors.
 - Procedurally generated small city with roads, sidewalks, buildings, streetlights and a sky.
 - Third-person player movement, jumping and camera.
 - A drivable car with acceleration, reverse and steering.
