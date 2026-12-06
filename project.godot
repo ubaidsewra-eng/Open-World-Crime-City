@@ -162,7 +162,7 @@ weapon_next={
 
 gps_next={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":80)]
+"events": [Object(InputEventKey,"physical_keycode":61)]
 }
 
 indicator_left={
