@@ -462,6 +462,7 @@ func _build_expansion_world() -> void:
 	_build_regional_facility_access_roads()
 	_build_regional_service_complexes()
 	_build_regional_ring_roads()
+	_build_regional_district_facilities()
 	var regional_discoveries := REGIONAL_DISCOVERIES_SCRIPT.new()
 	regional_discoveries.name = "OneHundredRegionalDiscoveries"
 	add_child(regional_discoveries)
@@ -2409,3 +2410,75 @@ func _build_world_map() -> void:
 	world_map.name = "FullScreenWorldMap"
 	world_map.world = self
 	add_child(world_map)
+
+
+func _get_regional_district_sites() -> Array[Dictionary]:
+	var centers := [
+		Vector3(0,0,-1250), Vector3(1120,0,-1120), Vector3(1250,0,0), Vector3(1120,0,1120),
+		Vector3(0,0,1250), Vector3(-1120,0,1120), Vector3(-1250,0,0), Vector3(-1120,0,-1120)
+	]
+	var region_names := ["PINEWOOD","MIRROR LAKE","REDSTONE","GRAND CANYON","SUNCOAST","SILVERMIST","DUSTLAND","GREENHAVEN"]
+	var facility_names := ["COMMUNITY CLINIC","FREIGHT EXCHANGE","CIVIC CENTRE","EQUIPMENT DEPOT"]
+	var sites: Array[Dictionary] = []
+	for region_index in range(centers.size()):
+		for site_index in [1,3,5,7]:
+			var angle := float(site_index) * TAU / 16.0
+			var direction := Vector3(cos(angle),0.0,sin(angle))
+			var position: Vector3 = centers[region_index] + direction * 370.0
+			sites.append({
+				"name": region_names[region_index] + " " + facility_names[(site_index - 1) / 2],
+				"position": position,
+				"hub": centers[region_index],
+				"direction": direction,
+				"kind": (site_index - 1) / 2,
+				"region": region_index
+			})
+	return sites
+
+
+func _build_regional_district_facilities() -> void:
+	# Four distinct civic/industrial destinations in each outer region.
+	# Each site has a drivable spur, collision, parking apron and a named building.
+	var road_mat := _material(Color(0.07,0.08,0.09))
+	var apron_mat := _material(Color(0.31,0.34,0.34))
+	var roof_mat := _material(Color(0.16,0.19,0.21))
+	var glass_mat := _material(Color(0.18,0.39,0.48))
+	var sign_mat := _material(Color(0.08,0.2,0.23))
+	var facility_colors := [
+		Color(0.72,0.78,0.73), Color(0.68,0.59,0.43),
+		Color(0.62,0.68,0.72), Color(0.72,0.65,0.48)
+	]
+	for site in _get_regional_district_sites():
+		var position: Vector3 = site.position
+		var direction: Vector3 = site.direction
+		var yaw := atan2(direction.x, direction.z)
+		var midpoint := position - direction * 50.0
+		var road := _box(Vector3(11.0,0.14,102.0), midpoint + Vector3.UP * 0.035, road_mat)
+		road.rotation.y = yaw
+		_add_regional_road_collision(Vector3(11.0,0.32,102.0), midpoint, yaw)
+		_box(Vector3(42,0.16,34), position + Vector3(0,0.10,0), apron_mat)
+		_add_regional_road_collision(Vector3(42,0.3,34), position + Vector3(0,0.10,0))
+		var basis := Basis(Vector3.UP,yaw)
+		var kind := int(site.kind)
+		var building_size := Vector3(18,7,13) if kind != 1 else Vector3(23,8,15)
+		var building := _box(building_size, position + basis * Vector3(5,building_size.y * 0.5 + 0.16,-2), _material(facility_colors[kind]))
+		building.rotation.y = yaw
+		var roof := _box(Vector3(building_size.x + 1.2,0.55,building_size.z + 1.2), position + basis * Vector3(5,building_size.y + 0.48,-2), roof_mat)
+		roof.rotation.y = yaw
+		var entrance := _box(Vector3(8,3.2,0.2), position + basis * Vector3(5,3.4,4.65), glass_mat)
+		entrance.rotation.y = yaw
+		for bay in range(4):
+			var bay_x := -15.0 + float(bay) * 9.0
+			var marking := _box(Vector3(0.2,0.045,12), position + basis * Vector3(bay_x,0.2,9), _material(Color(0.91,0.84,0.62)))
+			marking.rotation.y = yaw
+		var sign_board := _box(Vector3(15,2.0,0.4), position + basis * Vector3(-14,4.0,-13), sign_mat)
+		sign_board.rotation.y = yaw
+		var label := Label3D.new()
+		label.text = str(site.name)
+		label.font_size = 19
+		label.outline_size = 5
+		label.pixel_size = 0.009
+		label.modulate = Color(1.0,0.93,0.76)
+		label.position = position + basis * Vector3(-14,4.1,-12.7)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(label)
