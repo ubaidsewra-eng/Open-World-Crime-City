@@ -432,3 +432,13 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Increased reflective roadside markers along all 100 regional discovery access roads, with repeated markers placed at regular intervals and rendered in a shared MultiMesh batch.
 - Updated the full-screen map so the discovery-road endpoints and eight regional access corridors better match the physical road geometry.
 - These changes improve physical road coverage and visual navigation; traffic AI lane-following, curved terrain-conforming roads and real-device performance still need separate testing.
+
+
+## Twenty playable timed side-job contracts
+- Expanded the side-job board from 5 to 20 distinct contracts.
+- Added 15 named regional jobs covering medical supply runs, airport crew transport, harbour manifests, mountain rescue supplies, ranger dispatch, university equipment, stadium shuttles, wetland surveys, quarry safety, farm produce, evidence transfer, VIP convoy support, emergency generator parts, coastal tours and industrial parts.
+- New regional contracts use ordered multi-checkpoint routes instead of a single destination.
+- Each contract has its own start point, route, time limit and base reward.
+- The active marker advances to the next checkpoint when the player reaches the current one.
+- The countdown and time-bonus payout remain active through the complete route.
+- These are playable driving contracts; bespoke cutscenes, passenger animations, cargo loading and mission-specific AI encounters are not yet implemented.
