@@ -16,6 +16,8 @@ var stopped_for_signal := false
 @export var lane_width := 5.0
 @export var lane_change_duration := 2.4
 @export var lane_change_cooldown := 5.0
+# Current avenues have one lane per direction; passing is disabled until same-direction overtaking lanes exist.
+@export var lane_change_enabled := false
 var current_speed := 0.0
 var target_speed := 0.0
 var decision_timer := 0.0
@@ -234,7 +236,7 @@ func _update_driving_decision() -> void:
 			safe_speed = 0.0
 			stopped_for_signal = true
 			break
-	if blocked_ahead and nearest_blocker < 13.0 and not lane_change_active and lane_change_wait <= 0.0:
+	if lane_change_enabled and blocked_ahead and nearest_blocker < 13.0 and not lane_change_active and lane_change_wait <= 0.0:
 		_try_lane_change(forward)
 	target_speed = safe_speed
 
