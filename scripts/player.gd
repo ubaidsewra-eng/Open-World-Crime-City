@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name CityPlayer
 
+const MOBILE_CONTROLS_SCRIPT = preload("res://scripts/mobile_controls.gd")
+
 signal health_changed(value: int)
 signal player_died
 signal ammo_changed(value: int)
@@ -55,6 +57,7 @@ var was_on_floor := true
 var body_home_y := 0.9
 var camera_home_y := 1.55
 var weapon_home_position := Vector3(0.48, 1.12, -0.48)
+var mobile_controls: CanvasLayer
 
 func _ready() -> void:
 	name = "Player"
@@ -90,6 +93,10 @@ func _ready() -> void:
 	camera.current = true
 	camera_pivot.add_child(camera)
 	_build_weapon_model()
+	if OS.has_feature("mobile"):
+		mobile_controls = MOBILE_CONTROLS_SCRIPT.new()
+		mobile_controls.name = "MobileControls"
+		get_tree().root.add_child(mobile_controls)
 
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
@@ -243,6 +250,8 @@ func set_driving(value: bool) -> void:
 	active = not value
 	visible = not value
 	set_physics_process(not value)
+	if mobile_controls:
+		mobile_controls.visible = not value
 
 func take_damage(amount: int) -> void:
 	if damage_lock > 0.0 or health <= 0:
