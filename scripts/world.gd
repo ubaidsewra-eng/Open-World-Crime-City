@@ -460,6 +460,7 @@ func _build_expansion_world() -> void:
 	_build_regional_infrastructure()
 	_build_regional_airfield_and_port()
 	_build_regional_facility_access_roads()
+	_build_regional_service_complexes()
 	var regional_discoveries := REGIONAL_DISCOVERIES_SCRIPT.new()
 	regional_discoveries.name = "OneHundredRegionalDiscoveries"
 	add_child(regional_discoveries)
@@ -686,6 +687,73 @@ func _build_regional_facility_access_roads() -> void:
 			var offset := -length * 0.5 + 9.0 + float(dash_index) * 18.0
 			var dash := _box(Vector3(0.18, 0.045, 5.0), midpoint + basis * Vector3(0.0, 0.09, offset), line_mat)
 			dash.rotation.y = yaw
+
+
+
+func _build_regional_service_complexes() -> void:
+	var sites := [
+		{"name":"PINEWOOD RANGER STATION","hub":Vector3(0,0,-1250),"position":Vector3(0,0,-1535),"color":Color(0.28,0.43,0.25),"type":"RANGER"},
+		{"name":"MIRROR LAKE SERVICE LODGE","hub":Vector3(1120,0,-1120),"position":Vector3(1405,0,-1120),"color":Color(0.25,0.48,0.57),"type":"LAKE"},
+		{"name":"REDSTONE MOUNTAIN RESCUE","hub":Vector3(1250,0,0),"position":Vector3(1535,0,0),"color":Color(0.52,0.39,0.29),"type":"RESCUE"},
+		{"name":"GRAND CANYON VISITOR CENTRE","hub":Vector3(1120,0,1120),"position":Vector3(1405,0,1120),"color":Color(0.62,0.43,0.27),"type":"VISITOR"},
+		{"name":"SUNCOAST FERRY TERMINAL","hub":Vector3(0,0,1250),"position":Vector3(0,0,1535),"color":Color(0.24,0.48,0.59),"type":"FERRY"},
+		{"name":"SILVERMIST RESEARCH STATION","hub":Vector3(-1120,0,1120),"position":Vector3(-1405,0,1120),"color":Color(0.31,0.45,0.34),"type":"RESEARCH"},
+		{"name":"DUSTLAND TRUCK STOP","hub":Vector3(-1250,0,0),"position":Vector3(-1535,0,0),"color":Color(0.58,0.46,0.30),"type":"TRUCK"},
+		{"name":"GREENHAVEN FARM CO-OP","hub":Vector3(-1120,0,-1120),"position":Vector3(-1405,0,-1120),"color":Color(0.38,0.52,0.30),"type":"FARM"}
+	]
+	var road_mat := _material(Color(0.065,0.075,0.085))
+	var lot_mat := _material(Color(0.35,0.37,0.36))
+	var trim_mat := _material(Color(0.16,0.19,0.2))
+	var glass_mat := _material(Color(0.16,0.36,0.46))
+	var line_mat := _material(Color(0.9,0.82,0.58))
+	for site in sites:
+		var hub: Vector3 = site.hub
+		var position: Vector3 = site.position
+		var delta := position - hub
+		var length := delta.length()
+		var yaw := atan2(delta.x, delta.z)
+		var basis := Basis(Vector3.UP, yaw)
+		var midpoint := (hub + position) * 0.5 + Vector3(0,0.04,0)
+		var access_road := _box(Vector3(14,0.12,length), midpoint, road_mat)
+		access_road.rotation.y = yaw
+		_add_regional_road_collision(Vector3(14,0.34,length), midpoint, yaw)
+		_box(Vector3(58,0.16,48), position + Vector3(0,0.12,0), lot_mat)
+		_add_regional_road_collision(Vector3(58,0.3,48), position + Vector3(0,0.12,0))
+		for bay in range(6):
+			var bay_x := -22.0 + float(bay) * 8.8
+			_box(Vector3(0.22,0.045,15), position + Vector3(bay_x,0.23,-12), line_mat)
+		var building_tint: Color = site.color
+		var main_building := _box(Vector3(25,8,16), position + basis * Vector3(17,4.2,-3), _material(building_tint))
+		main_building.rotation.y = yaw
+		var roof := _box(Vector3(27,0.8,18), position + basis * Vector3(17,8.6,-3), _material(building_tint.darkened(0.32)))
+		roof.rotation.y = yaw
+		var front_glass := _box(Vector3(15,3.2,0.25), position + basis * Vector3(17,4.0,5.1), glass_mat)
+		front_glass.rotation.y = yaw
+		var garage := _box(Vector3(13,5.5,12), position + basis * Vector3(-17,2.9,-3), trim_mat)
+		garage.rotation.y = yaw
+		var canopy := _box(Vector3(17,0.65,13), position + basis * Vector3(0,5.0,15), _material(Color(0.82,0.72,0.48)))
+		canopy.rotation.y = yaw
+		for post_x in [-7.0,7.0]:
+			_box(Vector3(0.55,4.8,0.55), position + basis * Vector3(post_x,2.55,11), trim_mat)
+			_box(Vector3(0.55,4.8,0.55), position + basis * Vector3(post_x,2.55,19), trim_mat)
+		var sign_board := _box(Vector3(15,2.2,0.45), position + basis * Vector3(-26,5.4,22), _material(Color(0.08,0.22,0.24)))
+		sign_board.rotation.y = yaw
+		var label := Label3D.new()
+		label.text = str(site.name)
+		label.font_size = 20
+		label.outline_size = 5
+		label.pixel_size = 0.009
+		label.modulate = Color(1.0,0.92,0.72)
+		label.position = position + basis * Vector3(-26,5.5,22.3)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(label)
+		var category_label := Label3D.new()
+		category_label.text = str(site.type) + " SERVICES"
+		category_label.font_size = 15
+		category_label.outline_size = 4
+		category_label.position = position + basis * Vector3(17,2.2,5.25)
+		category_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(category_label)
 
 func _build_region_settlements() -> void:
 	# Sixteen new named settlements, positioned inside the eight existing outer regions.
@@ -2067,9 +2135,25 @@ func _start_gps() -> void:
 			gps.destinations.append({"name": EXTRA_LOCATION_NAMES[location_index], "position": location_position})
 	for discovery in REGIONAL_DISCOVERIES_SCRIPT.get_points():
 		gps.destinations.append({"name": str(discovery.name), "position": discovery.position})
+	for service in _get_regional_service_sites():
+		gps.destinations.append({"name": service.name, "position": service.position})
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
+
+
+
+func _get_regional_service_sites() -> Array[Dictionary]:
+	return [
+		{"name":"PINEWOOD RANGER STATION","position":Vector3(0,0,-1535)},
+		{"name":"MIRROR LAKE SERVICE LODGE","position":Vector3(1405,0,-1120)},
+		{"name":"REDSTONE MOUNTAIN RESCUE","position":Vector3(1535,0,0)},
+		{"name":"GRAND CANYON VISITOR CENTRE","position":Vector3(1405,0,1120)},
+		{"name":"SUNCOAST FERRY TERMINAL","position":Vector3(0,0,1535)},
+		{"name":"SILVERMIST RESEARCH STATION","position":Vector3(-1405,0,1120)},
+		{"name":"DUSTLAND TRUCK STOP","position":Vector3(-1535,0,0)},
+		{"name":"GREENHAVEN FARM CO-OP","position":Vector3(-1405,0,-1120)}
+	]
 
 func _on_gps_target_changed(target_name: String) -> void:
 	_notify("GPS DESTINATION: " + target_name)
