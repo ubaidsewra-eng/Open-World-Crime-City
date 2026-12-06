@@ -673,6 +673,7 @@ func take_damage(amount: int) -> void:
 			exit_vehicle()
 			global_position += Vector3(0, 0.5, 0)
 		health = 100
+		_update_damage_deformation()
 		vehicle_health_changed.emit(health)
 
 func _update_damage_deformation() -> void:
