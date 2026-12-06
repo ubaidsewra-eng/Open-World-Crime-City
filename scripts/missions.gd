@@ -254,13 +254,16 @@ func advance_dialogue() -> void:
 	_emit_current_dialogue()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not dialogue_active or not event is InputEventKey or not event.pressed or event.echo:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_R and not dialogue_active:
+		retry_current_mission()
+		get_viewport().set_input_as_handled()
+		return
+	if not dialogue_active:
 		return
 	if event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		advance_dialogue()
-		get_viewport().set_input_as_handled()
-	elif event.keycode == KEY_R:
-		retry_current_mission()
 		get_viewport().set_input_as_handled()
 
 func _advance() -> void:
