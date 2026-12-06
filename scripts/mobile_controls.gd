@@ -126,6 +126,8 @@ func _build_overlay() -> void:
 	_add_driving_button("GEAR -", "gear_down", Vector2(-208, -374), Vector2(64, 30))
 	_add_driving_button("GEAR +", "gear_up", Vector2(-140, -374), Vector2(64, 30))
 	_add_driving_button("AUTO/M", "transmission_toggle", Vector2(-72, -374), Vector2(66, 30))
+	_add_driving_button("PARK", "parking_brake", Vector2(-208, -408), Vector2(64, 30))
+	_add_driving_button("LIMIT", "speed_limiter", Vector2(-140, -408), Vector2(64, 30))
 	set_driving(false)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
