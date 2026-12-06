@@ -398,6 +398,8 @@ func attack() -> void:
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider.has_method("take_damage"):
+		if hit.collider.has_method("set_combat_target"):
+			hit.collider.set_combat_target(self)
 		hit.collider.take_damage(35)
 
 func shoot() -> void:
@@ -422,6 +424,8 @@ func shoot() -> void:
 	var end_point: Vector3 = hit.position if not hit.is_empty() else aim_point
 	_show_shot_tracer(muzzle_position, end_point)
 	if not hit.is_empty() and hit.collider.has_method("take_damage"):
+		if hit.collider.has_method("set_combat_target"):
+			hit.collider.set_combat_target(self)
 		hit.collider.take_damage(weapon_damage[weapon_index])
 
 func switch_weapon() -> void:
