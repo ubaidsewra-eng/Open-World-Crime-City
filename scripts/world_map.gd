@@ -117,6 +117,22 @@ func _draw() -> void:
 		draw_line(settlement_pos, hub_pos, Color(0.65, 0.72, 0.68, 0.8), 1.5)
 		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
 
+	# Eight regional distributor loops and their four hub access roads.
+	for region in REGION_POINTS:
+		var hub: Vector2 = region.pos
+		var ring: Array[Vector2] = []
+		for point_index in range(16):
+			var angle := float(point_index) * TAU / 16.0
+			ring.append(hub + Vector2(cos(angle),sin(angle)) * 270.0)
+		for point_index in range(16):
+			var a := _world_to_map(ring[point_index], area, scale)
+			var b := _world_to_map(ring[(point_index + 1) % 16], area, scale)
+			draw_line(a,b,Color(0.82,0.88,0.78,0.95),1.7)
+		for point_index in [0,4,8,12]:
+			draw_line(_world_to_map(hub,area,scale),_world_to_map(ring[point_index],area,scale),Color(0.82,0.88,0.78,0.95),1.5)
+		for point_index in [0,4,8,12]:
+			draw_circle(_world_to_map(ring[point_index],area,scale),2.2,Color(0.98,0.83,0.42))
+
 	# Regional service compounds and their physical access roads.
 	for service in SERVICE_POINTS:
 		var service_pos: Vector2 = service.pos
