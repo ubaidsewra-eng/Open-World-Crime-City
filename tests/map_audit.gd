@@ -160,7 +160,7 @@ func _run_audit() -> void:
 	if not gps_test.has_target() or gps_test.route_points.is_empty():
 		_fail("GPS custom map waypoint did not create a route")
 		return
-	var custom_destination_count := gps_test.destinations.size()
+	var custom_destination_count: int = gps_test.destinations.size()
 	gps_test.set_custom_target(Vector3(-1500, 0, -1500), "AUDIT MAP WAYPOINT 2")
 	if gps_test.destinations.size() != custom_destination_count:
 		_fail("GPS custom waypoint created duplicate destination entries")
