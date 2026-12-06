@@ -459,6 +459,7 @@ func _build_expansion_world() -> void:
 	_build_region_settlements()
 	_build_regional_infrastructure()
 	_build_regional_airfield_and_port()
+	_build_regional_facility_access_roads()
 	var regional_discoveries := REGIONAL_DISCOVERIES_SCRIPT.new()
 	regional_discoveries.name = "OneHundredRegionalDiscoveries"
 	add_child(regional_discoveries)
@@ -655,6 +656,36 @@ func _build_regional_airfield_and_port() -> void:
 	_box(Vector3(9, 0.14, 105), Vector3(-1000, 0.08, 1170), asphalt)
 	_add_regional_road_collision(Vector3(9, 0.3, 105), Vector3(-1000, 0.08, 1170))
 
+
+
+func _build_regional_facility_access_roads() -> void:
+	# Give the airfield and harbour real collidable road links to their regional hubs.
+	var road_mat := _material(Color(0.055, 0.065, 0.075))
+	var shoulder_mat := _material(Color(0.43, 0.42, 0.37))
+	var line_mat := _material(Color(0.92, 0.78, 0.28))
+	var routes := [
+		{"start":Vector3(-1250, 0.08, -225), "finish":Vector3(-1250, 0.08, 0), "width":10.0},
+		{"start":Vector3(-1000, 0.08, 1275), "finish":Vector3(-1120, 0.08, 1120), "width":10.0}
+	]
+	for route in routes:
+		var start: Vector3 = route.start
+		var finish: Vector3 = route.finish
+		var delta := finish - start
+		var length := delta.length()
+		var yaw := atan2(delta.x, delta.z)
+		var basis := Basis(Vector3.UP, yaw)
+		var midpoint := (start + finish) * 0.5
+		var road_width: float = route.width
+		var road := _box(Vector3(road_width, 0.12, length), midpoint, road_mat)
+		road.rotation.y = yaw
+		_add_regional_road_collision(Vector3(road_width, 0.34, length), midpoint, yaw)
+		for side in [-1.0, 1.0]:
+			var shoulder := _box(Vector3(0.9, 0.08, length), midpoint + basis * Vector3(side * (road_width * 0.5 + 0.45), 0.015, 0.0), shoulder_mat)
+			shoulder.rotation.y = yaw
+		for dash_index in range(int(length / 18.0)):
+			var offset := -length * 0.5 + 9.0 + float(dash_index) * 18.0
+			var dash := _box(Vector3(0.18, 0.045, 5.0), midpoint + basis * Vector3(0.0, 0.09, offset), line_mat)
+			dash.rotation.y = yaw
 
 func _build_region_settlements() -> void:
 	# Sixteen new named settlements, positioned inside the eight existing outer regions.
