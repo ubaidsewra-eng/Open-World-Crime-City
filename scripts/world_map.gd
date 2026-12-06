@@ -4,6 +4,9 @@ var world: Node
 var map_open := false
 var map_button: Button
 var previous_m_key := false
+var destination_search: LineEdit
+var destination_picker: OptionButton
+var destination_option_indices: Array[int] = []
 const WORLD_HALF := 1600.0
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const SETTLEMENT_POINTS := [
@@ -51,12 +54,28 @@ func _ready() -> void:
 	map_button.z_index = 20
 	map_button.pressed.connect(toggle_map)
 	add_child(map_button)
+	destination_search = LineEdit.new()
+	destination_search.name = "GPSDestinationSearch"
+	destination_search.placeholder_text = "SEARCH GPS DESTINATIONS"
+	destination_search.clear_button_enabled = true
+	destination_search.visible = false
+	destination_search.text_changed.connect(_on_destination_search_changed)
+	add_child(destination_search)
+	destination_picker = OptionButton.new()
+	destination_picker.name = "GPSDestinationPicker"
+	destination_picker.visible = false
+	destination_picker.item_selected.connect(_on_destination_selected)
+	add_child(destination_picker)
 	set_process(true)
 
 func toggle_map() -> void:
 	map_open = not map_open
 	map_button.text = "CLOSE MAP" if map_open else "MAP"
 	mouse_filter = Control.MOUSE_FILTER_STOP if map_open else Control.MOUSE_FILTER_IGNORE
+	destination_search.visible = map_open
+	destination_picker.visible = map_open
+	if map_open:
+		_populate_destination_options(destination_search.text)
 	queue_redraw()
 
 func _process(_delta: float) -> void:
@@ -65,7 +84,42 @@ func _process(_delta: float) -> void:
 		toggle_map()
 	previous_m_key = pressed
 	if map_open:
+		var picker_width := minf(250.0, maxf(150.0, size.x * 0.58))
+		destination_search.position = Vector2(size.x - picker_width - 18.0, 70.0)
+		destination_search.size = Vector2(picker_width, 36.0)
+		destination_picker.position = Vector2(size.x - picker_width - 18.0, 112.0)
+		destination_picker.size = Vector2(picker_width, 38.0)
 		queue_redraw()
+
+func _on_destination_search_changed(query: String) -> void:
+	_populate_destination_options(query)
+
+
+func _populate_destination_options(query: String) -> void:
+	destination_picker.clear()
+	destination_option_indices.clear()
+	if world == null or world.gps == null:
+		return
+	var normalized_query := query.strip_edges().to_lower()
+	for index in range(world.gps.destinations.size()):
+		var destination: Dictionary = world.gps.destinations[index]
+		var destination_name := str(destination.get("name", "UNKNOWN"))
+		if normalized_query.is_empty() or destination_name.to_lower().contains(normalized_query):
+			destination_picker.add_item(destination_name)
+			destination_option_indices.append(index)
+	if destination_option_indices.is_empty():
+		destination_picker.add_item("NO MATCHES")
+		destination_picker.set_item_disabled(0, true)
+
+
+func _on_destination_selected(option_index: int) -> void:
+	if world == null or world.gps == null:
+		return
+	if option_index < 0 or option_index >= destination_option_indices.size():
+		return
+	world.gps.select_target(destination_option_indices[option_index])
+	queue_redraw()
+
 
 func _world_to_map(point: Vector2, area: Rect2, scale: float) -> Vector2:
 	return area.get_center() + point * scale
@@ -441,4 +495,4 @@ func _draw() -> void:
 				var current := _world_to_map(route[route_index], area, scale)
 				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.95), 3.0)
 				previous = current
-	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
+	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  SEARCH DESTINATIONS TOP RIGHT  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
