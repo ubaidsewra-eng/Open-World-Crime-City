@@ -1828,6 +1828,8 @@ func _start_gps() -> void:
 			var location_index := x_index * LOCATION_BLOCK_GRID.size() + z_index
 			var location_position := Vector3(LOCATION_BLOCK_GRID[x_index] * 40.0 + 20.0, 0, LOCATION_BLOCK_GRID[z_index] * 40.0 + 20.0)
 			gps.destinations.append({"name": EXTRA_LOCATION_NAMES[location_index], "position": location_position})
+	for discovery in REGIONAL_DISCOVERIES_SCRIPT.get_points():
+		gps.destinations.append({"name": str(discovery.name), "position": discovery.position})
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
