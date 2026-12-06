@@ -475,3 +475,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 128 GPS graph nodes and 160 matching route links across the eight loops and their hub connections.
 - Updated the full-screen map to display each loop and its four hub access roads.
 - The roads connect the regional hubs to a new intermediate road layer; they do not add new named settlements or claim that all regional terrain has been roaded.
+
+
+## 32 regional civic and industrial destinations
+- Added four named destinations in each of the eight outer regions: a community clinic, freight exchange, civic centre and equipment depot.
+- Built a drivable access spur, collision, paved apron, marked parking and a distinct named facility building at every site.
+- Connected all 32 destinations to the matching regional distributor-loop junction in the A* GPS graph.
+- Added the access spurs and facility markers to the full-screen map.
+- These are physical world destinations; bespoke NPC services and interactive facility gameplay are not claimed as implemented.
