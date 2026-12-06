@@ -349,9 +349,9 @@ func _physics_process(delta: float) -> void:
 	if reverse_lamp_left:
 		reverse_lamp_left.visible = current_speed < -0.5
 	if brake_lamp_left:
-		var braking := Input.is_action_pressed("handbrake") or (absf(previous_speed) > absf(current_speed) + 1.5)
-		brake_lamp_left.visible = braking
-		brake_lamp_right.visible = braking
+		var brake_lights_active := Input.is_action_pressed("handbrake") or (absf(previous_speed) > absf(current_speed) + 1.5)
+		brake_lamp_left.visible = brake_lights_active
+		brake_lamp_right.visible = brake_lights_active
 	previous_speed = current_speed
 	if reverse_lamp_right:
 		reverse_lamp_right.visible = current_speed < -0.5
