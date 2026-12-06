@@ -45,6 +45,7 @@ func _init() -> void:
 	_build_facility_access_nodes()
 	_build_regional_service_nodes()
 	_build_regional_distributor_loops()
+	_build_regional_district_nodes()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
@@ -269,3 +270,19 @@ func get_settlement_count() -> int:
 
 func get_total_navigation_points() -> int:
 	return graph.get_point_count()
+
+
+func _build_regional_district_nodes() -> void:
+	# Connect 32 named civic/industrial sites to the matching distributor-loop junction.
+	var centers := [
+		Vector2(0,-1250), Vector2(1120,-1120), Vector2(1250,0), Vector2(1120,1120),
+		Vector2(0,1250), Vector2(-1120,1120), Vector2(-1250,0), Vector2(-1120,-1120)
+	]
+	for region_index in range(centers.size()):
+		for point_index in [1,3,5,7]:
+			var angle := float(point_index) * TAU / 16.0
+			var direction := Vector2(cos(angle),sin(angle))
+			var position: Vector2 = centers[region_index] + direction * 370.0
+			var site_id := 18000 + region_index * 4 + int((point_index - 1) / 2)
+			graph.add_point(site_id,position)
+			_connect(site_id,16000 + region_index * 16 + point_index)
