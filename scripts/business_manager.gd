@@ -6,6 +6,7 @@ signal status_changed(message: String)
 signal portfolio_changed(data: Dictionary)
 
 var player: Node3D
+var cash_balance := 0
 var businesses: Array[Dictionary] = [
 	{"name":"OLD TOWN MARKET","kind":"RETAIL","position":Vector3(120,0,80),"price":12000,"income":85,"upgrade":6500},
 	{"name":"HARBORVIEW GARAGE","kind":"AUTO SERVICE","position":Vector3(260,0,-80),"price":22000,"income":150,"upgrade":11000},
@@ -39,6 +40,17 @@ func _ready() -> void:
 		marker.material_override = material
 		add_child(marker)
 		owned_markers.append(marker)
+
+func set_cash_balance(value: int) -> void:
+	cash_balance = maxi(0, value)
+
+func _spend(amount: int) -> bool:
+	if cash_balance < amount:
+		status_changed.emit("NOT ENOUGH CASH — NEED $%d MORE" % (amount - cash_balance))
+		return false
+	cash_balance -= amount
+	cash_changed.emit(-amount)
+	return true
 
 func restore_portfolio(saved: Dictionary) -> void:
 	for key in saved.keys():
@@ -105,7 +117,8 @@ func purchase(index: int) -> void:
 	if bool(item["owned"]):
 		status_changed.emit("YOU ALREADY OWN THIS BUSINESS")
 		return
-	cash_changed.emit(-int(businesses[index]["price"]))
+	if not _spend(int(businesses[index]["price"])):
+		return
 	item["owned"] = true
 	portfolio[str(index)] = item
 	_refresh_markers()
@@ -124,7 +137,8 @@ func upgrade(index: int) -> void:
 		status_changed.emit("BUSINESS IS FULLY UPGRADED")
 		return
 	var cost := int(businesses[index]["upgrade"]) * (level + 1)
-	cash_changed.emit(-cost)
+	if not _spend(cost):
+		return
 	item["level"] = level + 1
 	portfolio[str(index)] = item
 	portfolio_changed.emit(portfolio.duplicate(true))
