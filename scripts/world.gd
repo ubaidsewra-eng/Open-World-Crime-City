@@ -508,14 +508,14 @@ func _build_region_hub_connectors() -> void:
 			0.0,
 			clampf(center.z, -1000.0, 1000.0)
 		)
-		var delta := center - boundary
-		var length := delta.length()
+		var delta: Vector3 = center - boundary
+		var length: float = delta.length()
 		if length < 1.0:
 			continue
-		var direction := delta / length
+		var direction: Vector3 = delta / length
 		var yaw := atan2(direction.x, direction.z)
 		var basis := Basis(Vector3.UP, yaw)
-		var midpoint := (center + boundary) * 0.5 + Vector3.UP * 0.09
+		var midpoint: Vector3 = (center + boundary) * 0.5 + Vector3.UP * 0.09
 		road_transforms.append(Transform3D(basis.scaled(Vector3(1.0, 1.0, length)), midpoint))
 		for side in [-1.0, 1.0]:
 			shoulder_transforms.append(Transform3D(
@@ -524,13 +524,13 @@ func _build_region_hub_connectors() -> void:
 			))
 		var dash_count := int(length / 16.0)
 		for dash_index in range(dash_count):
-			var offset := -length * 0.5 + 8.0 + float(dash_index) * 16.0
+			var offset: float = -length * 0.5 + 8.0 + float(dash_index) * 16.0
 			dash_transforms.append(Transform3D(
 				basis, midpoint + basis * Vector3(0.0, 0.09, offset)
 			))
 		var reflector_count := int(length / 28.0)
 		for marker_index in range(reflector_count):
-			var offset := -length * 0.5 + 14.0 + float(marker_index) * 28.0
+			var offset: float = -length * 0.5 + 14.0 + float(marker_index) * 28.0
 			for side in [-1.0, 1.0]:
 				reflector_transforms.append(Transform3D(
 					basis, midpoint + basis * Vector3(side * 8.0, 0.34, offset)
@@ -2410,7 +2410,7 @@ func _build_game_menu() -> void:
 	add_child(menu)
 
 func _build_world_map() -> void:
-	var world_map := WORLD_MAP_SCRIPT.new()
+	var world_map: Control = WORLD_MAP_SCRIPT.new()
 	world_map.name = "FullScreenWorldMap"
 	world_map.world = self
 	add_child(world_map)
@@ -2877,7 +2877,7 @@ func _build_city_business_frontages() -> void:
 			var frontage := center + Vector3(0,0,-8.7)
 			var type_index := count % business_types.size()
 			var name_index := int(count / business_types.size()) % business_names.size()
-			var business_name := business_names[name_index] + " " + business_types[type_index] + " " + str(count + 1)
+			var business_name: String = business_names[name_index] + " " + business_types[type_index] + " " + str(count + 1)
 			var sign := _box(Vector3(8.5,1.15,0.28),frontage + Vector3(0,5.1,0),sign_materials[type_index])
 			sign.name = "BusinessSign_%04d" % count
 			var entrance := _box(Vector3(3.0,2.8,0.16),frontage + Vector3(0,1.55,0),glass)
@@ -2913,7 +2913,7 @@ func _build_city_business_frontages() -> void:
 		_add_regional_road_collision(Vector3(9.0,0.3,road_delta.length() + 1.0),road_midpoint,road_yaw)
 		var yaw := 0.0 if side > 0.0 else PI
 		var basis := Basis(Vector3.UP,yaw)
-		var civic_name := civic_types[index % civic_types.size()] + " " + str(index + 1)
+		var civic_name: String = civic_types[index % civic_types.size()] + " " + str(index + 1)
 		var apron := _box(Vector3(24,0.14,20),position + Vector3(0,0.08,0),_material(Color(0.29,0.32,0.33)))
 		_add_regional_road_collision(Vector3(24,0.28,20),position + Vector3(0,0.08,0))
 		var building := _box(Vector3(16,6,12),position + Vector3(0,3.2,0),_material(Color(0.55,0.61,0.62)))
