@@ -1097,8 +1097,7 @@ func _build_100_city_locations() -> void:
 		Vector3(8, 10, 8), Vector3(14, 1.2, 14)
 	]
 	var building_heights := [4.0, 2.5, 2.0, 5.0, 0.6]
-	for discovery in REGIONAL_DISCOVERIES_SCRIPT.get_points():
-		gps.destinations.append({"name": discovery.name, "position": discovery.position})
+	# GPS destinations are populated later by _start_gps(), after the GPS node exists.
 	for x_index in range(LOCATION_BLOCK_GRID.size()):
 		for z_index in range(LOCATION_BLOCK_GRID.size()):
 			var location_index := x_index * LOCATION_BLOCK_GRID.size() + z_index
