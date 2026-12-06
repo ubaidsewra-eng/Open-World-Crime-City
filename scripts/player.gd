@@ -44,6 +44,7 @@ var weapon_damage: Array[int] = [50, 22, 95]
 var weapon_fire_delay: Array[float] = [0.28, 0.11, 0.82]
 var weapon_range: Array[float] = [45.0, 38.0, 26.0]
 var weapon_ammo: Array[int] = [12, 60, 8]
+var weapon_reserve: Array[int] = [48, 180, 24]
 var stamina := 100.0
 var weapon_model: Node3D
 var respawn_position := Vector3(-3, 0.2, 5)
@@ -406,14 +407,21 @@ func shoot() -> void:
 	ammo -= 1
 	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)
-	var start := global_position + Vector3.UP * 1.25
-	var finish := start - global_transform.basis.z * weapon_range[weapon_index]
-	var query := PhysicsRayQueryParameters3D.create(start, finish)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	var end_point: Vector3 = hit.position if hit else finish
-	_show_shot_tracer(start, end_point)
-	if hit and hit.collider.has_method("take_damage"):
+	var muzzle_position := weapon_model.global_position if weapon_model else global_position + Vector3.UP * 1.25
+	var aim_origin := follow_camera.global_position if follow_camera else muzzle_position
+	var aim_direction := -follow_camera.global_transform.basis.z if follow_camera else -global_transform.basis.z
+	var aim_finish := aim_origin + aim_direction * weapon_range[weapon_index]
+	var aim_query := PhysicsRayQueryParameters3D.create(aim_origin, aim_finish)
+	aim_query.exclude = [get_rid()]
+	var aim_hit := get_world_3d().direct_space_state.intersect_ray(aim_query)
+	var aim_point: Vector3 = aim_hit.position if not aim_hit.is_empty() else aim_finish
+	# The camera chooses the target, while a second ray from the weapon prevents shots passing through nearby cover.
+	var muzzle_query := PhysicsRayQueryParameters3D.create(muzzle_position, aim_point)
+	muzzle_query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(muzzle_query)
+	var end_point: Vector3 = hit.position if not hit.is_empty() else aim_point
+	_show_shot_tracer(muzzle_position, end_point)
+	if not hit.is_empty() and hit.collider.has_method("take_damage"):
 		hit.collider.take_damage(weapon_damage[weapon_index])
 
 func switch_weapon() -> void:
@@ -425,7 +433,12 @@ func switch_weapon() -> void:
 	ammo_changed.emit(ammo)
 
 func reload_weapon() -> void:
-	ammo = weapon_capacity[weapon_index]
+	var missing_rounds: int = weapon_capacity[weapon_index] - ammo
+	if missing_rounds <= 0 or weapon_reserve[weapon_index] <= 0:
+		return
+	var loaded_rounds: int = mini(missing_rounds, weapon_reserve[weapon_index])
+	ammo += loaded_rounds
+	weapon_reserve[weapon_index] -= loaded_rounds
 	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)
 
