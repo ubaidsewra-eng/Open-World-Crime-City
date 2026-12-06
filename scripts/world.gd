@@ -1583,7 +1583,7 @@ func _build_hud() -> void:
 	health_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(health_label)
 	var hint := Label.new()
-	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   V: HANDBRAKE   N: NITRO   M: DRIVE MODE   X: CRUISE   L: CAMERA VIEW   G: HORN"
+	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   V: HANDBRAKE   N: NITRO   5: DRIVE MODE   6: CRUISE   7: ENGINE   8: LIGHTS   L: CAMERA VIEW   G: HORN"
 	hint.position = Vector2(18, 130)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
