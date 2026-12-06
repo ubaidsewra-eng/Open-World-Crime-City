@@ -422,3 +422,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - All 100 regional discovery sites are now selectable GPS destinations.
 - GPS map paths can now route across the connected city / perimeter / regional discovery graph instead of being restricted to the central city grid.
 - This is a navigation representation of the existing road layout; it does not create new physical roads or guarantee vehicle AI lane-level navigation.
+
+
+## Physical regional road and settlement-detail update
+- Added a shared regional road-collision network for the cross-country highways, perimeter loop, eight regional access corridors, settlement connectors and local settlement streets.
+- Added collision-backed surfaces for the Mirror Lake bridge, Suncoast causeway, Redstone pass, Greenhaven crossroad, Dustland airfield access surfaces and Silvermist harbour roads/piers.
+- Added settlement street lighting, road-centre dashes, crosswalk bars and named entry signs across all 16 outer settlements.
+- Increased reflective roadside markers along all 100 regional discovery access roads, with repeated markers placed at regular intervals and rendered in a shared MultiMesh batch.
+- Updated the full-screen map so the discovery-road endpoints and eight regional access corridors better match the physical road geometry.
+- These changes improve physical road coverage and visual navigation; traffic AI lane-following, curved terrain-conforming roads and real-device performance still need separate testing.
