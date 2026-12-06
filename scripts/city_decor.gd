@@ -72,6 +72,7 @@ func _add_batch(mesh: Mesh, material: Material, transforms: Array[Transform3D], 
 		multi.set_instance_transform(i, transform)
 	batch.multimesh = multi
 	batch.material_override = material
+	batch.add_to_group("adaptive_visual_batches")
 	add_child(batch)
 
 func _make_box(dimensions: Vector3) -> BoxMesh:
