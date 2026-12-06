@@ -358,7 +358,7 @@ func _physics_process(delta: float) -> void:
 				mode_acceleration_factor = 0.78
 				mode_fuel_factor = 0.72
 	if nitro_particles:
-		nitro_particles.emitting = Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0
+		nitro_particles.emitting = engine_on and Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0
 	if drift_particles:
 		drift_particles.emitting = Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0
 	if Input.is_action_just_pressed("indicator_left"):
@@ -405,6 +405,8 @@ func _physics_process(delta: float) -> void:
 			service_braking = true
 		else:
 			throttle = -reverse_pedal
+	if fuel <= 0.0:
+		engine_on = false
 	if not engine_on:
 		throttle = 0.0
 		cruise_enabled = false
