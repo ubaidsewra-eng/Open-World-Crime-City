@@ -442,3 +442,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - The active marker advances to the next checkpoint when the player reaches the current one.
 - The countdown and time-bonus payout remain active through the complete route.
 - These are playable driving contracts; bespoke cutscenes, passenger animations, cargo loading and mission-specific AI encounters are not yet implemented.
+
+
+## Regional map connectivity pass
+- Added two collision-backed access roads connecting Dustland Regional Airfield and Silvermist Harbour to their nearest regional highway hubs.
+- Added road shoulders and centre markings to both facility access roads.
+- Expanded the A* road graph inside all 16 outer settlements with 80 local street nodes and 80 links matching their existing two-street layouts.
+- Updated the full-screen map to show each settlement's local streets and the two transport-facility access roads.
+- The navigation graph now represents the local settlement streets instead of treating each settlement as one isolated destination point.
+- These changes improve map and GPS connectivity; vehicle lane-following, curved terrain roads and full Android traversal testing remain outstanding.
