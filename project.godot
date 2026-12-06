@@ -212,3 +212,8 @@ headlights_toggle={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":56)]
 }
+
+door_toggle={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":57)]
+}
