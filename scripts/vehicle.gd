@@ -67,6 +67,11 @@ var front_lamp_material: StandardMaterial3D
 var headlight_left: SpotLight3D
 var headlight_right: SpotLight3D
 var gear_index := 1
+var transmission_manual := false
+var wheel_slip := 0.0
+var drift_angle := 0.0
+var abs_pulse_timer := 0.0
+var handbrake_active := false
 var gear_display := "D1"
 var engine_rpm := 850.0
 var shift_timer := 0.0
@@ -431,6 +436,15 @@ func _physics_process(delta: float) -> void:
 		if nitro_particles:
 			nitro_particles.emitting = false
 		return
+	if Input.is_action_just_pressed("transmission_toggle"):
+		transmission_manual = not transmission_manual
+		shift_timer = 0.0
+	if Input.is_action_just_pressed("gear_up") and transmission_manual and current_speed >= -0.5:
+		gear_index = mini(5, gear_index + 1)
+		shift_timer = 0.28
+	if Input.is_action_just_pressed("gear_down") and transmission_manual and current_speed >= -0.5:
+		gear_index = maxi(1, gear_index - 1)
+		shift_timer = 0.28
 	if Input.is_action_just_pressed("door_toggle"):
 		doors_open = not doors_open
 	if Input.is_action_just_pressed("cruise_control"):
@@ -534,11 +548,15 @@ func _physics_process(delta: float) -> void:
 	elif engine_on and (absf(throttle) > 0.05 or cruise_enabled):
 		fuel = maxf(0.0, fuel - 0.32 * mode_fuel_factor * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
 	var braking := Input.is_action_pressed("handbrake")
+	handbrake_active = braking
 	if service_braking or braking or reverse_pedal > 0.05 or forward_pedal > 0.05 or fuel <= 0.0:
 		cruise_enabled = false
 	var damage_factor := lerpf(0.68, 1.0, float(health) / 100.0)
 	var nitro_active := engine_on and Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 and not overheating
 	var speed_cap := 0.35 if throttle < -0.05 else (1.45 if nitro_active else 1.0)
+	if transmission_manual and throttle > 0.05:
+		var manual_gear_caps := [0.20, 0.38, 0.58, 0.80, 1.0]
+		speed_cap = minf(speed_cap, float(manual_gear_caps[clampi(gear_index - 1, 0, 4)]))
 	var target_speed := throttle * max_speed * damage_factor * mode_speed_factor * speed_cap
 	var acceleration_factor := mode_acceleration_factor * (1.8 if nitro_active else 1.0)
 	if absf(throttle) < 0.05:
@@ -549,10 +567,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		current_speed = move_toward(current_speed, target_speed, acceleration * acceleration_factor * delta)
 	if service_braking:
-		# ABS-style controlled deceleration prevents instant direction reversal.
-		current_speed = move_toward(current_speed, 0.0, brake_strength * delta * (1.0 if abs_enabled else 1.25))
+		# ABS pulses the braking force under hard deceleration to preserve steering control.
+		abs_pulse_timer = fposmod(abs_pulse_timer + delta, 0.12)
+		var abs_release := abs_enabled and abs_pulse_timer > 0.085 and absf(current_speed) > 8.0
+		if not abs_release:
+			current_speed = move_toward(current_speed, 0.0, brake_strength * delta * (1.0 if abs_enabled else 1.25))
 	if braking:
-		current_speed = move_toward(current_speed, 0.0, brake_strength * 1.35 * delta)
+		# Handbrake locks rear traction for rotation; it should not behave like the foot brake.
+		current_speed = move_toward(current_speed, 0.0, brake_strength * 0.42 * delta)
 	_update_transmission(delta, throttle)
 	if reverse_lamp_left:
 		reverse_lamp_left.visible = current_speed < -0.5
@@ -571,7 +593,7 @@ func _physics_process(delta: float) -> void:
 		cockpit_steering_wheel.rotation.z = deg_to_rad(-12.0) - steering_input * 0.72
 	if cockpit_readout:
 		var cockpit_speed := int(absf(current_speed) * 3.6)
-		cockpit_readout.text = "%d KM/H  |  %s\nRPM %d  |  FUEL %d%%" % [cockpit_speed, gear_display, int(engine_rpm), int(fuel)]
+		cockpit_readout.text = "%d KM/H  |  %s %s\nRPM %d  |  FUEL %d%%" % [cockpit_speed, gear_display, "M" if transmission_manual else "A", int(engine_rpm), int(fuel)]
 		cockpit_readout.modulate = Color(1.0, 0.32, 0.22) if health < 25 else (Color(1.0, 0.72, 0.24) if fuel < 20 else Color(0.35, 1.0, 0.72))
 	if camera:
 		var target_fov := lerpf(74.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
@@ -601,9 +623,12 @@ func _physics_process(delta: float) -> void:
 	var forward := -global_transform.basis.z
 	var right := global_transform.basis.x
 	var tyre_grip := lerpf(0.42, 1.0, clampf(tyre_condition / 100.0, 0.0, 1.0))
-	var grip := lateral_grip * tyre_grip * (0.62 if weather_mode == 2 else 1.0)
-	if braking and absf(current_speed) > 8.0:
-		grip = handbrake_grip
+	var weather_factor := 0.58 if weather_mode == 2 else (0.84 if weather_mode == 1 else 1.0)
+	var grip := lateral_grip * tyre_grip * weather_factor
+	if braking and absf(current_speed) > 6.0:
+		grip = handbrake_grip * tyre_grip * 0.72
+	if wheel_slip > 0.18 and traction_control_enabled and not braking:
+		grip *= 1.0 - minf(0.28, wheel_slip * 0.35)
 	var lateral_accel := right * steering_input * current_speed * (0.20 if braking else 0.075)
 	lateral_velocity += lateral_accel * delta
 	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, grip * delta * maxf(1.0, absf(current_speed) / 8.0))
@@ -611,6 +636,9 @@ func _physics_process(delta: float) -> void:
 		lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, lateral_grip * 1.8 * delta)
 	if traction_control_enabled and absf(throttle) > 0.05 and lateral_velocity.length() > maxf(3.0, absf(current_speed) * 0.28):
 		lateral_velocity *= 0.94
+	wheel_slip = clampf(lateral_velocity.length() / maxf(4.0, absf(current_speed)), 0.0, 1.0)
+	var velocity_direction := Vector3(velocity.x, 0.0, velocity.z).normalized()
+	drift_angle = rad_to_deg(acos(clampf(forward.dot(velocity_direction), -1.0, 1.0))) if velocity_direction.length() > 0.1 else 0.0
 	var desired_horizontal := forward * current_speed + lateral_velocity
 	velocity.x = desired_horizontal.x
 	velocity.z = desired_horizontal.z
@@ -668,24 +696,26 @@ func _update_transmission(delta: float, throttle: float) -> void:
 	for threshold in thresholds:
 		if ratio > float(threshold):
 			desired_gear += 1
-	if desired_gear != gear_index and shift_timer <= 0.0:
+	if not transmission_manual and desired_gear != gear_index and shift_timer <= 0.0:
 		gear_index = desired_gear
 		shift_timer = 0.32
 	gear_display = "D" + str(gear_index)
 	var lower_ratio := float(gear_index - 1) * 0.19
 	var gear_progress := clampf((ratio - lower_ratio) / 0.19, 0.0, 1.0)
+	if transmission_manual and absf(throttle) > 0.1:
+		gear_progress = clampf(absf(throttle) * 0.35 + ratio / maxf(0.2, float(gear_index) * 0.2), 0.0, 1.0)
 	var rpm_target := 900.0 + gear_progress * 5000.0 + absf(throttle) * 350.0
 	if shift_timer > 0.0:
 		rpm_target *= 0.82
 	engine_rpm = lerpf(engine_rpm, clampf(rpm_target, 850.0, 6500.0), minf(1.0, delta * 7.0))
 
 func get_driving_status() -> String:
-	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF")
+	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF") + " | " + ("MANUAL" if transmission_manual else "AUTO")
 	var cruise_text := "CRUISE %d" % int(cruise_speed * 3.6) if cruise_enabled else "CRUISE OFF"
 	var engine_text := "ENGINE ON" if engine_on else ("NO FUEL" if fuel <= 0.0 else "ENGINE OFF")
 	var damage_text := "BODY %d%%" % health
 	var door_text := "DOORS OPEN" if doors_open else "DOORS CLOSED"
-	return "%s | %d RPM | %s | %s | FUEL %d%% | TYRE %d%% | %s | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(fuel), int(tyre_condition), damage_text, door_text, engine_text, assists]
+	return "%s | %d RPM | %s | %s | FUEL %d%% | TYRE %d%% | SLIP %d%% | %s | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(fuel), int(tyre_condition), int(wheel_slip * 100.0), damage_text, door_text, engine_text, assists]
 
 func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
 	suspension_phase += delta * (5.0 + absf(current_speed) * 0.18)
