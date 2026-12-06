@@ -84,6 +84,7 @@ var dialogue_active := false
 var checkpoint_player_transform := Transform3D.IDENTITY
 var checkpoint_car_transform := Transform3D.IDENTITY
 var checkpoint_valid := false
+var checkpoint_player_was_driving := false
 
 func _ready() -> void:
 	_build_campaign()
@@ -242,12 +243,17 @@ func _capture_mission_checkpoint() -> void:
 		return
 	checkpoint_player_transform = player.global_transform
 	checkpoint_car_transform = car.global_transform
+	checkpoint_player_was_driving = car.get("driver") == player
 	checkpoint_valid = true
 
 func _restore_mission_checkpoint() -> void:
 	if not checkpoint_valid or player == null or car == null:
 		return
+	if car.get("driver") == player and not checkpoint_player_was_driving:
+		car.exit_vehicle()
 	car.global_transform = checkpoint_car_transform
+	if checkpoint_player_was_driving and car.get("driver") != player:
+		car.enter_vehicle(player)
 	player.global_transform = checkpoint_player_transform
 	car.set("velocity", Vector3.ZERO)
 	player.set("velocity", Vector3.ZERO)
