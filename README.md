@@ -393,3 +393,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added all 100 access spurs to the full-screen map as short route links.
 - Road surfaces use a shared static collision body and batched visual meshes.
 - These are short landmark approach roads, not a complete road-navigation graph; turn-by-turn GPS and AI driving routes remain future work.
+
+
+## Regional discovery hub-road connection update
+- Extended each of the 100 discovery approach roads from its site toward the centre of its assigned region, creating 100 longer hub connectors rather than isolated 46-metre stubs.
+- Added collision shapes sized to each connector's actual length.
+- Road meshes and shoulders use per-instance transforms and shared MultiMesh batches.
+- Added repeated centre-line dashes along the longer connectors and roadside reflectors.
+- Updated the full-screen map to draw each discovery connector all the way to its regional hub.
+- These are regional landmark access connectors; they do not yet form a complete street graph or support turn-by-turn GPS pathfinding.
