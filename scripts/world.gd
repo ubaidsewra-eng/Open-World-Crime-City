@@ -461,6 +461,7 @@ func _build_expansion_world() -> void:
 	_build_regional_airfield_and_port()
 	_build_regional_facility_access_roads()
 	_build_regional_service_complexes()
+	_build_regional_ring_roads()
 	var regional_discoveries := REGIONAL_DISCOVERIES_SCRIPT.new()
 	regional_discoveries.name = "OneHundredRegionalDiscoveries"
 	add_child(regional_discoveries)
@@ -687,6 +688,50 @@ func _build_regional_facility_access_roads() -> void:
 			var offset := -length * 0.5 + 9.0 + float(dash_index) * 18.0
 			var dash := _box(Vector3(0.18, 0.045, 5.0), midpoint + basis * Vector3(0.0, 0.09, offset), line_mat)
 			dash.rotation.y = yaw
+
+
+func _build_regional_ring_roads() -> void:
+	# Eight connected regional distributor loops: 16 road sections and four
+	# hub access spurs per region. All road surfaces have matching collision.
+	var centers := [
+		Vector3(0,0,-1250), Vector3(1120,0,-1120),
+		Vector3(1250,0,0), Vector3(1120,0,1120),
+		Vector3(0,0,1250), Vector3(-1120,0,1120),
+		Vector3(-1250,0,0), Vector3(-1120,0,-1120)
+	]
+	var road_mat := _material(Color(0.075,0.085,0.095))
+	var edge_mat := _material(Color(0.78,0.72,0.48))
+	for region_index in range(centers.size()):
+		var center: Vector3 = centers[region_index]
+		var ring_points: Array[Vector3] = []
+		for point_index in range(16):
+			var angle := float(point_index) * TAU / 16.0
+			ring_points.append(center + Vector3(cos(angle) * 270.0, 0.0, sin(angle) * 270.0))
+		for point_index in range(16):
+			var start: Vector3 = ring_points[point_index]
+			var finish: Vector3 = ring_points[(point_index + 1) % 16]
+			var delta := finish - start
+			var length := delta.length()
+			var yaw := atan2(delta.x, delta.z)
+			var midpoint := (start + finish) * 0.5
+			var road := _box(Vector3(10.0,0.14,length + 1.0), midpoint + Vector3.UP * 0.035, road_mat)
+			road.rotation.y = yaw
+			_add_regional_road_collision(Vector3(10.0,0.3,length + 1.0), midpoint, yaw)
+			var edge := _box(Vector3(0.16,0.045,length), midpoint + Vector3.UP * 0.12, edge_mat)
+			edge.rotation.y = yaw
+		# Four direct distributor links make each loop reachable from its hub.
+		for spoke_index in [0,4,8,12]:
+			var endpoint: Vector3 = ring_points[spoke_index]
+			var delta := endpoint - center
+			var yaw := atan2(delta.x, delta.z)
+			var midpoint := (center + endpoint) * 0.5
+			var road := _box(Vector3(10.0,0.14,delta.length() + 1.0), midpoint + Vector3.UP * 0.035, road_mat)
+			road.rotation.y = yaw
+			_add_regional_road_collision(Vector3(10.0,0.3,delta.length() + 1.0), midpoint, yaw)
+			for side in [-1.0,1.0]:
+				var shoulder := _box(Vector3(0.35,0.08,delta.length()), midpoint + Basis(Vector3.UP,yaw) * Vector3(side * 5.2,0.02,0), edge_mat)
+				shoulder.rotation.y = yaw
+
 
 
 
