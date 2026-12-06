@@ -372,7 +372,8 @@ func set_driving(value: bool) -> void:
 	visible = not value
 	set_physics_process(not value)
 	if mobile_controls:
-		mobile_controls.visible = not value
+		mobile_controls.visible = true
+		mobile_controls.set_driving(value)
 
 func take_damage(amount: int) -> void:
 	if damage_lock > 0.0 or health <= 0:
