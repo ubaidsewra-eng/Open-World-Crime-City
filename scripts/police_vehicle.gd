@@ -10,6 +10,7 @@ var siren_time := 0.0
 var red_light: MeshInstance3D
 var blue_light: MeshInstance3D
 var engine_health := 180
+var siren_active := false
 
 func _ready() -> void:
 	add_to_group("police_vehicles")
@@ -63,9 +64,11 @@ func _physics_process(delta: float) -> void:
 	if blue_light:
 		blue_light.visible = sin(siren_time * 14.0) <= 0.0
 	if target == null or not is_instance_valid(target):
+		siren_active = false
 		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
 	else:
+		siren_active = true
 		var offset := target.global_position - global_position
 		var flat := Vector3(offset.x, 0.0, offset.z)
 		if flat.length() > 3.5:
