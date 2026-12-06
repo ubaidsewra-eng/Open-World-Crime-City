@@ -12,12 +12,29 @@ var target_position := Vector3.ZERO
 var marker: MeshInstance3D
 var job_label := "NO ACTIVE JOB"
 var last_prompt := ""
+var route_points: Array[Vector3] = []
+var route_index := 0
 var jobs := [
 	{"name":"EXPRESS DELIVERY","start":Vector3(0,0,20),"target":Vector3(120,0,-80),"time":95.0,"reward":300},
 	{"name":"DOCKS COURIER","start":Vector3(-20,0,0),"target":Vector3(-120,0,-120),"time":105.0,"reward":350},
 	{"name":"CROSS-CITY TAXI","start":Vector3(80,0,0),"target":Vector3(-120,0,80),"time":110.0,"reward":400},
 	{"name":"NIGHT RUNNER","start":Vector3(-80,0,0),"target":Vector3(80,0,120),"time":100.0,"reward":375},
-	{"name":"HILL DISTRICT RUN","start":Vector3(0,0,120),"target":Vector3(120,0,120),"time":90.0,"reward":325}
+	{"name":"HILL DISTRICT RUN","start":Vector3(0,0,120),"target":Vector3(120,0,120),"time":90.0,"reward":325},
+	{"name":"NIGHT SHIFT MEDICAL RUN","start":Vector3(160,0,40),"route":[Vector3(260,0,180),Vector3(440,0,260),Vector3(560,0,80)],"time":165.0,"reward":650},
+	{"name":"AIRPORT CREW SHUTTLE","start":Vector3(1180,0,-1050),"route":[Vector3(1060,0,-1120),Vector3(850,0,-760),Vector3(520,0,-420)],"time":180.0,"reward":700},
+	{"name":"HARBOR MANIFEST RUN","start":Vector3(-1000,0,1300),"route":[Vector3(-820,0,1180),Vector3(-560,0,920),Vector3(-280,0,620)],"time":190.0,"reward":750},
+	{"name":"MOUNTAIN RESCUE SUPPLY","start":Vector3(1180,0,-1180),"route":[Vector3(1050,0,-900),Vector3(920,0,-650),Vector3(680,0,-520)],"time":210.0,"reward":850},
+	{"name":"FOREST RANGER DISPATCH","start":Vector3(-1180,0,-1180),"route":[Vector3(-1050,0,-920),Vector3(-820,0,-760),Vector3(-620,0,-520)],"time":200.0,"reward":800},
+	{"name":"UNIVERSITY EQUIPMENT TRANSFER","start":Vector3(560,0,0),"route":[Vector3(420,0,-180),Vector3(220,0,-340),Vector3(40,0,-420)],"time":145.0,"reward":600},
+	{"name":"STADIUM TEAM SHUTTLE","start":Vector3(0,0,560),"route":[Vector3(180,0,500),Vector3(340,0,360),Vector3(500,0,220)],"time":150.0,"reward":625},
+	{"name":"WETLANDS SURVEY COURIER","start":Vector3(-1180,0,1180),"route":[Vector3(-1040,0,980),Vector3(-900,0,760),Vector3(-700,0,560)],"time":195.0,"reward":775},
+	{"name":"QUARRY SAFETY RUN","start":Vector3(1180,0,1180),"route":[Vector3(1040,0,1000),Vector3(900,0,820),Vector3(720,0,620)],"time":190.0,"reward":775},
+	{"name":"FARM PRODUCE RUSH","start":Vector3(0,0,1300),"route":[Vector3(180,0,1160),Vector3(360,0,980),Vector3(520,0,760)],"time":185.0,"reward":725},
+	{"name":"EVIDENCE TRANSFER","start":Vector3(-560,0,0),"route":[Vector3(-420,0,-180),Vector3(-220,0,-340),Vector3(0,0,-520)],"time":155.0,"reward":675},
+	{"name":"VIP SECURITY CONVOY","start":Vector3(0,0,-560),"route":[Vector3(220,0,-440),Vector3(420,0,-260),Vector3(620,0,-80),Vector3(780,0,120)],"time":210.0,"reward":900},
+	{"name":"GENERATOR PARTS EMERGENCY","start":Vector3(560,0,560),"route":[Vector3(420,0,420),Vector3(220,0,260),Vector3(40,0,80)],"time":150.0,"reward":700},
+	{"name":"COASTLINE TOUR CIRCUIT","start":Vector3(-1180,0,0),"route":[Vector3(-1120,0,260),Vector3(-980,0,520),Vector3(-760,0,760),Vector3(-520,0,920)],"time":220.0,"reward":950},
+	{"name":"INDUSTRIAL PARTS CIRCUIT","start":Vector3(1180,0,0),"route":[Vector3(1000,0,120),Vector3(820,0,300),Vector3(620,0,460),Vector3(420,0,620)],"time":205.0,"reward":875}
 ]
 
 func _ready() -> void:
@@ -63,13 +80,19 @@ func _process(delta: float) -> void:
 			return
 		if player.vehicle is CityVehicle and player.vehicle.driver == player:
 			if player.vehicle.global_position.distance_to(target_position) < 12.0:
-				var time_bonus := int(remaining * 1.5)
-				var payout := int(jobs[job_index]["reward"]) + time_bonus
-				active = false
-				marker.visible = false
-				reward_earned.emit(payout)
-				last_prompt = ""
-				status_changed.emit("JOB COMPLETE — $%d EARNED (TIME BONUS $%d)" % [payout, time_bonus])
+				route_index += 1
+				if route_index < route_points.size():
+					target_position = route_points[route_index]
+					marker.position = target_position + Vector3.UP * 0.25
+					status_changed.emit("%s — CHECKPOINT %d / %d" % [jobs[job_index]["name"], route_index + 1, route_points.size()])
+				else:
+					var time_bonus := int(remaining * 1.5)
+					var payout := int(jobs[job_index]["reward"]) + time_bonus
+					active = false
+					marker.visible = false
+					reward_earned.emit(payout)
+					last_prompt = ""
+					status_changed.emit("JOB COMPLETE — $%d EARNED (TIME BONUS $%d)" % [payout, time_bonus])
 	else:
 		for i in range(jobs.size()):
 			var start: Vector3 = jobs[i]["start"]
@@ -87,9 +110,16 @@ func _start_job(index: int) -> void:
 		status_changed.emit("GET INTO A CAR TO ACCEPT THIS JOB")
 		return
 	job_index = index
-	target_position = jobs[index]["target"]
+	route_points.clear()
+	if jobs[index].has("route"):
+		for point in jobs[index]["route"]:
+			route_points.append(point)
+	else:
+		route_points.append(jobs[index]["target"])
+	route_index = 0
+	target_position = route_points[0]
 	remaining = jobs[index]["time"]
 	active = true
 	marker.position = target_position + Vector3.UP * 0.25
 	marker.visible = true
-	status_changed.emit("%s — REACH THE CYAN MARKER" % jobs[index]["name"])
+	status_changed.emit("%s — CHECKPOINT 1 / %d" % [jobs[index]["name"], route_points.size()])
