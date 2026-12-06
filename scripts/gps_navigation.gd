@@ -107,6 +107,23 @@ func get_target_distance() -> float:
 		return 0.0
 	return player.global_position.distance_to(target_position)
 
+
+func get_eta_seconds() -> int:
+	if not has_target():
+		return 0
+	var estimated_speed := 8.0
+	if player != null:
+		var active_vehicle: Variant = player.get("vehicle")
+		if active_vehicle is Object and is_instance_valid(active_vehicle):
+			if active_vehicle.get("driver") == player:
+				estimated_speed = maxf(absf(float(active_vehicle.get("current_speed"))), 3.0)
+			elif player is CharacterBody3D:
+				estimated_speed = maxf(player.velocity.length(), 1.6)
+		elif player is CharacterBody3D:
+			estimated_speed = maxf(player.velocity.length(), 1.6)
+	return ceili(get_distance() / estimated_speed)
+
+
 func get_direction() -> String:
 	if player == null or not has_target():
 		return "--"
