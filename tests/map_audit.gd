@@ -231,7 +231,7 @@ func _run_audit() -> void:
 		_fail("World map player-centred coordinate transform is incorrect")
 		return
 	var zoomed_pixel: Vector2 = map_test._world_to_map(Vector2(140, 200), test_area, 0.25 * map_test.zoom_level)
-	if zoomed_pixel.distance_to(test_area.get_center()).is_zero_approx():
+	if zoomed_pixel.distance_to(test_area.get_center()) < 0.01:
 		_fail("World map zoom did not change map coordinate scale")
 		return
 	map_test.queue_free()
