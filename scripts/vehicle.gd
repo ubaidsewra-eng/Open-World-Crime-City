@@ -292,10 +292,9 @@ func _physics_process(delta: float) -> void:
 		front_lamp_material.emission = Color(1.0, 0.85, 0.25) if horn_flash_timer > 0.0 else Color(1.0, 0.8, 0.42)
 	indicator_clock += delta
 	signal_timeout = maxf(0.0, signal_timeout - delta)
-	if signal_timeout <= 0.0:
+	if signal_timeout <= 0.0 and not hazard_signal:
 		left_signal = false
 		right_signal = false
-		hazard_signal = false
 	var indicators_on := fposmod(indicator_clock, 0.75) < 0.38
 	for lamp in left_indicators:
 		lamp.visible = indicators_on and (left_signal or hazard_signal)
@@ -312,31 +311,32 @@ func _physics_process(delta: float) -> void:
 			nitro_particles.emitting = false
 		return
 	if nitro_particles:
-		nitro_particles.emitting = Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0
+		nitro_particles.emitting = Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0
 	if drift_particles:
 		drift_particles.emitting = Input.is_action_pressed("handbrake") and absf(current_speed) > 8.0
 	if Input.is_action_just_pressed("indicator_left"):
 		left_signal = not left_signal
 		right_signal = false
 		hazard_signal = false
+		signal_steer_timer = 0.0
 		signal_timeout = 8.0 if left_signal else 0.0
 	if Input.is_action_just_pressed("indicator_right"):
 		right_signal = not right_signal
 		left_signal = false
 		hazard_signal = false
+		signal_steer_timer = 0.0
 		signal_timeout = 8.0 if right_signal else 0.0
 	if Input.is_action_just_pressed("hazard_lights"):
 		hazard_signal = not hazard_signal
 		left_signal = false
 		right_signal = false
-		signal_timeout = 8.0 if hazard_signal else 0.0
+		signal_timeout = 0.0
 	interact_lock = maxf(0.0, interact_lock - delta)
 	if interact_lock == 0.0 and Input.is_action_just_pressed("interact"):
 		exit_vehicle()
 		return
 	if Input.is_action_pressed("nitro") and Input.is_action_pressed("move_forward") and nitro > 0.0 and fuel > 0.0:
 		nitro = maxf(0.0, nitro - 28.0 * delta)
-		current_speed = minf(max_speed * 1.45, current_speed + acceleration * 1.8 * delta)
 	else:
 		nitro = minf(100.0, nitro + 10.0 * delta)
 	if Input.is_action_just_pressed("horn"):
@@ -358,7 +358,7 @@ func _physics_process(delta: float) -> void:
 			service_braking = true
 		else:
 			throttle = -reverse_pedal
-	var engine_load := absf(throttle) + (0.8 if Input.is_action_pressed("nitro") and nitro > 0.0 else 0.0)
+	var engine_load := absf(throttle) + (0.8 if Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 else 0.0)
 	var cooling_rate := 1.1 if absf(throttle) < 0.05 else 0.25
 	engine_temperature = clampf(engine_temperature + engine_load * 1.6 * delta - cooling_rate * delta, 25.0, 125.0)
 	overheating = engine_temperature >= 100.0
@@ -371,11 +371,14 @@ func _physics_process(delta: float) -> void:
 		fuel = maxf(0.0, fuel - 0.32 * delta * (1.0 + absf(current_speed) / maxf(1.0, max_speed)))
 	var braking := Input.is_action_pressed("handbrake")
 	var damage_factor := lerpf(0.68, 1.0, float(health) / 100.0)
-	var target_speed := throttle * max_speed * damage_factor
+	var nitro_active := Input.is_action_pressed("nitro") and throttle > 0.05 and nitro > 0.0 and fuel > 0.0 and not overheating
+	var speed_cap := 0.35 if throttle < -0.05 else (1.45 if nitro_active else 1.0)
+	var target_speed := throttle * max_speed * damage_factor * speed_cap
+	var acceleration_factor := 1.8 if nitro_active else 1.0
 	if absf(throttle) < 0.05:
 		current_speed = move_toward(current_speed, 0.0, rolling_resistance * delta)
 	else:
-		current_speed = move_toward(current_speed, target_speed, acceleration * delta)
+		current_speed = move_toward(current_speed, target_speed, acceleration * acceleration_factor * delta)
 	if service_braking:
 		# ABS-style controlled deceleration prevents instant direction reversal.
 		current_speed = move_toward(current_speed, 0.0, brake_strength * delta * (1.0 if abs_enabled else 1.25))
@@ -401,6 +404,15 @@ func _physics_process(delta: float) -> void:
 		var camera_target := Vector3(0.0, 3.4 + clampf(absf(current_speed) / maxf(1.0, max_speed) * 0.45, 0.0, 0.45), 7.5 + clampf(absf(current_speed) * 0.035, 0.0, 1.0))
 		camera.position = camera.position.lerp(camera_target, minf(1.0, delta * 2.8))
 	steering_input = move_toward(steering_input, steer, steering_response * delta)
+	if (left_signal and steering_input < -0.35) or (right_signal and steering_input > 0.35):
+		signal_steer_timer += delta
+	else:
+		signal_steer_timer = 0.0
+	if signal_steer_timer >= 0.65:
+		left_signal = false
+		right_signal = false
+		signal_timeout = 0.0
+		signal_steer_timer = 0.0
 	if absf(current_speed) > 0.5:
 		var speed_ratio := clampf(absf(current_speed) / 12.0, 0.0, 1.0)
 		var low_speed_factor := lerpf(steering_low_speed_factor, 1.0, speed_ratio)
