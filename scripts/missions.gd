@@ -115,514 +115,514 @@ const OPENING_DIALOGUE := [
 		{"speaker":"MAYA","line":"Recover the emergency funds from the old market. Then we can expose the whole network."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"The foreman has one page of the ledger. Get it before the night shift changes."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A mechanic has the registration list. Reach the workshop and bring it back."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A mechanic has the registration list. Reach the workshop and bring it back."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The northern freight route is the key to the next stage. Your lead is NORTHSIDE Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A former guard will talk if you reach the marked location without drawing attention."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A former guard will talk if you reach the marked location without drawing attention."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The industrial security network is the key to the next stage. Your lead is INDUSTRIAL Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A ground handler has the missing cargo numbers. Find the handler before the shift ends."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A ground handler has the missing cargo numbers. Find the handler before the shift ends."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The harbour accounts reveal a second route. We need the names behind the dockside payments."},
-		{"speaker":"PLAYER","line":"The foreman has a copy of the route book. Meet him before Hale's people do."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The airport cargo operation is the key to the next stage. Your lead is AIRPORT Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"The contact is waiting near the service road. Keep your vehicle out of sight."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"The contact is waiting near the service road. Keep your vehicle out of sight."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The stadium contract is being used to move equipment without inspection."},
-		{"speaker":"PLAYER","line":"The technician can identify the vehicles. Reach the service entrance and get the schedule."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The waterfront transfer chain is the key to the next stage. Your lead is WATERFRONT Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"RAFI","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"RAFI","line":"A night technician copied the access schedule. Meet him and secure the copy."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"RAFI","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"RAFI","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"RAFI","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"RAFI","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"RAFI","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"RAFI","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"RAFI","line":"A night technician copied the access schedule. Meet him and secure the copy."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"RAFI","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"RAFI","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The university server logs connect the contractor to a shell company."},
-		{"speaker":"PLAYER","line":"She has the access key, but the campus is being watched. Approach carefully."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"RAFI","line":"The stadium security contract is the key to the next stage. Your lead is STADIUM Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"RAFI","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"DR. SEN","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"DR. SEN","line":"The research assistant has the access key. Reach the campus meeting point and retrieve it."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"DR. SEN","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"DR. SEN","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"DR. SEN","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"DR. SEN","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"DR. SEN","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"DR. SEN","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"DR. SEN","line":"The research assistant has the access key. Reach the campus meeting point and retrieve it."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"DR. SEN","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"DR. SEN","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"Hale is using emergency contracts to disguise payments and move crews."},
-		{"speaker":"PLAYER","line":"The clerk has the original files. We need to get them before they are destroyed."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"DR. SEN","line":"The university data pipeline is the key to the next stage. Your lead is CAMPUS Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"DR. SEN","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A city clerk has the original invoices. We need the complete set before they vanish."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"A city clerk has the original invoices. We need the complete set before they vanish."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"The evidence is finally pointing toward Hale's inner circle. Every move now matters."},
-		{"speaker":"PLAYER","line":"The informant will only talk at the marked location. Keep your route unpredictable."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Broken Witness."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Silent Route."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"An informant has agreed to meet. Secure the final lead and bring the operation to a close."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Hidden Signal."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Last Account."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Cold Shipment."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Burning Contact."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Midnight Evidence."},
+		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
+		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE False Safehouse."},
+		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
+		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Vanishing Manifest."},
+		{"speaker":"PLAYER","line":"I'll leave the car outside and approach carefully."},
+		{"speaker":"MAYA","line":"An informant has agreed to meet. Secure the final lead and bring the operation to a close."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Crimson Exchange."},
+		{"speaker":"PLAYER","line":"I'll take the vehicle and reach the rendezvous."},
+		{"speaker":"MAYA","line":"Stay on the route until the contact confirms the handoff."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Final Contract."},
+		{"speaker":"PLAYER","line":"I'll draw the units away, then lose the pursuit."},
+		{"speaker":"MAYA","line":"Do not return until the wanted level is clear. We need you for what comes next."}
 	],
 	[
-		{"speaker":"MAYA","line":"This is the last stage. The evidence is ready, but Hale still controls the streets."},
-		{"speaker":"PLAYER","line":"End the operation. Reach the final location and bring the network down."},
-		{"speaker":"MAYA","line":"The lead is yours. Finish this cleanly and bring the evidence back."}
+		{"speaker":"MAYA","line":"Hale's inner circle is the key to the next stage. Your lead is EMPIRE Shadow Convoy."},
+		{"speaker":"PLAYER","line":"I'll recover the cash and fund the next contact."},
+		{"speaker":"MAYA","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	]
 ]
 const AUTHORED_OPENING_MISSIONS := [
@@ -644,108 +644,109 @@ const AUTHORED_OPENING_MISSIONS := [
 	{"chapter":"THE WATERFRONT JOBS","name":"The Eastern Route","type":"DRIVE_DISTANCE","target":Vector3(1120,0,520),"brief":"The transfer schedule reveals an eastern highway route. Cover the distance and reach the corridor before the convoy.","progress":"Drive at least 250 metres and reach the eastern corridor","reward":2250},
 	{"chapter":"THE WATERFRONT JOBS","name":"Corridor Lockdown","type":"ESCAPE_POLICE","target":Vector3(180,0,-220),"brief":"A high-priority alert brings police units to the corridor. Trigger the pursuit and escape their search.","progress":"Trigger a police pursuit, then clear your wanted level","reward":2450},
 	{"chapter":"THE WATERFRONT JOBS","name":"Emergency Capital","type":"COLLECT_CASH","target":Vector3(-120,0,120),"brief":"Hale's protection network is expensive. Recover the emergency funds and prepare to expose the operation.","progress":"Collect $100 in cash pickups","reward":2600},
-	{"chapter":"DOCKSIDE DEBTS","name":"Midnight Exchange","type":"ENTER_CAR","target":Vector3(440,0,-440),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":2700},
-	{"chapter":"DOCKSIDE DEBTS","name":"False Contract","type":"DRIVE_TO","target":Vector3(-40,0,680),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":2815},
-	{"chapter":"DOCKSIDE DEBTS","name":"Vanishing Convoy","type":"ON_FOOT","target":Vector3(-480,0,-560),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":2930},
-	{"chapter":"DOCKSIDE DEBTS","name":"Crimson Witness","type":"DRIVE_DISTANCE","target":Vector3(800,0,120),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":3045},
-	{"chapter":"DOCKSIDE DEBTS","name":"Final Route","type":"ESCAPE_POLICE","target":Vector3(-720,0,480),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":3160},
-	{"chapter":"DOCKSIDE DEBTS","name":"Shadow Signal","type":"COLLECT_CASH","target":Vector3(200,0,-920),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":3275},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Broken Evidence","type":"DRIVE_TO","target":Vector3(520,0,880),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":3390},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Silent Safehouse","type":"ON_FOOT","target":Vector3(-240,0,-80),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":3505},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Hidden Manifest","type":"DRIVE_DISTANCE","target":Vector3(280,0,-120),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":3620},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Last Exchange","type":"ESCAPE_POLICE","target":Vector3(-160,0,360),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":3735},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Cold Contract","type":"COLLECT_CASH","target":Vector3(-160,0,-440),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":3850},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Burning Convoy","type":"DRIVE_TO","target":Vector3(480,0,240),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":3965},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Midnight Witness","type":"ENTER_CAR","target":Vector3(-560,0,160),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":4080},
-	{"chapter":"NORTHSIDE PRESSURE","name":"False Route","type":"DRIVE_TO","target":Vector3(360,0,-560),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":4195},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Vanishing Signal","type":"ON_FOOT","target":Vector3(120,0,720),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":4310},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Crimson Account","type":"DRIVE_DISTANCE","target":Vector3(-640,0,-480),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":4425},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Final Shipment","type":"ESCAPE_POLICE","target":Vector3(840,0,-80),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":4540},
-	{"chapter":"NORTHSIDE PRESSURE","name":"Shadow Contact","type":"COLLECT_CASH","target":Vector3(-640,0,680),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":4655},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Broken Exchange","type":"DRIVE_TO","target":Vector3(0,0,-1000),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":4770},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Silent Contract","type":"ON_FOOT","target":Vector3(160,0,160),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":4885},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Hidden Convoy","type":"DRIVE_DISTANCE","target":Vector3(-320,0,-40),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":5000},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Last Witness","type":"ESCAPE_POLICE","target":Vector3(280,0,-240),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":5115},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Cold Route","type":"COLLECT_CASH","target":Vector3(-80,0,440),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":5230},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Burning Signal","type":"DRIVE_TO","target":Vector3(-280,0,-440),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":5345},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Midnight Account","type":"ENTER_CAR","target":Vector3(560,0,160),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":5460},
-	{"chapter":"THE INDUSTRIAL WAR","name":"False Shipment","type":"DRIVE_TO","target":Vector3(-560,0,280),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":5575},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Vanishing Contact","type":"ON_FOOT","target":Vector3(240,0,-680),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":5690},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Crimson Evidence","type":"DRIVE_DISTANCE","target":Vector3(280,0,720),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":5805},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Final Safehouse","type":"ESCAPE_POLICE","target":Vector3(-760,0,-360),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":5920},
-	{"chapter":"THE INDUSTRIAL WAR","name":"Shadow Manifest","type":"COLLECT_CASH","target":Vector3(880,0,-280),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":6035},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Broken Witness","type":"DRIVE_TO","target":Vector3(-480,0,840),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":6150},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Silent Route","type":"ON_FOOT","target":Vector3(-40,0,-200),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":6265},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(240,0,160),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":6380},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Last Account","type":"ESCAPE_POLICE","target":Vector3(-360,0,40),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":6495},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Cold Shipment","type":"COLLECT_CASH","target":Vector3(280,0,-320),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":6610},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Burning Contact","type":"DRIVE_TO","target":Vector3(0,0,480),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":6725},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Midnight Evidence","type":"ENTER_CAR","target":Vector3(-400,0,-400),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":6840},
-	{"chapter":"AIRPORT NIGHTFALL","name":"False Safehouse","type":"DRIVE_TO","target":Vector3(640,0,40),"brief":"Victor's dockside network has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":6955},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Vanishing Manifest","type":"ON_FOOT","target":Vector3(-520,0,440),"brief":"A harbour foreman is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":7070},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(120,0,-760),"brief":"A moving contact has agreed to reveal more about Victor's dockside network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":7185},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Final Contract","type":"ESCAPE_POLICE","target":Vector3(480,0,680),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":7300},
-	{"chapter":"AIRPORT NIGHTFALL","name":"Shadow Convoy","type":"COLLECT_CASH","target":Vector3(-880,0,-200),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":7415},
-	{"chapter":"THE WATERFRONT JOBS","name":"Broken Account","type":"DRIVE_TO","target":Vector3(840,0,-480),"brief":"the stadium's private security deal has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":7530},
-	{"chapter":"THE WATERFRONT JOBS","name":"Silent Shipment","type":"ON_FOOT","target":Vector3(-320,0,960),"brief":"A night technician is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":7645},
-	{"chapter":"THE WATERFRONT JOBS","name":"Hidden Contact","type":"DRIVE_DISTANCE","target":Vector3(-120,0,-240),"brief":"A moving contact has agreed to reveal more about the stadium's private security deal. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":7760},
-	{"chapter":"THE WATERFRONT JOBS","name":"Last Evidence","type":"ESCAPE_POLICE","target":Vector3(320,0,120),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":7875},
-	{"chapter":"THE WATERFRONT JOBS","name":"Cold Safehouse","type":"COLLECT_CASH","target":Vector3(-400,0,120),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":7990},
-	{"chapter":"THE WATERFRONT JOBS","name":"Burning Manifest","type":"DRIVE_TO","target":Vector3(240,0,-400),"brief":"the stadium's private security deal has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":8105},
-	{"chapter":"THE WATERFRONT JOBS","name":"Midnight Exchange","type":"ENTER_CAR","target":Vector3(120,0,520),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":8220},
-	{"chapter":"THE WATERFRONT JOBS","name":"False Contract","type":"DRIVE_TO","target":Vector3(-520,0,-320),"brief":"the stadium's private security deal has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":8335},
-	{"chapter":"THE WATERFRONT JOBS","name":"Vanishing Convoy","type":"ON_FOOT","target":Vector3(680,0,-120),"brief":"A night technician is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":8450},
-	{"chapter":"THE WATERFRONT JOBS","name":"Crimson Witness","type":"DRIVE_DISTANCE","target":Vector3(-440,0,600),"brief":"A moving contact has agreed to reveal more about the stadium's private security deal. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":8565},
-	{"chapter":"THE WATERFRONT JOBS","name":"Final Route","type":"ESCAPE_POLICE","target":Vector3(-80,0,-800),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":8680},
-	{"chapter":"THE WATERFRONT JOBS","name":"Shadow Signal","type":"COLLECT_CASH","target":Vector3(640,0,600),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":8795},
-	{"chapter":"STADIUM SHADOWS","name":"Broken Evidence","type":"DRIVE_TO","target":Vector3(-960,0,0),"brief":"the university data pipeline has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":8910},
-	{"chapter":"STADIUM SHADOWS","name":"Silent Safehouse","type":"ON_FOOT","target":Vector3(760,0,-680),"brief":"A research assistant is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":9025},
-	{"chapter":"STADIUM SHADOWS","name":"Hidden Manifest","type":"DRIVE_DISTANCE","target":Vector3(-40,0,240),"brief":"A moving contact has agreed to reveal more about the university data pipeline. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":9140},
-	{"chapter":"STADIUM SHADOWS","name":"Last Exchange","type":"ESCAPE_POLICE","target":Vector3(-200,0,-240),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":9255},
-	{"chapter":"STADIUM SHADOWS","name":"Cold Contract","type":"COLLECT_CASH","target":Vector3(400,0,80),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":9370},
-	{"chapter":"STADIUM SHADOWS","name":"Burning Convoy","type":"DRIVE_TO","target":Vector3(-400,0,240),"brief":"the university data pipeline has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":9485},
-	{"chapter":"STADIUM SHADOWS","name":"Midnight Witness","type":"ENTER_CAR","target":Vector3(160,0,-520),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":9600},
-	{"chapter":"STADIUM SHADOWS","name":"False Route","type":"DRIVE_TO","target":Vector3(280,0,520),"brief":"the university data pipeline has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":9715},
-	{"chapter":"STADIUM SHADOWS","name":"Vanishing Signal","type":"ON_FOOT","target":Vector3(-600,0,-240),"brief":"A research assistant is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":9830},
-	{"chapter":"STADIUM SHADOWS","name":"Crimson Account","type":"DRIVE_DISTANCE","target":Vector3(680,0,-280),"brief":"A moving contact has agreed to reveal more about the university data pipeline. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":9945},
-	{"chapter":"STADIUM SHADOWS","name":"Final Shipment","type":"ESCAPE_POLICE","target":Vector3(-360,0,720),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":10060},
-	{"chapter":"STADIUM SHADOWS","name":"Shadow Contact","type":"COLLECT_CASH","target":Vector3(-240,0,-840),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":10175},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Broken Exchange","type":"DRIVE_TO","target":Vector3(800,0,480),"brief":"the city's emergency contracts has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":10290},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Silent Contract","type":"ON_FOOT","target":Vector3(-960,0,200),"brief":"A city clerk is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":10405},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Hidden Convoy","type":"DRIVE_DISTANCE","target":Vector3(160,0,-200),"brief":"A moving contact has agreed to reveal more about the city's emergency contracts. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":10520},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Last Witness","type":"ESCAPE_POLICE","target":Vector3(40,0,320),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":10635},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Cold Route","type":"COLLECT_CASH","target":Vector3(-280,0,-240),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":10750},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Burning Signal","type":"DRIVE_TO","target":Vector3(440,0,0),"brief":"the city's emergency contracts has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":10865},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Midnight Account","type":"ENTER_CAR","target":Vector3(-360,0,360),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":10980},
-	{"chapter":"UNIVERSITY CONNECTION","name":"False Shipment","type":"DRIVE_TO","target":Vector3(40,0,-560),"brief":"the city's emergency contracts has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":11095},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Vanishing Contact","type":"ON_FOOT","target":Vector3(400,0,480),"brief":"A city clerk is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":11210},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Crimson Evidence","type":"DRIVE_DISTANCE","target":Vector3(-720,0,-120),"brief":"A moving contact has agreed to reveal more about the city's emergency contracts. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":11325},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Final Safehouse","type":"ESCAPE_POLICE","target":Vector3(640,0,-440),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":11440},
-	{"chapter":"UNIVERSITY CONNECTION","name":"Shadow Manifest","type":"COLLECT_CASH","target":Vector3(-200,0,840),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":11555},
-	{"chapter":"THE CITY UNDER FIRE","name":"Broken Witness","type":"DRIVE_TO","target":Vector3(-440,0,-800),"brief":"Hale's inner circle has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":11670},
-	{"chapter":"THE CITY UNDER FIRE","name":"Silent Route","type":"ON_FOOT","target":Vector3(920,0,320),"brief":"An informant is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":11785},
-	{"chapter":"THE CITY UNDER FIRE","name":"Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(-200,0,80),"brief":"A moving contact has agreed to reveal more about Hale's inner circle. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":11900},
-	{"chapter":"THE CITY UNDER FIRE","name":"Last Account","type":"ESCAPE_POLICE","target":Vector3(120,0,-280),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":12015},
-	{"chapter":"THE CITY UNDER FIRE","name":"Cold Shipment","type":"COLLECT_CASH","target":Vector3(120,0,320),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":12130},
-	{"chapter":"THE CITY UNDER FIRE","name":"Burning Contact","type":"DRIVE_TO","target":Vector3(-360,0,-200),"brief":"Hale's inner circle has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":12245},
-	{"chapter":"THE CITY UNDER FIRE","name":"Midnight Evidence","type":"ENTER_CAR","target":Vector3(480,0,-120),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":12360},
-	{"chapter":"THE CITY UNDER FIRE","name":"False Safehouse","type":"DRIVE_TO","target":Vector3(-320,0,480),"brief":"Hale's inner circle has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":12475},
-	{"chapter":"THE CITY UNDER FIRE","name":"Vanishing Manifest","type":"ON_FOOT","target":Vector3(-120,0,-600),"brief":"An informant is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":12590},
-	{"chapter":"THE CITY UNDER FIRE","name":"Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(560,0,440),"brief":"A moving contact has agreed to reveal more about Hale's inner circle. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":12705},
-	{"chapter":"THE CITY UNDER FIRE","name":"Final Contract","type":"ESCAPE_POLICE","target":Vector3(-760,0,40),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":12820},
-	{"chapter":"THE CITY UNDER FIRE","name":"Shadow Convoy","type":"COLLECT_CASH","target":Vector3(560,0,-600),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":12935},
-	{"chapter":"THE LAST EMPIRE","name":"Broken Account","type":"DRIVE_TO","target":Vector3(0,0,880),"brief":"the final empire has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":13050},
-	{"chapter":"THE LAST EMPIRE","name":"Silent Shipment","type":"ON_FOOT","target":Vector3(-640,0,-720),"brief":"VICTOR HALE is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":13165},
-	{"chapter":"THE LAST EMPIRE","name":"Hidden Contact","type":"DRIVE_DISTANCE","target":Vector3(1040,0,120),"brief":"A moving contact has agreed to reveal more about the final empire. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":13280},
-	{"chapter":"THE LAST EMPIRE","name":"Last Evidence","type":"ESCAPE_POLICE","target":Vector3(-240,0,160),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":13395},
-	{"chapter":"THE LAST EMPIRE","name":"Cold Safehouse","type":"COLLECT_CASH","target":Vector3(80,0,-320),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":13510},
-	{"chapter":"THE LAST EMPIRE","name":"Burning Manifest","type":"DRIVE_TO","target":Vector3(200,0,360),"brief":"the final empire has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":13625},
-	{"chapter":"THE LAST EMPIRE","name":"Midnight Exchange","type":"ENTER_CAR","target":Vector3(-440,0,-120),"brief":"The getaway vehicle is ready. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":13740},
-	{"chapter":"THE LAST EMPIRE","name":"False Contract","type":"DRIVE_TO","target":Vector3(480,0,-240),"brief":"the final empire has left a lead at a new location. Drive there, secure the evidence and report back to MAYA.","progress":"Drive to the marked meeting point","reward":13855},
-	{"chapter":"THE LAST EMPIRE","name":"Vanishing Convoy","type":"ON_FOOT","target":Vector3(-200,0,560),"brief":"VICTOR HALE is waiting away from the main road. Leave your vehicle and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":13970},
-	{"chapter":"THE LAST EMPIRE","name":"Crimson Witness","type":"DRIVE_DISTANCE","target":Vector3(-240,0,-640),"brief":"A moving contact has agreed to reveal more about the final empire. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":14085},
-	{"chapter":"THE LAST EMPIRE","name":"Final Route","type":"ESCAPE_POLICE","target":Vector3(680,0,320),"brief":"The latest lead has exposed your position. Draw the police away from the operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":14200},
-	{"chapter":"THE LAST EMPIRE","name":"Shadow Signal","type":"COLLECT_CASH","target":Vector3(-760,0,240),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":14315}
+	{"chapter":"DOCKSIDE DEBTS","name":"DOCKSIDE Midnight Evidence","type":"ENTER_CAR","target":Vector3(440,0,-440),"brief":"The getaway vehicle is ready near the dockside accounts. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":2700},
+	{"chapter":"DOCKSIDE DEBTS","name":"DOCKSIDE False Safehouse","type":"DRIVE_TO","target":Vector3(-40,0,680),"brief":"The harbour union is splitting. Find the foreman who can identify Hale's paymasters. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":2815},
+	{"chapter":"DOCKSIDE DEBTS","name":"DOCKSIDE Vanishing Manifest","type":"ON_FOOT","target":Vector3(-480,0,-560),"brief":"The foreman has one page of the ledger. Get it before the night shift changes. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":2930},
+	{"chapter":"DOCKSIDE DEBTS","name":"DOCKSIDE Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(800,0,120),"brief":"A moving contact has information about the dockside accounts. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":3045},
+	{"chapter":"DOCKSIDE DEBTS","name":"DOCKSIDE Final Contract","type":"ESCAPE_POLICE","target":Vector3(-720,0,480),"brief":"The latest lead has exposed your position. Draw the police away from the dockside accounts and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":3160},
+	{"chapter":"DOCKSIDE DEBTS","name":"DOCKSIDE Shadow Convoy","type":"COLLECT_CASH","target":Vector3(200,0,-920),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":3275},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Broken Witness","type":"DRIVE_TO","target":Vector3(520,0,880),"brief":"A second freight route runs through the north. Someone is moving vehicles under false registrations. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":3390},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Silent Route","type":"ON_FOOT","target":Vector3(-240,0,-80),"brief":"A mechanic has the registration list. Reach the workshop and bring it back. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":3505},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(280,0,-120),"brief":"A moving contact has information about the northern freight route. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":3620},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Last Account","type":"ESCAPE_POLICE","target":Vector3(-160,0,360),"brief":"The latest lead has exposed your position. Draw the police away from the northern freight route and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":3735},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Cold Shipment","type":"COLLECT_CASH","target":Vector3(-160,0,-440),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":3850},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Burning Contact","type":"DRIVE_TO","target":Vector3(480,0,240),"brief":"A second freight route runs through the north. Someone is moving vehicles under false registrations. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":3965},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Midnight Evidence","type":"ENTER_CAR","target":Vector3(-560,0,160),"brief":"The getaway vehicle is ready near the northern freight route. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":4080},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE False Safehouse","type":"DRIVE_TO","target":Vector3(360,0,-560),"brief":"A second freight route runs through the north. Someone is moving vehicles under false registrations. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":4195},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Vanishing Manifest","type":"ON_FOOT","target":Vector3(120,0,720),"brief":"A mechanic has the registration list. Reach the workshop and bring it back. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":4310},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(-640,0,-480),"brief":"A moving contact has information about the northern freight route. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":4425},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Final Contract","type":"ESCAPE_POLICE","target":Vector3(840,0,-80),"brief":"The latest lead has exposed your position. Draw the police away from the northern freight route and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":4540},
+	{"chapter":"NORTHSIDE PRESSURE","name":"NORTHSIDE Shadow Convoy","type":"COLLECT_CASH","target":Vector3(-640,0,680),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":4655},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Broken Witness","type":"DRIVE_TO","target":Vector3(0,0,-1000),"brief":"The contractor has moved its records into the industrial district. We need proof linking its officers to Hale. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":4770},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Silent Route","type":"ON_FOOT","target":Vector3(160,0,160),"brief":"A former guard will talk if you reach the marked location without drawing attention. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":4885},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(-320,0,-40),"brief":"A moving contact has information about the industrial security network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":5000},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Last Account","type":"ESCAPE_POLICE","target":Vector3(280,0,-240),"brief":"The latest lead has exposed your position. Draw the police away from the industrial security network and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":5115},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Cold Shipment","type":"COLLECT_CASH","target":Vector3(-80,0,440),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":5230},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Burning Contact","type":"DRIVE_TO","target":Vector3(-280,0,-440),"brief":"The contractor has moved its records into the industrial district. We need proof linking its officers to Hale. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":5345},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Midnight Evidence","type":"ENTER_CAR","target":Vector3(560,0,160),"brief":"The getaway vehicle is ready near the industrial security network. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":5460},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL False Safehouse","type":"DRIVE_TO","target":Vector3(-560,0,280),"brief":"The contractor has moved its records into the industrial district. We need proof linking its officers to Hale. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":5575},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Vanishing Manifest","type":"ON_FOOT","target":Vector3(240,0,-680),"brief":"A former guard will talk if you reach the marked location without drawing attention. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":5690},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(280,0,720),"brief":"A moving contact has information about the industrial security network. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":5805},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Final Contract","type":"ESCAPE_POLICE","target":Vector3(-760,0,-360),"brief":"The latest lead has exposed your position. Draw the police away from the industrial security network and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":5920},
+	{"chapter":"THE INDUSTRIAL WAR","name":"INDUSTRIAL Shadow Convoy","type":"COLLECT_CASH","target":Vector3(880,0,-280),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":6035},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Broken Witness","type":"DRIVE_TO","target":Vector3(-480,0,840),"brief":"The airport manifests show shipments that never reached customs. We need the original cargo trail. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":6150},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Silent Route","type":"ON_FOOT","target":Vector3(-40,0,-200),"brief":"A ground handler has the missing cargo numbers. Find the handler before the shift ends. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":6265},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(240,0,160),"brief":"A moving contact has information about the airport cargo operation. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":6380},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Last Account","type":"ESCAPE_POLICE","target":Vector3(-360,0,40),"brief":"The latest lead has exposed your position. Draw the police away from the airport cargo operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":6495},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Cold Shipment","type":"COLLECT_CASH","target":Vector3(280,0,-320),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":6610},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Burning Contact","type":"DRIVE_TO","target":Vector3(0,0,480),"brief":"The airport manifests show shipments that never reached customs. We need the original cargo trail. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":6725},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Midnight Evidence","type":"ENTER_CAR","target":Vector3(-400,0,-400),"brief":"The getaway vehicle is ready near the airport cargo operation. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":6840},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT False Safehouse","type":"DRIVE_TO","target":Vector3(640,0,40),"brief":"The airport manifests show shipments that never reached customs. We need the original cargo trail. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":6955},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Vanishing Manifest","type":"ON_FOOT","target":Vector3(-520,0,440),"brief":"A ground handler has the missing cargo numbers. Find the handler before the shift ends. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":7070},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(120,0,-760),"brief":"A moving contact has information about the airport cargo operation. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":7185},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Final Contract","type":"ESCAPE_POLICE","target":Vector3(480,0,680),"brief":"The latest lead has exposed your position. Draw the police away from the airport cargo operation and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":7300},
+	{"chapter":"AIRPORT NIGHTFALL","name":"AIRPORT Shadow Convoy","type":"COLLECT_CASH","target":Vector3(-880,0,-200),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":7415},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Broken Witness","type":"DRIVE_TO","target":Vector3(840,0,-480),"brief":"The waterfront is being used to move money and equipment between crews. The next contact knows the schedule. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":7530},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Silent Route","type":"ON_FOOT","target":Vector3(-320,0,960),"brief":"The contact is waiting near the service road. Keep your vehicle out of sight. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":7645},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(-120,0,-240),"brief":"A moving contact has information about the waterfront transfer chain. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":7760},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Last Account","type":"ESCAPE_POLICE","target":Vector3(320,0,120),"brief":"The latest lead has exposed your position. Draw the police away from the waterfront transfer chain and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":7875},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Cold Shipment","type":"COLLECT_CASH","target":Vector3(-400,0,120),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":7990},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Burning Contact","type":"DRIVE_TO","target":Vector3(240,0,-400),"brief":"The waterfront is being used to move money and equipment between crews. The next contact knows the schedule. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":8105},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Midnight Evidence","type":"ENTER_CAR","target":Vector3(120,0,520),"brief":"The getaway vehicle is ready near the waterfront transfer chain. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":8220},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT False Safehouse","type":"DRIVE_TO","target":Vector3(-520,0,-320),"brief":"The waterfront is being used to move money and equipment between crews. The next contact knows the schedule. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":8335},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Vanishing Manifest","type":"ON_FOOT","target":Vector3(680,0,-120),"brief":"The contact is waiting near the service road. Keep your vehicle out of sight. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":8450},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(-440,0,600),"brief":"A moving contact has information about the waterfront transfer chain. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":8565},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Final Contract","type":"ESCAPE_POLICE","target":Vector3(-80,0,-800),"brief":"The latest lead has exposed your position. Draw the police away from the waterfront transfer chain and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":8680},
+	{"chapter":"THE WATERFRONT JOBS","name":"WATERFRONT Shadow Convoy","type":"COLLECT_CASH","target":Vector3(640,0,600),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":8795},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Broken Witness","type":"DRIVE_TO","target":Vector3(-960,0,0),"brief":"The stadium contract is a cover for moving restricted equipment through private gates. Drive to the location, secure the lead and report back to RAFI.","progress":"Drive to the marked meeting point","reward":8910},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Silent Route","type":"ON_FOOT","target":Vector3(760,0,-680),"brief":"A night technician copied the access schedule. Meet him and secure the copy. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":9025},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(-40,0,240),"brief":"A moving contact has information about the stadium security contract. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":9140},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Last Account","type":"ESCAPE_POLICE","target":Vector3(-200,0,-240),"brief":"The latest lead has exposed your position. Draw the police away from the stadium security contract and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":9255},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Cold Shipment","type":"COLLECT_CASH","target":Vector3(400,0,80),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":9370},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Burning Contact","type":"DRIVE_TO","target":Vector3(-400,0,240),"brief":"The stadium contract is a cover for moving restricted equipment through private gates. Drive to the location, secure the lead and report back to RAFI.","progress":"Drive to the marked meeting point","reward":9485},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Midnight Evidence","type":"ENTER_CAR","target":Vector3(160,0,-520),"brief":"The getaway vehicle is ready near the stadium security contract. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":9600},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM False Safehouse","type":"DRIVE_TO","target":Vector3(280,0,520),"brief":"The stadium contract is a cover for moving restricted equipment through private gates. Drive to the location, secure the lead and report back to RAFI.","progress":"Drive to the marked meeting point","reward":9715},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Vanishing Manifest","type":"ON_FOOT","target":Vector3(-600,0,-240),"brief":"A night technician copied the access schedule. Meet him and secure the copy. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":9830},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(680,0,-280),"brief":"A moving contact has information about the stadium security contract. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":9945},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Final Contract","type":"ESCAPE_POLICE","target":Vector3(-360,0,720),"brief":"The latest lead has exposed your position. Draw the police away from the stadium security contract and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":10060},
+	{"chapter":"STADIUM SHADOWS","name":"STADIUM Shadow Convoy","type":"COLLECT_CASH","target":Vector3(-240,0,-840),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":10175},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Broken Witness","type":"DRIVE_TO","target":Vector3(800,0,480),"brief":"The university logs reveal a shell company tied to Hale's security contractor. Drive to the location, secure the lead and report back to DR. SEN.","progress":"Drive to the marked meeting point","reward":10290},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Silent Route","type":"ON_FOOT","target":Vector3(-960,0,200),"brief":"The research assistant has the access key. Reach the campus meeting point and retrieve it. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":10405},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(160,0,-200),"brief":"A moving contact has information about the university data pipeline. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":10520},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Last Account","type":"ESCAPE_POLICE","target":Vector3(40,0,320),"brief":"The latest lead has exposed your position. Draw the police away from the university data pipeline and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":10635},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Cold Shipment","type":"COLLECT_CASH","target":Vector3(-280,0,-240),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":10750},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Burning Contact","type":"DRIVE_TO","target":Vector3(440,0,0),"brief":"The university logs reveal a shell company tied to Hale's security contractor. Drive to the location, secure the lead and report back to DR. SEN.","progress":"Drive to the marked meeting point","reward":10865},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Midnight Evidence","type":"ENTER_CAR","target":Vector3(-360,0,360),"brief":"The getaway vehicle is ready near the university data pipeline. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":10980},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS False Safehouse","type":"DRIVE_TO","target":Vector3(40,0,-560),"brief":"The university logs reveal a shell company tied to Hale's security contractor. Drive to the location, secure the lead and report back to DR. SEN.","progress":"Drive to the marked meeting point","reward":11095},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Vanishing Manifest","type":"ON_FOOT","target":Vector3(400,0,480),"brief":"The research assistant has the access key. Reach the campus meeting point and retrieve it. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":11210},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(-720,0,-120),"brief":"A moving contact has information about the university data pipeline. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":11325},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Final Contract","type":"ESCAPE_POLICE","target":Vector3(640,0,-440),"brief":"The latest lead has exposed your position. Draw the police away from the university data pipeline and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":11440},
+	{"chapter":"UNIVERSITY CONNECTION","name":"CAMPUS Shadow Convoy","type":"COLLECT_CASH","target":Vector3(-200,0,840),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":11555},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Broken Witness","type":"DRIVE_TO","target":Vector3(-440,0,-800),"brief":"Hale is exploiting emergency service contracts to hide payments and redirect public resources. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":11670},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Silent Route","type":"ON_FOOT","target":Vector3(920,0,320),"brief":"A city clerk has the original invoices. We need the complete set before they vanish. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":11785},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(-200,0,80),"brief":"A moving contact has information about the city's emergency contracts. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":11900},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Last Account","type":"ESCAPE_POLICE","target":Vector3(120,0,-280),"brief":"The latest lead has exposed your position. Draw the police away from the city's emergency contracts and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":12015},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Cold Shipment","type":"COLLECT_CASH","target":Vector3(120,0,320),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":12130},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Burning Contact","type":"DRIVE_TO","target":Vector3(-360,0,-200),"brief":"Hale is exploiting emergency service contracts to hide payments and redirect public resources. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":12245},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Midnight Evidence","type":"ENTER_CAR","target":Vector3(480,0,-120),"brief":"The getaway vehicle is ready near the city's emergency contracts. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":12360},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC False Safehouse","type":"DRIVE_TO","target":Vector3(-320,0,480),"brief":"Hale is exploiting emergency service contracts to hide payments and redirect public resources. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":12475},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Vanishing Manifest","type":"ON_FOOT","target":Vector3(-120,0,-600),"brief":"A city clerk has the original invoices. We need the complete set before they vanish. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":12590},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(560,0,440),"brief":"A moving contact has information about the city's emergency contracts. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":12705},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Final Contract","type":"ESCAPE_POLICE","target":Vector3(-760,0,40),"brief":"The latest lead has exposed your position. Draw the police away from the city's emergency contracts and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":12820},
+	{"chapter":"THE CITY UNDER FIRE","name":"CIVIC Shadow Convoy","type":"COLLECT_CASH","target":Vector3(560,0,-600),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":12935},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Broken Witness","type":"DRIVE_TO","target":Vector3(0,0,880),"brief":"The evidence now points directly at Hale's inner circle. His remaining allies are trying to erase every trace. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":13050},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Silent Route","type":"ON_FOOT","target":Vector3(-640,0,-720),"brief":"An informant has agreed to meet. Secure the final lead and bring the operation to a close. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":13165},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Hidden Signal","type":"DRIVE_DISTANCE","target":Vector3(1040,0,120),"brief":"A moving contact has information about Hale's inner circle. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":13280},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Last Account","type":"ESCAPE_POLICE","target":Vector3(-240,0,160),"brief":"The latest lead has exposed your position. Draw the police away from Hale's inner circle and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":13395},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Cold Shipment","type":"COLLECT_CASH","target":Vector3(80,0,-320),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":13510},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Burning Contact","type":"DRIVE_TO","target":Vector3(200,0,360),"brief":"The evidence now points directly at Hale's inner circle. His remaining allies are trying to erase every trace. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":13625},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Midnight Evidence","type":"ENTER_CAR","target":Vector3(-440,0,-120),"brief":"The getaway vehicle is ready near Hale's inner circle. Get behind the wheel and move before the security team closes the area.","progress":"Enter the driver's seat of your vehicle","reward":13740},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE False Safehouse","type":"DRIVE_TO","target":Vector3(480,0,-240),"brief":"The evidence now points directly at Hale's inner circle. His remaining allies are trying to erase every trace. Drive to the location, secure the lead and report back to MAYA.","progress":"Drive to the marked meeting point","reward":13855},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Vanishing Manifest","type":"ON_FOOT","target":Vector3(-200,0,560),"brief":"An informant has agreed to meet. Secure the final lead and bring the operation to a close. Leave your vehicle outside the area and approach the meeting point on foot.","progress":"Exit your vehicle and reach the marker on foot","reward":13970},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Crimson Exchange","type":"DRIVE_DISTANCE","target":Vector3(-240,0,-640),"brief":"A moving contact has information about Hale's inner circle. Cover the route in your vehicle and reach the rendezvous.","progress":"Drive at least 250 metres and reach the rendezvous","reward":14085},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Final Contract","type":"ESCAPE_POLICE","target":Vector3(680,0,320),"brief":"The latest lead has exposed your position. Draw the police away from Hale's inner circle and clear your wanted level.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":14200},
+	{"chapter":"THE LAST EMPIRE","name":"EMPIRE Shadow Convoy","type":"COLLECT_CASH","target":Vector3(-760,0,240),"brief":"The operation needs fresh funds. Recover $100 in cash pickups to pay the next source and keep the investigation moving.","progress":"Collect $100 in cash pickups","reward":14315}
+]
 
 var mission_index := 0
 var completed := false
