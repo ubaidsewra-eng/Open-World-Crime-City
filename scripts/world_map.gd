@@ -249,6 +249,45 @@ func _draw() -> void:
 		var side := -1.0 if row % 2 == 0 else 1.0
 		var civic_pos := _world_to_map(Vector2(-560.0 + float(column) * 124.0,side * (690.0 + float(row) * 42.0)),area,scale)
 		draw_rect(Rect2(civic_pos - Vector2(2.0,2.0),Vector2(4.0,4.0)),Color(1.0,0.72,0.28),true)
+	# Eight new regional trade towns, their complete street grids and highway access roads.
+	var trade_district_names := ["PINEWOOD TRADE","MIRROR LAKE TRADE","REDSTONE TRADE","GRAND CANYON TRADE","SUNCOAST TRADE","SILVERMIST TRADE","DUSTLAND TRADE","GREENHAVEN TRADE"]
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var center := Vector2(cos(angle),sin(angle)) * 850.0
+		var top_left := _world_to_map(center - Vector2(144,132),area,scale)
+		var bottom_right := _world_to_map(center + Vector2(144,132),area,scale)
+		var district_rect := Rect2(top_left,bottom_right - top_left)
+		draw_rect(district_rect,Color(0.16,0.48,0.55,0.24),true)
+		draw_rect(district_rect,Color(0.35,0.83,0.9,0.95),false,1.4)
+		for grid_x in range(13):
+			var x_offset := -144.0 + float(grid_x) * 24.0
+			var a := _world_to_map(center + Vector2(x_offset,-132),area,scale)
+			var b := _world_to_map(center + Vector2(x_offset,132),area,scale)
+			draw_line(a,b,Color(0.55,0.68,0.7,0.72),0.7)
+		for grid_z in range(12):
+			var z_offset := -132.0 + float(grid_z) * 24.0
+			var a := _world_to_map(center + Vector2(-144,z_offset),area,scale)
+			var b := _world_to_map(center + Vector2(144,z_offset),area,scale)
+			draw_line(a,b,Color(0.55,0.68,0.7,0.72),0.7)
+		var access_start: Vector2
+		var access_end: Vector2
+		if absf(center.x) > absf(center.y):
+			var side_x := signf(center.x)
+			access_start = center + Vector2(side_x * 144.0,0)
+			access_end = Vector2(side_x * 1000.0,center.y)
+		else:
+			var side_z := signf(center.y)
+			access_start = center + Vector2(0,side_z * 132.0)
+			access_end = Vector2(center.x,side_z * 1000.0)
+		draw_line(_world_to_map(access_start,area,scale),_world_to_map(access_end,area,scale),Color(1.0,0.72,0.28,0.95),1.8)
+		var title_position := _world_to_map(center,area,scale) + Vector2(4,-5)
+		draw_string(ThemeDB.fallback_font,title_position,trade_district_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,8,Color(0.78,0.96,1.0))
+		# Plot markers correspond to the 125 physical premises in this district.
+		for site_index in range(125):
+			var column := site_index % 12
+			var row := int(site_index / 12)
+			var site := center + Vector2(-132.0 + float(column) * 24.0,-120.0 + float(row) * 24.0)
+			draw_circle(_world_to_map(site,area,scale),0.8,Color(0.94,0.78,0.42))
 	# Existing major city landmarks.
 	var landmarks := [
 		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
