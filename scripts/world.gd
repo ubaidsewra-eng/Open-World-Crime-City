@@ -12,6 +12,7 @@ const SIDE_JOBS_SCRIPT = preload("res://scripts/side_jobs.gd")
 const PACKAGE_SCRIPT = preload("res://scripts/hidden_package.gd")
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
+const POLICE_DISPATCH_SCRIPT = preload("res://scripts/police_dispatch.gd")
 const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
 const MENU_SCRIPT = preload("res://scripts/game_menu.gd")
 const CITY_DECOR_SCRIPT = preload("res://scripts/city_decor.gd")
@@ -23,6 +24,7 @@ var player: CityPlayer
 var car: CityVehicle
 var time_label: Label
 var police: CityPolice
+var police_dispatch: CityPoliceDispatch
 var missions: CityMissionManager
 var mission_label: Label
 var money_label: Label
@@ -230,15 +232,10 @@ func _process(delta: float) -> void:
 		if escape_time >= 12.0:
 			wanted_level = 0
 			escape_time = 0.0
-			if police and is_instance_valid(police):
+			if police_dispatch:
+				police_dispatch.clear_response(player.global_position)
+			elif police and is_instance_valid(police):
 				police.begin_search(player.global_position)
-			police.target = null
-			for unit in get_tree().get_nodes_in_group("police_vehicles"):
-				unit.queue_free()
-			for barrier in active_roadblocks:
-				if is_instance_valid(barrier):
-					barrier.queue_free()
-			active_roadblocks.clear()
 			if wanted_label:
 				wanted_label.text = "WANTED: CLEAR — YOU ESCAPED"
 		if wanted_label and wanted_level > 0:
@@ -1444,6 +1441,10 @@ func _spawn_city_life() -> void:
 	police.position = Vector3(0, 0.2, -28)
 	police.target = null
 	add_child(police)
+	police_dispatch = POLICE_DISPATCH_SCRIPT.new() as CityPoliceDispatch
+	police_dispatch.name = "PoliceDispatch"
+	add_child(police_dispatch)
+	police_dispatch.configure(self, police)
 
 func _spawn_traffic_and_cash() -> void:
 	# Populate all fifteen north/south avenues, not only the original central streets.
@@ -1524,36 +1525,18 @@ func _on_mission_reward(amount: int) -> void:
 	_save_game()
 
 func _start_police_chase() -> void:
-	if police and is_instance_valid(police):
-		wanted_level = mini(5, wanted_level + 1)
-		escape_time = 0.0
-		var chase_target: Node3D = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
-		police.speed = 10.5 + wanted_level * 1.2
-		police.target = chase_target
-		var desired_cars := 1 if wanted_level < 3 else (2 if wanted_level < 5 else 3)
-		var active_cars := get_tree().get_nodes_in_group("police_vehicles")
-		for unit in active_cars:
-			unit.set("target", chase_target)
-			unit.set("wanted_level", wanted_level)
-		while active_cars.size() < desired_cars:
-			var unit = POLICE_VEHICLE_SCRIPT.new()
-			var offset_index := active_cars.size()
-			unit.position = chase_target.global_position + Vector3(float(offset_index - 1) * 7.0, 0.8, 14.0 + float(offset_index) * 5.0)
-			add_child(unit)
-			unit.set("target", chase_target)
-			unit.set("wanted_level", wanted_level)
-			active_cars.append(unit)
-		if wanted_level >= 4 and active_roadblocks.is_empty():
-			var chase_forward := -chase_target.global_transform.basis.z
-			var chase_right := chase_target.global_transform.basis.x
-			for road_index in range(2):
-				var barrier = ROADBLOCK_SCRIPT.new()
-				barrier.position = chase_target.global_position + chase_forward * (42.0 + float(road_index) * 28.0) + chase_right * (4.0 if road_index == 0 else -4.0)
-				barrier.rotation.y = chase_target.rotation.y
-				add_child(barrier)
-				active_roadblocks.append(barrier)
-		if mission_label:
-			mission_label.text = "WANTED LEVEL " + str(wanted_level) + " — ESCAPE THE POLICE!"
+	if player == null or not is_instance_valid(player):
+		return
+	wanted_level = mini(5, wanted_level + 1)
+	escape_time = 0.0
+	var chase_target: Node3D = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
+	if police_dispatch:
+		police_dispatch.raise_wanted(wanted_level, chase_target)
+	if mission_label:
+		mission_label.text = "WANTED LEVEL %d — POLICE RESPONSE INCOMING" % wanted_level
+	if wanted_label:
+		wanted_label.text = "WANTED: " + "★".repeat(wanted_level) + "   ESCAPE: 12s"
+
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
