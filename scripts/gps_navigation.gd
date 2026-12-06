@@ -152,7 +152,11 @@ func get_next_instruction() -> String:
 	if desired.length_squared() < 0.01:
 		return "CONTINUE"
 	desired = desired.normalized()
-	var forward := Vector2(-player.global_transform.basis.z.x, -player.global_transform.basis.z.z).normalized()
+	var heading_basis: Basis = player.global_transform.basis
+	var active_vehicle: Variant = player.get("vehicle")
+	if active_vehicle is Object and is_instance_valid(active_vehicle) and active_vehicle.get("driver") == player:
+		heading_basis = active_vehicle.global_transform.basis
+	var forward := Vector2(-heading_basis.z.x, -heading_basis.z.z).normalized()
 	if forward.length_squared() < 0.01:
 		return "CONTINUE"
 	var dot_value := clampf(forward.dot(desired), -1.0, 1.0)
