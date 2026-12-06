@@ -13,6 +13,7 @@ var stopped_for_signal := false
 @export var following_distance := 5.0
 @export var decision_interval := 0.25
 var current_speed := 0.0
+var target_speed := 0.0
 var decision_timer := 0.0
 var cached_traffic: Array[Node] = []
 var cached_lights: Array[Node] = []
@@ -27,6 +28,7 @@ func _ready() -> void:
 	start_position = position
 	rng.randomize()
 	current_speed = speed
+	target_speed = speed
 	decision_timer = rng.randf_range(0.0, decision_interval)
 	rotation.y = atan2(-travel_axis.normalized().x, -travel_axis.normalized().z)
 	var body := MeshInstance3D.new()
@@ -112,8 +114,8 @@ func _process(delta: float) -> void:
 		cached_traffic = get_tree().get_nodes_in_group("city_traffic")
 		cached_lights = get_tree().get_nodes_in_group("city_traffic_lights")
 		_update_driving_decision()
-	var acceleration_rate := traffic_braking if current_speed > speed else traffic_acceleration
-	current_speed = move_toward(current_speed, speed if not stopped_for_signal else 0.0, acceleration_rate * delta)
+	var acceleration_rate := traffic_braking if target_speed < current_speed else traffic_acceleration
+	current_speed = move_toward(current_speed, target_speed, acceleration_rate * delta)
 	var forward := travel_axis.normalized()
 	var braking := current_speed < speed * 0.92
 	if brake_lamp_left:
@@ -149,10 +151,7 @@ func _update_driving_decision() -> void:
 			safe_speed = 0.0
 			stopped_for_signal = true
 			break
-	if safe_speed < current_speed:
-		current_speed = move_toward(current_speed, safe_speed, traffic_braking * decision_interval)
-	else:
-		current_speed = move_toward(current_speed, safe_speed, traffic_acceleration * decision_interval)
+	target_speed = safe_speed
 
 func _on_near_miss_body_entered(body: Node3D) -> void:
 	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
