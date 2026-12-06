@@ -15,12 +15,22 @@ var home_position := Vector3.ZERO
 var walk_sign := 1.0
 var crossing_target := Vector3.ZERO
 var crossing_active := false
+var perception_timer := 0.0
+var crossing_decision_timer := 0.0
+var cached_threat: Node3D
+var cached_vehicle_threat: Node3D
+var cached_pedestrians: Array = []
+var cached_traffic: Array = []
+var animation_clock := 0.0
+var body_visual: MeshInstance3D
+var panic_cooldown := 0.0
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
 func _ready() -> void:
 	rng.randomize()
 	home_position = global_position
+	add_to_group("city_pedestrians")
 	var block_center := Vector3(floor((global_position.x - 20.0) / 40.0) * 40.0 + 20.0, 0.0, floor((global_position.z - 20.0) / 40.0) * 40.0 + 20.0)
 	sidewalk_axis = Vector3.FORWARD if absf(global_position.x - block_center.x) > absf(global_position.z - block_center.z) else Vector3.RIGHT
 	var body := MeshInstance3D.new()
@@ -28,6 +38,7 @@ func _ready() -> void:
 	mesh.radius = 0.32
 	mesh.height = 1.65
 	body.mesh = mesh
+	body_visual = body
 	body.position.y = 0.82
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9))
@@ -42,55 +53,111 @@ func _ready() -> void:
 	add_child(collision)
 
 func _physics_process(delta: float) -> void:
-	var threat: Node3D
-	var player_node := get_tree().get_first_node_in_group("city_player") as Node3D
-	if player_node and global_position.distance_to(player_node.global_position) < 9.0:
-		threat = player_node
-	var police_node := get_tree().get_first_node_in_group("city_police") as Node3D
-	if police_node and global_position.distance_to(police_node.global_position) < 7.0:
-		if threat == null or global_position.distance_to(police_node.global_position) < global_position.distance_to(threat.global_position):
-			threat = police_node
-	for police_car in get_tree().get_nodes_in_group("police_vehicles"):
-		if global_position.distance_to(police_car.global_position) < 8.0:
-			if threat == null or global_position.distance_to(police_car.global_position) < global_position.distance_to(threat.global_position):
-				threat = police_car
-	if threat:
-		panic_timer = 1.6
-		panic_direction = (global_position - threat.global_position).normalized()
-		crossing_active = false
+	perception_timer -= delta
+	crossing_decision_timer -= delta
+	panic_cooldown = maxf(0.0, panic_cooldown - delta)
+	if perception_timer <= 0.0:
+		perception_timer = 0.28
+		_refresh_perception()
+	if cached_threat and is_instance_valid(cached_threat):
+		panic_timer = 1.5
+		panic_direction = (global_position - cached_threat.global_position).normalized()
 	elif panic_timer > 0.0:
 		panic_timer = maxf(0.0, panic_timer - delta)
+	if cached_vehicle_threat and is_instance_valid(cached_vehicle_threat) and panic_timer <= 0.0:
+		var away := global_position - cached_vehicle_threat.global_position
+		away.y = 0.0
+		if away.length_squared() > 0.01:
+			var road_axis: Vector3 = cached_vehicle_threat.get("travel_axis") if cached_vehicle_threat.get("travel_axis") != null else Vector3.FORWARD
+			var side := Vector3(-road_axis.z, 0.0, road_axis.x).normalized()
+			var step_side := side if away.dot(side) >= 0.0 else -side
+			panic_direction = (step_side * 0.9 + away.normalized() * 0.35).normalized()
+			panic_timer = 0.85
+			panic_cooldown = 0.85
 	if panic_timer > 0.0:
 		direction = panic_direction
 		speed = 4.8
+		crossing_active = false
 	elif crossing_active:
 		direction = (crossing_target - global_position).normalized()
 		speed = 2.3
 		if global_position.distance_to(crossing_target) < 0.8:
 			crossing_active = false
-	elif _try_start_crossing():
-		direction = (crossing_target - global_position).normalized()
-		speed = 2.3
+	elif crossing_decision_timer <= 0.0:
+		crossing_decision_timer = 0.65
+		if _try_start_crossing():
+			direction = (crossing_target - global_position).normalized()
+			speed = 2.3
+		else:
+			_update_sidewalk_wander(delta)
 	else:
-		speed = 1.7
-		change_timer -= delta
-		if change_timer <= 0.0:
-			change_timer = rng.randf_range(2.0, 5.0)
-			walk_sign = -1.0 if rng.randf() < 0.5 else 1.0
-		var along_home := (global_position - home_position).dot(sidewalk_axis)
-		if absf(along_home) > 7.0:
-			walk_sign = -signf(along_home)
-		wander_direction = sidewalk_axis * walk_sign
-		direction = wander_direction
+		_update_sidewalk_wander(delta)
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	if direction.length_squared() > 0.01:
-		rotation.y = atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), minf(1.0, delta * 7.0))
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+	animation_clock += delta
+	if body_visual:
+		var moving := Vector2(velocity.x, velocity.z).length()
+		body_visual.position.y = 0.82 + sin(animation_clock * (5.0 + moving * 1.5)) * 0.035 * clampf(moving / 2.0, 0.0, 1.0)
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, -clampf(direction.x, -1.0, 1.0) * 0.06, minf(1.0, delta * 5.0))
+
+func _refresh_perception() -> void:
+	cached_threat = null
+	var nearest_threat := 10.0
+	var player_node := get_tree().get_first_node_in_group("city_player") as Node3D
+	if player_node:
+		var distance := global_position.distance_to(player_node.global_position)
+		if distance < nearest_threat:
+			nearest_threat = distance
+			cached_threat = player_node
+	var police_node := get_tree().get_first_node_in_group("city_police") as Node3D
+	if police_node:
+		var distance := global_position.distance_to(police_node.global_position)
+		if distance < nearest_threat and distance < 8.0:
+			nearest_threat = distance
+			cached_threat = police_node
+	for police_car in get_tree().get_nodes_in_group("police_vehicles"):
+		if not is_instance_valid(police_car):
+			continue
+		var distance := global_position.distance_to(police_car.global_position)
+		if distance < nearest_threat and distance < 9.0:
+			nearest_threat = distance
+			cached_threat = police_car
+	cached_vehicle_threat = null
+	var nearest_vehicle := 7.5
+	for vehicle in get_tree().get_nodes_in_group("city_traffic"):
+		if not is_instance_valid(vehicle):
+			continue
+		var distance := global_position.distance_to(vehicle.global_position)
+		if distance < nearest_vehicle:
+			nearest_vehicle = distance
+			cached_vehicle_threat = vehicle
+	cached_pedestrians.clear()
+	for pedestrian in get_tree().get_nodes_in_group("city_pedestrians"):
+		if pedestrian != self and is_instance_valid(pedestrian) and global_position.distance_squared_to(pedestrian.global_position) < 9.0:
+			cached_pedestrians.append(pedestrian)
+
+func _update_sidewalk_wander(delta: float) -> void:
+	speed = 1.7
+	change_timer -= delta
+	if change_timer <= 0.0:
+		change_timer = rng.randf_range(2.0, 5.0)
+		walk_sign = -1.0 if rng.randf() < 0.5 else 1.0
+	var along_home := (global_position - home_position).dot(sidewalk_axis)
+	if absf(along_home) > 7.0:
+		walk_sign = -signf(along_home)
+	wander_direction = sidewalk_axis * walk_sign
+	for other in cached_pedestrians:
+		var offset: Vector3 = global_position - other.global_position
+		if offset.length_squared() < 2.0 and offset.length_squared() > 0.01:
+			wander_direction = (wander_direction + offset.normalized() * 0.8).normalized()
+	direction = wander_direction
 
 func _try_start_crossing() -> bool:
 	if rng.randf() > 0.025:
