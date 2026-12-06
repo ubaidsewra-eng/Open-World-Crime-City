@@ -16,6 +16,12 @@ var last_drag_position := Vector2.ZERO
 var map_press_position := Vector2.ZERO
 var map_pointer_down := false
 var map_dragged := false
+var redraw_timer := 0.0
+var cached_road_lines := PackedVector2Array()
+var cached_road_map_center := Vector2(INF, INF)
+var cached_road_zoom := -1.0
+var cached_road_area_size := Vector2.ZERO
+var cached_road_graph_id := 0
 const WORLD_HALF := 1600.0
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const SETTLEMENT_POINTS := [
@@ -110,7 +116,7 @@ func toggle_map() -> void:
 		_populate_destination_options(destination_search.text)
 	queue_redraw()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var pressed := Input.is_key_pressed(KEY_M)
 	if pressed and not previous_m_key:
 		toggle_map()
@@ -124,7 +130,10 @@ func _process(_delta: float) -> void:
 		zoom_in_button.position = Vector2(22.0, size.y - 112.0)
 		zoom_out_button.position = Vector2(70.0, size.y - 112.0)
 		recenter_button.position = Vector2(118.0, size.y - 112.0)
-		queue_redraw()
+		redraw_timer += delta
+		if redraw_timer >= 0.1:
+			redraw_timer = 0.0
+			queue_redraw()
 
 func _zoom_in() -> void:
 	zoom_level = minf(zoom_level * 1.35, 4.0)
@@ -181,6 +190,28 @@ func _on_destination_selected(option_index: int) -> void:
 
 func _world_to_map(point: Vector2, area: Rect2, scale: float) -> Vector2:
 	return area.get_center() + (point - map_center) * scale
+
+
+func _get_cached_road_lines(area: Rect2, scale: float) -> PackedVector2Array:
+	if world == null or world.gps == null or world.gps.road_network == null:
+		return PackedVector2Array()
+	var graph: AStar2D = world.gps.road_network.graph
+	var graph_id := world.gps.road_network.get_instance_id()
+	if cached_road_graph_id == graph_id and cached_road_map_center == map_center and is_equal_approx(cached_road_zoom, zoom_level) and cached_road_area_size == area.size:
+		return cached_road_lines
+	cached_road_lines = PackedVector2Array()
+	for point_id in graph.get_point_ids():
+		var road_start: Vector2 = graph.get_point_position(point_id)
+		for connected_id in graph.get_point_connections(point_id):
+			if int(point_id) >= int(connected_id):
+				continue
+			cached_road_lines.append(_world_to_map(road_start, area, scale))
+			cached_road_lines.append(_world_to_map(graph.get_point_position(connected_id), area, scale))
+	cached_road_graph_id = graph_id
+	cached_road_map_center = map_center
+	cached_road_zoom = zoom_level
+	cached_road_area_size = area.size
+	return cached_road_lines
 
 func _gui_input(event: InputEvent) -> void:
 	if not map_open:
@@ -558,18 +589,9 @@ func _draw() -> void:
 		draw_circle(heading_end, 2.6, Color.WHITE)
 	# Draw the authoritative road graph last so illustrative district
 	# boundaries and POI connectors cannot obscure the navigable streets.
-	if world and world.gps and world.gps.road_network:
-		var final_graph: AStar2D = world.gps.road_network.graph
-		var final_road_lines := PackedVector2Array()
-		for final_id in final_graph.get_point_ids():
-			var final_start: Vector2 = final_graph.get_point_position(final_id)
-			for final_connected in final_graph.get_point_connections(final_id):
-				if int(final_id) >= int(final_connected):
-					continue
-				final_road_lines.append(_world_to_map(final_start, area, scale))
-				final_road_lines.append(_world_to_map(final_graph.get_point_position(final_connected), area, scale))
-		if not final_road_lines.is_empty():
-			draw_multiline(final_road_lines, Color(0.72, 0.88, 0.78, 0.92), 1.65)
+	var final_road_lines := _get_cached_road_lines(area, scale)
+	if not final_road_lines.is_empty():
+		draw_multiline(final_road_lines, Color(0.72, 0.88, 0.78, 0.92), 1.65)
 	if world and world.gps and world.gps.has_target():
 		var target: Vector3 = world.gps.target_position
 		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
