@@ -79,6 +79,7 @@ var cruise_speed := 0.0
 var first_person_view := false
 var engine_on := true
 var headlights_on := false
+var headlights_manual_override := false
 var tyre_condition := 100.0
 signal vehicle_health_changed(value: int)
 
@@ -345,6 +346,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			engine_on = fuel > 0.0 and health > 0
 	if Input.is_action_just_pressed("headlights_toggle"):
+		headlights_manual_override = true
 		headlights_on = not headlights_on
 		set_headlights(headlights_on)
 	if Input.is_action_just_pressed("drive_mode"):
@@ -537,6 +539,9 @@ func _update_wheel_grounding(delta: float) -> void:
 		if ground_ray.is_colliding():
 			var local_contact := to_local(ground_ray.get_collision_point())
 			target_height = clampf(local_contact.y + 0.43, 0.22, 0.68)
+		var wheel_bounce := 0.025 * clampf(absf(current_speed) / 12.0, 0.0, 1.0)
+		var axle_phase := 0.0 if index % 2 == 0 else PI
+		target_height += sin(suspension_phase + axle_phase) * wheel_bounce
 		wheel.position.y = lerpf(wheel.position.y, target_height, minf(1.0, delta * 16.0))
 
 func _update_transmission(delta: float, throttle: float) -> void:
@@ -586,12 +591,6 @@ func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> 
 		cabin_visual.position.y = lerpf(cabin_visual.position.y, 1.25 + suspension_bob * 0.7, minf(1.0, delta * 8.0))
 		cabin_visual.rotation.x = lerpf(cabin_visual.rotation.x, target_pitch * 0.65, minf(1.0, delta * 5.0))
 		cabin_visual.rotation.z = lerpf(cabin_visual.rotation.z, target_roll * 0.65, minf(1.0, delta * 5.0))
-	var wheel_bounce := 0.025 * clampf(absf(current_speed) / 12.0, 0.0, 1.0)
-	for wheel_index in range(wheel_nodes.size()):
-		var wheel := wheel_nodes[wheel_index]
-		var axle_phase := 0.0 if wheel_index % 2 == 0 else PI
-		var target_wheel_height := 0.43 + sin(suspension_phase + axle_phase) * wheel_bounce
-		wheel.position.y = lerpf(wheel.position.y, target_wheel_height, minf(1.0, delta * 9.0))
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
