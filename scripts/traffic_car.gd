@@ -144,6 +144,8 @@ func _update_driving_decision() -> void:
 	for light in cached_lights:
 		if not is_instance_valid(light):
 			continue
+		if absf(forward.dot(light.direction_axis.normalized())) < 0.8:
+			continue
 		var to_light: Vector3 = light.global_position - global_position
 		var ahead := to_light.dot(forward)
 		var lateral := absf(to_light.cross(forward).y)
