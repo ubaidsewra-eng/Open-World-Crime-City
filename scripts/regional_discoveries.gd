@@ -406,8 +406,12 @@ func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
 		for side in [-1.0, 1.0]:
 			var shoulder_offset := basis * Vector3(side * 3.85, 0.0, 0.0)
 			shoulder_transforms.append(Transform3D(scaled_basis, road_center + shoulder_offset))
-			var reflector_offset := basis * Vector3(side * 4.5, 0.34, -road_length * 0.5 + 8.0)
-			reflector_transforms.append(Transform3D(basis, road_center + reflector_offset))
+		var reflector_count := maxi(2, int(road_length / 24.0))
+		for reflector_index in range(reflector_count):
+			var reflector_z := -road_length * 0.5 + 12.0 + float(reflector_index) * 24.0
+			for side in [-1.0, 1.0]:
+				var reflector_offset := basis * Vector3(side * 4.5, 0.34, reflector_z)
+				reflector_transforms.append(Transform3D(basis, road_center + reflector_offset))
 		var gate_offset := basis * Vector3(0.0, 1.0, -22.0)
 		entrance_transforms.append(Transform3D(basis, site + gate_offset))
 	_add_multimesh_batch("DiscoveryHubConnectorRoads100", road_mesh, road_transforms, Color(0.12, 0.13, 0.14))
