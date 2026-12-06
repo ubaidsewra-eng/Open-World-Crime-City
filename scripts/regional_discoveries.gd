@@ -163,6 +163,67 @@ func _ready() -> void:
 	_build_regional_landmark_sets(points)
 	_build_site_signage(points)
 	_build_discovery_access_roads(points)
+	_build_regional_detail_scatter(points)
+
+
+func _build_regional_detail_scatter(points: Array[Dictionary]) -> void:
+	# 100 small, deterministic environmental details around each of 100 sites.
+	# The 10,000 instances are batched into 24 MultiMeshes for lower draw-call cost.
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.15
+	shrub_mesh.height = 2.3
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.9
+	rock_mesh.height = 1.35
+	var ground_mesh := SphereMesh.new()
+	ground_mesh.radius = 0.62
+	ground_mesh.height = 0.34
+	var shrub_colors := [
+		Color(0.15,0.32,0.16), Color(0.24,0.38,0.20),
+		Color(0.28,0.43,0.31), Color(0.36,0.45,0.24),
+		Color(0.34,0.39,0.20), Color(0.20,0.37,0.29),
+		Color(0.43,0.34,0.18), Color(0.42,0.48,0.22)
+	]
+	var rock_colors := [
+		Color(0.35,0.39,0.38), Color(0.43,0.46,0.43),
+		Color(0.48,0.43,0.36), Color(0.55,0.43,0.32),
+		Color(0.37,0.48,0.43), Color(0.39,0.43,0.37),
+		Color(0.55,0.43,0.29), Color(0.48,0.44,0.31)
+	]
+	var ground_colors := [
+		Color(0.28,0.43,0.19), Color(0.34,0.48,0.23),
+		Color(0.40,0.49,0.29), Color(0.48,0.40,0.25),
+		Color(0.24,0.48,0.36), Color(0.35,0.47,0.30),
+		Color(0.53,0.43,0.23), Color(0.49,0.53,0.27)
+	]
+	for region_index in range(8):
+		var shrubs: Array[Transform3D] = []
+		var rocks: Array[Transform3D] = []
+		var ground_details: Array[Transform3D] = []
+		for site_index in range(points.size()):
+			var point: Dictionary = points[site_index]
+			if int(point.region) != region_index:
+				continue
+			var site: Vector3 = point.position
+			for detail_index in range(100):
+				var angle := float(detail_index) * 2.399963229728653 + float(site_index) * 0.173
+				var radius := 9.0 + float((detail_index * 13 + site_index * 7) % 17)
+				var offset := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+				var scale_factor := 0.72 + float((detail_index * 11 + site_index * 3) % 7) * 0.09
+				var basis := Basis(Vector3.UP, angle).scaled(Vector3(scale_factor, scale_factor, scale_factor))
+				var transform := Transform3D(basis, site + offset)
+				match detail_index % 4:
+					0, 1:
+						shrubs.append(transform)
+					2:
+						rocks.append(transform)
+					3:
+						var flat_basis := Basis(Vector3.UP, angle).scaled(Vector3(scale_factor * 1.35, scale_factor, scale_factor * 1.35))
+						ground_details.append(Transform3D(flat_basis, site + offset + Vector3.UP * 0.12))
+		_add_multimesh_batch("Region%dShrubScatter" % region_index, shrub_mesh, shrubs, shrub_colors[region_index])
+		_add_multimesh_batch("Region%dRockScatter" % region_index, rock_mesh, rocks, rock_colors[region_index])
+		_add_multimesh_batch("Region%dGroundScatter" % region_index, ground_mesh, ground_details, ground_colors[region_index])
+
 
 func _make_material(tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
