@@ -37,3 +37,6 @@ jobs:
 
       - name: Audit business gameplay and save persistence
         run: godot --headless --path . --script res://tests/gameplay_audit.gd
+
+      - name: Audit achievement milestones and persistence
+        run: godot --headless --path . --script res://tests/achievement_audit.gd
