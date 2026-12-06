@@ -4,6 +4,7 @@ class_name CityTrafficLight
 @export var cycle_length := 14.0
 @export var green_length := 8.0
 @export var phase_offset := 0.0
+@export var direction_axis := Vector3.FORWARD
 var elapsed := 0.0
 var traffic_go := true
 var red_lamp: MeshInstance3D
