@@ -19,6 +19,14 @@ const MISSION_NAMES := [
 	"Pressure Point", "The Last Safe Route", "A New Arrangement"
 ]
 const MISSION_TYPES := ["ENTER_CAR", "DRIVE_DISTANCE", "DRIVE_TO", "ESCAPE_POLICE", "ON_FOOT", "COLLECT_CASH"]
+const AUTHORED_OPENING_MISSIONS := [
+	{"chapter":"THE FIRST SPARK","name":"A Ride Out of Trouble","type":"ENTER_CAR","target":Vector3(0,0,40),"brief":"A tense meeting goes wrong. Reach your red car and get moving before the street fills with trouble.","progress":"Reach your red car and enter the driver's seat","reward":450},
+	{"chapter":"THE FIRST SPARK","name":"The Safehouse Signal","type":"DRIVE_TO","target":Vector3(-40,0,40),"brief":"Your contact has gone quiet. Drive to the safehouse and find out what happened.","progress":"Drive to the safehouse marker","reward":600},
+	{"chapter":"THE FIRST SPARK","name":"A Message on Foot","type":"ON_FOOT","target":Vector3(40,0,40),"brief":"A courier left something at the bank. Leave your vehicle and reach the meeting point on foot.","progress":"Leave your car and reach the bank meeting point on foot","reward":650},
+	{"chapter":"DOCKSIDE DEBTS","name":"Cash on the Pavement","type":"COLLECT_CASH","target":Vector3(80,0,-80),"brief":"You need a little cash to settle an urgent debt. Collect cash around the city before returning to business.","progress":"Collect $100 in cash pickups","reward":700},
+	{"chapter":"DOCKSIDE DEBTS","name":"Lose the Tail","type":"ESCAPE_POLICE","target":Vector3(180,0,-220),"brief":"The deal attracts police attention. Trigger a pursuit, then break line of sight and escape.","progress":"Trigger a police pursuit, then escape and clear your wanted level","reward":900},
+	{"chapter":"NORTHSIDE PRESSURE","name":"The Long Run North","type":"DRIVE_DISTANCE","target":Vector3(0,0,-560),"brief":"A trusted driver needs you across town. Cover the distance in your car and reach the northside route.","progress":"Drive 250 metres in your car","reward":850}
+]
 
 var mission_index := 0
 var completed := false
@@ -81,10 +89,17 @@ func _build_campaign() -> void:
 			var ring := 120.0 + float((i * 83) % 430)
 			var angle := float(i) * 2.399963
 			point = Vector3(cos(angle) * ring, 0, sin(angle) * ring)
+		if i < AUTHORED_OPENING_MISSIONS.size():
+			var authored: Dictionary = AUTHORED_OPENING_MISSIONS[i]
+			point = authored["target"]
+			mission_titles.append("%02d. %s — %s" % [i + 1, authored["chapter"], authored["name"]])
+		else:
+			mission_titles.append("%02d. %s — %s" % [i + 1, CHAPTERS[chapter], MISSION_NAMES[chapter_mission]])
 		targets.append(point)
-		mission_titles.append("%02d. %s — %s" % [i + 1, CHAPTERS[chapter], MISSION_NAMES[chapter_mission]])
 
 func _objective_type() -> String:
+	if mission_index < AUTHORED_OPENING_MISSIONS.size():
+		return str(AUTHORED_OPENING_MISSIONS[mission_index]["type"])
 	return MISSION_TYPES[mission_index % MISSION_TYPES.size()]
 
 func _process(delta: float) -> void:
@@ -128,8 +143,12 @@ func _reset_objective_tracking() -> void:
 	cash_at_start = int(world.get("cash_total")) if world else 0
 
 func _advance() -> void:
+	var completed_index := mission_index
 	mission_index += 1
-	reward_earned.emit(150 + mission_index * 35)
+	var payout := 150 + mission_index * 35
+	if completed_index < AUTHORED_OPENING_MISSIONS.size():
+		payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
+	reward_earned.emit(payout)
 	if mission_index >= CAMPAIGN_LENGTH:
 		completed = true
 		if marker:
@@ -144,6 +163,8 @@ func _advance() -> void:
 	mission_updated.emit(mission_titles[mission_index], _progress_text())
 
 func _progress_text() -> String:
+	if mission_index < AUTHORED_OPENING_MISSIONS.size():
+		return str(AUTHORED_OPENING_MISSIONS[mission_index]["progress"])
 	match _objective_type():
 		"ENTER_CAR":
 			return "Enter your red car"
