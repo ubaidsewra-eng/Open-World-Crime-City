@@ -5,20 +5,55 @@ const GRID_MIN := -15
 const GRID_MAX := 15
 const GRID_STEP := 40.0
 const GRID_WIDTH := GRID_MAX - GRID_MIN + 1
+const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
+
+const REGION_CENTRES := [
+	Vector2(0, -1250), Vector2(1120, -1120),
+	Vector2(1250, 0), Vector2(1120, 1120),
+	Vector2(0, 1250), Vector2(-1120, 1120),
+	Vector2(-1250, 0), Vector2(-1120, -1120)
+]
+const LOOP_CORNERS := [
+	Vector2(-1000, -1000), Vector2(1000, -1000),
+	Vector2(1000, 1000), Vector2(-1000, 1000)
+]
+const SETTLEMENTS := [
+	Vector2(-82, -1230), Vector2(82, -1270),
+	Vector2(1060, -1150), Vector2(1175, -1050),
+	Vector2(1190, -70), Vector2(1310, 70),
+	Vector2(1050, 1110), Vector2(1180, 1180),
+	Vector2(-75, 1200), Vector2(80, 1300),
+	Vector2(-1150, 1050), Vector2(-1050, 1180),
+	Vector2(-1300, -70), Vector2(-1190, 75),
+	Vector2(-1190, -1180), Vector2(-1040, -1080)
+]
 
 var graph := AStar2D.new()
 var intersection_count := 0
 var road_link_count := 0
+var regional_waypoint_count := 0
+var regional_site_count := 0
+var highway_waypoint_count := 0
+var settlement_count := 0
 
 func _init() -> void:
 	_build_city_grid()
+	_build_outer_highway_loop()
+	_connect_city_to_outer_loop()
+	_build_regional_discovery_roads()
+	_build_settlement_access_nodes()
+	_build_facility_access_nodes()
 
 func _point_id(x_index: int, z_index: int) -> int:
 	return x_index * GRID_WIDTH + z_index
 
+func _connect(a: int, b: int) -> void:
+	if a != b and graph.has_point(a) and graph.has_point(b) and not graph.are_points_connected(a, b):
+		graph.connect_points(a, b, true)
+		road_link_count += 1
+
 func _build_city_grid() -> void:
-	# The physical city already has a 31 x 31 road grid. Mirror every
-	# intersection in the navigation graph so GPS can route along streets.
+	# The physical central city is a 31 x 31 grid at 40 metre spacing.
 	for x_index in range(GRID_WIDTH):
 		for z_index in range(GRID_WIDTH):
 			var world_x := float(x_index + GRID_MIN) * GRID_STEP
@@ -29,11 +64,105 @@ func _build_city_grid() -> void:
 		for z_index in range(GRID_WIDTH):
 			var here := _point_id(x_index, z_index)
 			if x_index + 1 < GRID_WIDTH:
-				graph.connect_points(here, _point_id(x_index + 1, z_index), true)
-				road_link_count += 1
+				_connect(here, _point_id(x_index + 1, z_index))
 			if z_index + 1 < GRID_WIDTH:
-				graph.connect_points(here, _point_id(x_index, z_index + 1), true)
-				road_link_count += 1
+				_connect(here, _point_id(x_index, z_index + 1))
+
+func _build_outer_highway_loop() -> void:
+	# Four sides, each divided into 20 navigable segments. Corners are shared
+	# by linking the end of each side to the beginning of the next.
+	var side_ids: Array[Array] = []
+	for side in range(4):
+		var ids: Array[int] = []
+		var start: Vector2 = LOOP_CORNERS[side]
+		var finish: Vector2 = LOOP_CORNERS[(side + 1) % 4]
+		for step in range(21):
+			var point_id := 6000 + side * 21 + step
+			var position := start.lerp(finish, float(step) / 20.0)
+			graph.add_point(point_id, position)
+			ids.append(point_id)
+			if step > 0:
+				_connect(ids[step - 1], point_id)
+			highway_waypoint_count += 1
+		side_ids.append(ids)
+	for side in range(4):
+		_connect(side_ids[side][20], side_ids[(side + 1) % 4][0])
+
+func _add_highway_spur(start: Vector2, finish: Vector2, first_id: int) -> void:
+	var previous_id := graph.get_closest_point(start)
+	for step in range(1, 11):
+		var point_id := first_id + step
+		var position := start.lerp(finish, float(step) / 10.0)
+		graph.add_point(point_id, position)
+		_connect(previous_id, point_id)
+		previous_id = point_id
+		highway_waypoint_count += 1
+	var finish_id := graph.get_closest_point(finish)
+	_connect(previous_id, finish_id)
+
+func _connect_city_to_outer_loop() -> void:
+	# Four existing cross-country highways continue from the central grid
+	# to the perimeter loop at the same cardinal access points.
+	_add_highway_spur(Vector2(0, -600), Vector2(0, -1000), 7000)
+	_add_highway_spur(Vector2(1000, 0), Vector2(600, 0), 7020)
+	_add_highway_spur(Vector2(0, 600), Vector2(0, 1000), 7040)
+	_add_highway_spur(Vector2(-1000, 0), Vector2(-600, 0), 7060)
+
+func _nearest_region_index(position: Vector2) -> int:
+	var best_index := 0
+	var best_distance := INF
+	for index in range(REGION_CENTRES.size()):
+		var distance := position.distance_squared_to(REGION_CENTRES[index])
+		if distance < best_distance:
+			best_distance = distance
+			best_index = index
+	return best_index
+
+func _build_regional_discovery_roads() -> void:
+	var hub_ids: Array[int] = []
+	for region_index in range(REGION_CENTRES.size()):
+		var hub_id := 2000 + region_index
+		var hub_position: Vector2 = REGION_CENTRES[region_index]
+		var loop_id := graph.get_closest_point(hub_position)
+		graph.add_point(hub_id, hub_position)
+		_connect(hub_id, loop_id)
+		hub_ids.append(hub_id)
+		road_link_count += 0
+	var discoveries := REGIONAL_DISCOVERIES_SCRIPT.get_points()
+	for site_index in range(discoveries.size()):
+		var site: Dictionary = discoveries[site_index]
+		var site_3d: Vector3 = site.position
+		var site_position := Vector2(site_3d.x, site_3d.z)
+		var region_index := int(site.region)
+		var hub_id := hub_ids[region_index]
+		var site_id := 3000 + site_index
+		graph.add_point(site_id, site_position)
+		var previous_id := site_id
+		for step in range(1, 11):
+			var waypoint_id := 4000 + site_index * 10 + step
+			var waypoint_position := site_position.lerp(REGION_CENTRES[region_index], float(step) / 11.0)
+			graph.add_point(waypoint_id, waypoint_position)
+			_connect(previous_id, waypoint_id)
+			previous_id = waypoint_id
+			regional_waypoint_count += 1
+		_connect(previous_id, hub_id)
+		regional_site_count += 1
+
+func _build_settlement_access_nodes() -> void:
+	for index in range(SETTLEMENTS.size()):
+		var settlement_id := 5000 + index
+		var position: Vector2 = SETTLEMENTS[index]
+		graph.add_point(settlement_id, position)
+		_connect(settlement_id, 2000 + _nearest_region_index(position))
+		settlement_count += 1
+
+func _build_facility_access_nodes() -> void:
+	var facilities := [Vector2(-1250, -245), Vector2(-1000, 1300)]
+	for index in range(facilities.size()):
+		var facility_id := 5200 + index
+		var position: Vector2 = facilities[index]
+		graph.add_point(facility_id, position)
+		_connect(facility_id, 2000 + _nearest_region_index(position))
 
 func get_route(start: Vector2, finish: Vector2) -> PackedVector2Array:
 	if graph.get_point_count() == 0:
@@ -49,3 +178,18 @@ func get_intersection_count() -> int:
 
 func get_road_link_count() -> int:
 	return road_link_count
+
+func get_regional_waypoint_count() -> int:
+	return regional_waypoint_count
+
+func get_regional_site_count() -> int:
+	return regional_site_count
+
+func get_highway_waypoint_count() -> int:
+	return highway_waypoint_count
+
+func get_settlement_count() -> int:
+	return settlement_count
+
+func get_total_navigation_points() -> int:
+	return graph.get_point_count()
