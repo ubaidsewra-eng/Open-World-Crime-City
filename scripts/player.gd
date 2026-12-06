@@ -61,6 +61,10 @@ var body_home_y := 0.9
 var camera_home_y := 1.55
 var weapon_home_position := Vector3(0.48, 1.12, -0.48)
 var mobile_controls: CanvasLayer
+var left_leg_pivot: Node3D
+var right_leg_pivot: Node3D
+var left_arm_pivot: Node3D
+var right_arm_pivot: Node3D
 
 func _ready() -> void:
 	name = "Player"
@@ -75,16 +79,14 @@ func _ready() -> void:
 	add_child(collider)
 	var body_mesh := MeshInstance3D.new()
 	player_body_mesh = body_mesh
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.4
-	mesh.height = 1.8
-	body_mesh.mesh = mesh
+	body_mesh.mesh = null
 	body_mesh.position.y = 0.9
 	body_home_y = 0.9
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.12, 0.28, 0.8)
 	body_mesh.material_override = mat
 	add_child(body_mesh)
+	_build_character_visuals()
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.55, 0)
@@ -260,11 +262,110 @@ func _update_movement_presentation(delta: float) -> void:
 	if grounded and horizontal_speed > 0.5:
 		lean_target = -clampf(horizontal_speed / sprint_speed, 0.0, 1.0) * 0.07
 	player_body_mesh.rotation.z = lerp_angle(player_body_mesh.rotation.z, lean_target, minf(1.0, delta * 9.0))
+	var limb_swing := stride * movement_ratio * (0.48 if not crouching else 0.18)
+	if not grounded:
+		limb_swing = -0.18
+	if dodge_timer > 0.0:
+		limb_swing = -0.65
+	if left_leg_pivot:
+		left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, limb_swing, minf(1.0, delta * 14.0))
+		right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, -limb_swing, minf(1.0, delta * 14.0))
+		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -limb_swing * 0.72, minf(1.0, delta * 12.0))
+		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, limb_swing * 0.72, minf(1.0, delta * 12.0))
 	var camera_bob := bob_amount * 0.45 - landing_bob * 0.35
 	camera_pivot.position.y = lerpf(camera_pivot.position.y, camera_home_y + camera_bob, minf(1.0, delta * 10.0))
 	if weapon_model:
 		var weapon_bob := bob_amount * 0.65
 		weapon_model.position.y = lerpf(weapon_model.position.y, weapon_home_position.y + weapon_bob, minf(1.0, delta * 12.0))
+
+
+func _build_character_visuals() -> void:
+	var jacket := _character_material(Color(0.055, 0.12, 0.24), 0.05)
+	var shirt := _character_material(Color(0.12, 0.34, 0.72), 0.0)
+	var pants := _character_material(Color(0.075, 0.09, 0.12), 0.0)
+	var skin := _character_material(Color(0.68, 0.47, 0.34), 0.0)
+	var shoes := _character_material(Color(0.025, 0.03, 0.04), 0.15)
+	var torso := MeshInstance3D.new()
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.27
+	torso_mesh.height = 0.82
+	torso.mesh = torso_mesh
+	torso.position.y = 0.12
+	torso.material_override = jacket
+	player_body_mesh.add_child(torso)
+
+	var chest := MeshInstance3D.new()
+	var chest_mesh := BoxMesh.new()
+	chest_mesh.size = Vector3(0.48, 0.22, 0.31)
+	chest.mesh = chest_mesh
+	chest.position = Vector3(0, 0.25, -0.015)
+	chest.material_override = shirt
+	player_body_mesh.add_child(chest)
+
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.17
+	head_mesh.height = 0.34
+	head.mesh = head_mesh
+	head.position.y = 0.68
+	head.material_override = skin
+	player_body_mesh.add_child(head)
+
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.176
+	hair_mesh.height = 0.18
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 0.79, 0.015)
+	hair.material_override = shoes
+	player_body_mesh.add_child(hair)
+
+	left_leg_pivot = _make_limb_pivot(Vector3(-0.145, -0.18, 0), 0.115, 0.68, pants)
+	right_leg_pivot = _make_limb_pivot(Vector3(0.145, -0.18, 0), 0.115, 0.68, pants)
+	player_body_mesh.add_child(left_leg_pivot)
+	player_body_mesh.add_child(right_leg_pivot)
+	left_arm_pivot = _make_limb_pivot(Vector3(-0.34, 0.38, 0), 0.095, 0.62, jacket)
+	right_arm_pivot = _make_limb_pivot(Vector3(0.34, 0.38, 0), 0.095, 0.62, jacket)
+	player_body_mesh.add_child(left_arm_pivot)
+	player_body_mesh.add_child(right_arm_pivot)
+
+	var left_hand := MeshInstance3D.new()
+	var hand_mesh := SphereMesh.new()
+	hand_mesh.radius = 0.09
+	left_hand.mesh = hand_mesh
+	left_hand.position = Vector3(0, -0.59, -0.01)
+	left_hand.material_override = skin
+	left_arm_pivot.add_child(left_hand)
+	var right_hand := left_hand.duplicate() as MeshInstance3D
+	right_arm_pivot.add_child(right_hand)
+
+	var belt := MeshInstance3D.new()
+	var belt_mesh := BoxMesh.new()
+	belt_mesh.size = Vector3(0.43, 0.09, 0.29)
+	belt.mesh = belt_mesh
+	belt.position.y = -0.25
+	belt.material_override = shoes
+	player_body_mesh.add_child(belt)
+
+func _make_limb_pivot(origin: Vector3, radius: float, length: float, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = origin
+	var limb := MeshInstance3D.new()
+	var limb_mesh := CapsuleMesh.new()
+	limb_mesh.radius = radius
+	limb_mesh.height = length
+	limb.mesh = limb_mesh
+	limb.position.y = -length * 0.43
+	limb.material_override = material
+	pivot.add_child(limb)
+	return pivot
+
+func _character_material(color: Color, metallic: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = 0.72
+	return material
 
 func set_driving(value: bool) -> void:
 	active = not value
