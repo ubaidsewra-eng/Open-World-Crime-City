@@ -162,6 +162,7 @@ func _ready() -> void:
 	add_child(tower_node)
 	_build_regional_landmark_sets(points)
 	_build_site_signage(points)
+	_build_discovery_access_roads(points)
 
 func _make_material(tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -358,3 +359,38 @@ func _build_site_signage(points: Array[Dictionary]) -> void:
 		add_child(sign_label)
 	_add_multimesh_batch("RegionalSiteSignPosts100", post_mesh, post_transforms, Color(0.16, 0.19, 0.20))
 	_add_multimesh_batch("RegionalSiteSignBoards100", board_mesh, board_transforms, Color(0.10, 0.24, 0.30))
+
+
+func _build_discovery_access_roads(points: Array[Dictionary]) -> void:
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(7.0, 0.14, 46.0)
+	var shoulder_mesh := BoxMesh.new()
+	shoulder_mesh.size = Vector3(0.75, 0.18, 46.0)
+	var reflector_mesh := BoxMesh.new()
+	reflector_mesh.size = Vector3(0.28, 0.65, 0.28)
+	var entrance_mesh := BoxMesh.new()
+	entrance_mesh.size = Vector3(0.42, 2.0, 0.42)
+	var road_transforms: Array[Transform3D] = []
+	var shoulder_transforms: Array[Transform3D] = []
+	var reflector_transforms: Array[Transform3D] = []
+	var entrance_transforms: Array[Transform3D] = []
+	for point in points:
+		var site: Vector3 = point.position
+		var region_index := int(point.region)
+		var center: Vector2 = REGIONS[region_index].center
+		var inward := Vector3(center.x - site.x, 0.0, center.y - site.z).normalized()
+		var yaw := atan2(inward.x, inward.z)
+		var basis := Basis(Vector3.UP, yaw)
+		var road_center := site + inward * 27.0 + Vector3.UP * 0.08
+		road_transforms.append(Transform3D(basis, road_center))
+		for side in [-1.0, 1.0]:
+			var shoulder_offset := basis * Vector3(side * 3.85, 0.0, 0.0)
+			shoulder_transforms.append(Transform3D(basis, road_center + shoulder_offset))
+			var reflector_offset := basis * Vector3(side * 4.5, 0.34, -18.0)
+			reflector_transforms.append(Transform3D(basis, road_center + reflector_offset))
+		var gate_offset := basis * Vector3(0.0, 1.0, -22.0)
+		entrance_transforms.append(Transform3D(basis, site + gate_offset))
+	_add_multimesh_batch("DiscoveryAccessRoads100", road_mesh, road_transforms, Color(0.12, 0.13, 0.14))
+	_add_multimesh_batch("DiscoveryRoadShoulders200", shoulder_mesh, shoulder_transforms, Color(0.43, 0.42, 0.36))
+	_add_multimesh_batch("DiscoveryRoadReflectors200", reflector_mesh, reflector_transforms, Color(0.95, 0.78, 0.32))
+	_add_multimesh_batch("DiscoveryEntrancePylons100", entrance_mesh, entrance_transforms, Color(0.18, 0.27, 0.29))
