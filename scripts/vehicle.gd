@@ -442,7 +442,7 @@ func _physics_process(delta: float) -> void:
 		var target_fov := lerpf(74.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 		camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
 		var chase_camera_target := Vector3(0.0, 3.4 + clampf(absf(current_speed) / maxf(1.0, max_speed) * 0.45, 0.0, 0.45), 7.5 + clampf(absf(current_speed) * 0.035, 0.0, 1.0))
-		var camera_target := Vector3(0.0, -0.12, -0.28) if first_person_view else chase_camera_target
+		var camera_target := Vector3(0.0, 0.02, -0.9) if first_person_view else chase_camera_target
 		camera.position = camera.position.lerp(camera_target, minf(1.0, delta * 3.5))
 		var camera_pitch := deg_to_rad(-2.0) if first_person_view else deg_to_rad(-17.0)
 		camera.rotation.x = lerpf(camera.rotation.x, camera_pitch, minf(1.0, delta * 3.5))
