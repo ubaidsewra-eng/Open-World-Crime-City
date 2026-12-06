@@ -7,6 +7,14 @@ func _initialize() -> void:
 	call_deferred("_run_audit")
 
 func _run_audit() -> void:
+	var map_script = load("res://scripts/world_map.gd")
+	if map_script == null or not map_script.can_instantiate():
+		_fail("World map script failed to compile")
+		return
+	var world_script = load("res://scripts/world.gd")
+	if world_script == null or not world_script.can_instantiate():
+		_fail("World builder script failed to compile")
+		return
 	var network = ROAD_NETWORK_SCRIPT.new()
 	var graph: AStar2D = network.graph
 	var ids: PackedInt64Array = graph.get_point_ids()
@@ -47,12 +55,26 @@ func _run_audit() -> void:
 				queue.append(next_id)
 	if visited.size() != ids.size():
 		var unreachable: Array[int] = []
+		var range_counts := {"trade_streets":0,"trade_sites":0,"homes":0,"estate_streets":0,"arterial":0,"other":0}
 		for point_id in ids:
-			if not visited.has(int(point_id)):
-				unreachable.append(int(point_id))
-				if unreachable.size() >= 20:
-					break
-		_fail("Disconnected GPS graph: " + str(ids.size() - visited.size()) + " nodes unreachable; examples=" + str(unreachable))
+			var id := int(point_id)
+			if visited.has(id):
+				continue
+			if id >= 22000 and id < 24000:
+				range_counts["trade_streets"] += 1
+			elif id >= 24000 and id < 25000:
+				range_counts["trade_sites"] += 1
+			elif id >= 28000 and id < 29000:
+				range_counts["estate_streets"] += 1
+			elif id >= 29000 and id < 30000:
+				range_counts["homes"] += 1
+			elif id >= 32000 and id < 35008:
+				range_counts["arterial"] += 1
+			else:
+				range_counts["other"] += 1
+			if unreachable.size() < 20:
+				unreachable.append(id)
+		_fail("Disconnected GPS graph: " + str(ids.size() - visited.size()) + " nodes unreachable; ranges=" + str(range_counts) + "; examples=" + str(unreachable))
 		return
 
 	for region_index in range(8):
