@@ -315,9 +315,12 @@ func _build_city_business_destinations() -> void:
 		var position := Vector2(-560.0 + float(column) * 124.0,side * (690.0 + float(row) * 42.0))
 		var node_id := 20900 + index
 		graph.add_point(node_id,position)
-		var nearest := graph.get_closest_point(position)
-		if nearest != node_id:
-			_connect(node_id,nearest)
+		# The physical civic access road reaches the north/south city-grid edge.
+		# Connect to that exact grid edge, not get_closest_point() after insertion
+		# (which would return the civic node itself and leave it isolated).
+		var grid_x := clampi(roundi(position.x / 40.0) + 15,0,30)
+		var grid_z := 30 if side > 0.0 else 0
+		_connect(node_id,_point_id(grid_x,grid_z))
 
 
 func get_city_business_destination_count() -> int:
