@@ -1570,6 +1570,12 @@ func _on_objective_progress_changed(progress: String) -> void:
 
 func _on_mission_retry_pressed() -> void:
 	if missions:
+		wanted_level = 0
+		escape_time = 0.0
+		if police_dispatch:
+			police_dispatch.clear_response(player.global_position if player else Vector3.ZERO)
+		if wanted_label:
+			wanted_label.text = "WANTED: CLEAR"
 		missions.retry_current_mission()
 
 func _on_player_died() -> void:
