@@ -104,6 +104,7 @@ var headlights_on := false
 var headlights_manual_override := false
 var tyre_condition := 100.0
 signal vehicle_health_changed(value: int)
+signal vehicle_destroyed
 
 func _ready() -> void:
 	_apply_handling_profile()
@@ -915,6 +916,7 @@ func take_damage(amount: int) -> void:
 		damage_smoke.emitting = health < 55
 	vehicle_health_changed.emit(health)
 	if health == 0:
+		vehicle_destroyed.emit()
 		current_speed = 0.0
 		if driver:
 			exit_vehicle()
