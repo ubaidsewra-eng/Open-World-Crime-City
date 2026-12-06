@@ -112,7 +112,7 @@ func _draw() -> void:
 		var marker := _world_to_map(Vector2(discovery_position.x, discovery_position.z), area, scale)
 		var region_center: Vector2 = REGIONAL_DISCOVERIES_SCRIPT.REGIONS[int(discovery.region)].center
 		var inward := (region_center - Vector2(discovery_position.x, discovery_position.z)).normalized()
-		var road_end := _world_to_map(region_center, area, scale)
+		var road_end := _world_to_map(region_center - inward * 18.0, area, scale)
 		draw_line(marker, road_end, Color(0.82, 0.76, 0.58, 0.85), 1.2)
 		draw_circle(marker, 2.8, Color(0.98, 0.78, 0.3))
 	# Outer region markers and names.
@@ -120,6 +120,13 @@ func _draw() -> void:
 		var point: Vector2 = _world_to_map(region.pos, area, scale)
 		draw_circle(point, 5.0, Color(1.0, 0.69, 0.24))
 		draw_string(ThemeDB.fallback_font, point + Vector2(7, -7), region.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.9, 0.7))
+	# The eight short radial connectors shown here match the physical regional access roads.
+	for region in REGION_POINTS:
+		var hub: Vector2 = region.pos
+		var radial := hub.normalized()
+		var spoke_start := _world_to_map(hub - radial * 180.0, area, scale)
+		var spoke_end := _world_to_map(hub + radial * 180.0, area, scale)
+		draw_line(spoke_start, spoke_end, Color(0.86, 0.78, 0.55, 0.9), 2.0)
 	# New regional transport facilities.
 	for facility in FACILITY_POINTS:
 		var facility_pos: Vector2 = _world_to_map(facility.pos, area, scale)
