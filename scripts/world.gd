@@ -464,6 +464,7 @@ func _build_expansion_world() -> void:
 	_build_regional_service_complexes()
 	_build_regional_ring_roads()
 	_build_regional_district_facilities()
+	_build_regional_trade_districts()
 	var regional_discoveries := REGIONAL_DISCOVERIES_SCRIPT.new()
 	regional_discoveries.name = "OneHundredRegionalDiscoveries"
 	add_child(regional_discoveries)
@@ -2483,6 +2484,115 @@ func _build_regional_district_facilities() -> void:
 		label.position = position + basis * Vector3(-14,4.1,-12.7)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(label)
+
+
+func _build_regional_trade_districts() -> void:
+	# Eight connected regional trade towns, each with 125 real commercial/industrial premises.
+	var region_names := ["PINEWOOD","MIRROR LAKE","REDSTONE","GRAND CANYON","SUNCOAST","SILVERMIST","DUSTLAND","GREENHAVEN"]
+	var sector_types := [
+		["TIMBER YARD","SAWMILL","FORESTRY SUPPLY","TRAIL EQUIPMENT","WOOD PRODUCTS"],
+		["COLD STORAGE","BOAT REPAIR","DAIRY PROCESSING","FISH PACKING","MARINA SUPPLY"],
+		["QUARRY OFFICE","AGGREGATE WORKS","HEAVY REPAIR","STONE CUTTING","MINE SUPPLY"],
+		["TOUR OPERATIONS","WATER DEPOT","CAMPER SERVICE","OUTDOOR SUPPLY","ROAD CONTRACTOR"],
+		["SEAFOOD MARKET","MARINE REPAIR","FERRY LOGISTICS","ICE PLANT","COASTAL SUPPLY"],
+		["WATER TESTING","WETLAND RESEARCH","PUMP WORKS","BOAT MAINTENANCE","RECYCLING DEPOT"],
+		["FREIGHT DEPOT","TRUCK REPAIR","FUEL DISTRIBUTION","TIRE SERVICE","WAREHOUSE"],
+		["GRAIN ELEVATOR","PRODUCE PACKING","FARM MACHINERY","SEED SUPPLY","COLD CHAIN"]
+	]
+	var district_colors := [
+		Color(0.49,0.38,0.25), Color(0.38,0.55,0.59), Color(0.48,0.46,0.42), Color(0.62,0.43,0.29),
+		Color(0.32,0.53,0.59), Color(0.39,0.52,0.43), Color(0.58,0.48,0.34), Color(0.46,0.55,0.34)
+	]
+	var building_mesh := BoxMesh.new()
+	building_mesh.size = Vector3(14,8,14)
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(14.8,0.18,14.8)
+	var sign_mesh := BoxMesh.new()
+	sign_mesh.size = Vector3(8,0.14,0.24)
+	var apron_mesh := BoxMesh.new()
+	apron_mesh.size = Vector3(16,0.12,7)
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(8,0.12,1)
+	for region_index in range(8):
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var district_center := Vector2(cos(angle),sin(angle)) * 850.0
+		var building_transforms: Array[Transform3D] = []
+		var roof_transforms: Array[Transform3D] = []
+		var sign_transforms: Array[Transform3D] = []
+		var apron_transforms: Array[Transform3D] = []
+		var road_transforms: Array[Transform3D] = []
+		# A 13-by-12 junction grid forms 25 connected streets in every trade town.
+		for grid_x in range(13):
+			var x_offset := -144.0 + float(grid_x) * 24.0
+			var road_position := Vector3(district_center.x + x_offset,0.04,district_center.y)
+			road_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1,1,264)),road_position))
+			_add_regional_road_collision(Vector3(8,0.3,264),road_position)
+		for grid_z in range(12):
+			var z_offset := -132.0 + float(grid_z) * 24.0
+			var road_position := Vector3(district_center.x,0.04,district_center.y + z_offset)
+			var road_basis := Basis(Vector3.UP,PI * 0.5)
+			road_transforms.append(Transform3D(road_basis.scaled(Vector3(1,1,288)),road_position))
+			_add_regional_road_collision(Vector3(8,0.3,288),road_position,PI * 0.5)
+		# Connect the town's outer street to the existing perimeter highway.
+		var access_start: Vector2
+		var access_end: Vector2
+		var access_yaw := 0.0
+		if absf(district_center.x) > absf(district_center.y):
+			var x_side := signf(district_center.x)
+			access_start = district_center + Vector2(x_side * 144.0,0)
+			access_end = Vector2(x_side * 1000.0,district_center.y)
+			access_yaw = PI * 0.5
+		else:
+			var z_side := signf(district_center.y)
+			access_start = district_center + Vector2(0,z_side * 132.0)
+			access_end = Vector2(district_center.x,z_side * 1000.0)
+		var access_delta := access_end - access_start
+		var access_mid := (access_start + access_end) * 0.5
+		var access_length := access_delta.length()
+		access_yaw = atan2(access_delta.x,access_delta.y)
+		var access_position := Vector3(access_mid.x,0.04,access_mid.y)
+		var access_basis := Basis(Vector3.UP,access_yaw)
+		road_transforms.append(Transform3D(access_basis.scaled(Vector3(1,1,access_length)),access_position))
+		_add_regional_road_collision(Vector3(12,0.3,access_length),access_position,access_yaw)
+		# 125 separately named premises per region: 1,000 new physical destinations.
+		for site_index in range(125):
+			var column := site_index % 12
+			var row := int(site_index / 12)
+			var local_x := -132.0 + float(column) * 24.0
+			var local_z := -120.0 + float(row) * 24.0
+			var site_position := Vector3(district_center.x + local_x,0,district_center.y + local_z)
+			var height := 7.0 + float(site_index % 4) * 2.0
+			var building_basis := Basis.IDENTITY.scaled(Vector3(1,height / 8.0,1))
+			building_transforms.append(Transform3D(building_basis,site_position + Vector3(0,height * 0.5,0)))
+			roof_transforms.append(Transform3D(Basis.IDENTITY,site_position + Vector3(0,height + 0.12,0)))
+			sign_transforms.append(Transform3D(Basis.IDENTITY,site_position + Vector3(0,2.8,7.12)))
+			apron_transforms.append(Transform3D(Basis.IDENTITY,site_position + Vector3(0,0.08,10.5)))
+			_add_regional_road_collision(Vector3(14,height,14),site_position + Vector3(0,height * 0.5,0))
+			_add_regional_road_collision(Vector3(16,0.3,7),site_position + Vector3(0,0.08,10.5))
+			var label := Label3D.new()
+			label.name = "TradePremise_%02d_%03d" % [region_index,site_index + 1]
+			label.text = sector_types[region_index][site_index % sector_types[region_index].size()] + " " + str(site_index + 1)
+			label.font_size = 9
+			label.outline_size = 3
+			label.pixel_size = 0.012
+			label.modulate = Color(1.0,0.94,0.78)
+			label.position = site_position + Vector3(0,height + 1.2,0)
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			add_child(label)
+		_add_world_multimesh_batch(region_names[region_index] + "TradeBuildings",building_mesh,building_transforms,district_colors[region_index])
+		_add_world_multimesh_batch(region_names[region_index] + "TradeRoofs",roof_mesh,roof_transforms,Color(0.17,0.19,0.2))
+		_add_world_multimesh_batch(region_names[region_index] + "TradeSigns",sign_mesh,sign_transforms,Color(0.12,0.2,0.23))
+		_add_world_multimesh_batch(region_names[region_index] + "LoadingAprons",apron_mesh,apron_transforms,Color(0.31,0.34,0.34))
+		_add_world_multimesh_batch(region_names[region_index] + "TradeStreetGrid",road_mesh,road_transforms,Color(0.065,0.075,0.085))
+		var district_label := Label3D.new()
+		district_label.text = region_names[region_index] + " TRADE DISTRICT"
+		district_label.font_size = 30
+		district_label.outline_size = 6
+		district_label.pixel_size = 0.012
+		district_label.modulate = Color(1.0,0.84,0.48)
+		district_label.position = Vector3(district_center.x,18,district_center.y - 158)
+		district_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(district_label)
 
 
 func _build_city_business_frontages() -> void:
