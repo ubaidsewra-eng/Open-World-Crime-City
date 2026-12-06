@@ -53,7 +53,7 @@ var dodge_cooldown := 0.0
 var dodge_direction := Vector3.FORWARD
 var fall_peak_speed := 0.0
 var player_collider: CollisionShape3D
-var player_body_mesh: MeshInstance3D
+var player_body_mesh: Node3D
 var crouching := false
 var movement_animation_time := 0.0
 var landing_bob := 0.0
@@ -78,15 +78,14 @@ func _ready() -> void:
 	collider.shape = capsule
 	collider.position.y = 0.9
 	add_child(collider)
-	var body_mesh := MeshInstance3D.new()
-	player_body_mesh = body_mesh
-	body_mesh.mesh = null
-	body_mesh.position.y = 0.9
+	# This is a transform-only parent for the procedural character parts.
+	# A MeshInstance3D with mesh=null caused repeated renderer errors every frame.
+	var body_root := Node3D.new()
+	body_root.name = "CharacterVisualRoot"
+	player_body_mesh = body_root
+	body_root.position.y = 0.9
 	body_home_y = 0.9
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12, 0.28, 0.8)
-	body_mesh.material_override = mat
-	add_child(body_mesh)
+	add_child(body_root)
 	_build_character_visuals()
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
