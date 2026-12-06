@@ -59,13 +59,20 @@ func set_custom_target(position: Vector3, display_name: String = "MAP WAYPOINT")
 func cycle_target() -> void:
 	if destinations.is_empty():
 		return
-	target_index = (target_index + 1) % destinations.size()
+	select_target((target_index + 1) % destinations.size())
+
+
+func select_target(index: int) -> bool:
+	if index < 0 or index >= destinations.size():
+		return false
+	target_index = index
 	target_name = str(destinations[target_index]["name"])
 	target_position = destinations[target_index]["position"]
 	_refresh_route()
 	marker.position = target_position + Vector3.UP * 0.25
 	marker.visible = true
 	target_changed.emit(target_name)
+	return true
 
 func clear_target() -> void:
 	target_index = -1
