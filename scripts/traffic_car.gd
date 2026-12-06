@@ -28,6 +28,15 @@ var lane_change_to := 0.0
 var lane_change_elapsed := 0.0
 var lane_change_wait := 2.0
 var lane_change_active := false
+var turn_cooldown := 0.0
+var turn_active := false
+var turn_elapsed := 0.0
+var turn_duration := 1.8
+var turn_start := Vector3.ZERO
+var turn_control_a := Vector3.ZERO
+var turn_control_b := Vector3.ZERO
+var turn_finish := Vector3.ZERO
+var turn_new_axis := Vector3.ZERO
 
 signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
@@ -183,8 +192,13 @@ func _process(delta: float) -> void:
 	if brake_lamp_left:
 		brake_lamp_left.visible = braking
 		brake_lamp_right.visible = braking
-	position += forward * current_speed * delta
-	_update_lane_change(delta, forward)
+	if turn_active:
+		_update_intersection_turn(delta)
+	else:
+		position += forward * current_speed * delta
+		_update_lane_change(delta, forward)
+		_try_start_intersection_turn()
+	turn_cooldown = maxf(0.0, turn_cooldown - delta)
 	# Keep avenue traffic circulating inside the expanded playable city.
 	if absf(position.z) > travel_limit:
 		position.z = -signf(position.z) * travel_limit
@@ -261,6 +275,56 @@ func _update_lane_change(delta: float, forward: Vector3) -> void:
 	global_position.z = lerpf(global_position.z, desired_position.z, minf(1.0, delta * 5.0))
 	if progress >= 1.0:
 		lane_change_active = false
+
+
+func _try_start_intersection_turn() -> void:
+	if turn_active or turn_cooldown > 0.0 or current_speed < 2.0:
+		return
+	var forward := travel_axis.normalized()
+	var intersection := global_position
+	intersection.x = roundf(global_position.x / 40.0) * 40.0
+	intersection.z = roundf(global_position.z / 40.0) * 40.0
+	var distance_to_crossing := (intersection - global_position).dot(forward)
+	if distance_to_crossing < 0.0 or distance_to_crossing > 4.5:
+		return
+	# Keep most vehicles straight; occasional cars take a proper 90-degree turn.
+	if rng.randf() > 0.16:
+		turn_cooldown = 2.0
+		return
+	var turn_sign := -1.0 if rng.randf() < 0.5 else 1.0
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	turn_new_axis = side * turn_sign
+	var right_of_new := Vector3(turn_new_axis.z, 0.0, -turn_new_axis.x)
+	turn_start = global_position
+	turn_finish = intersection + turn_new_axis * 12.0 + right_of_new * 2.5
+	turn_control_a = turn_start + forward * 5.0
+	turn_control_b = intersection + turn_new_axis * 5.0
+	turn_elapsed = 0.0
+	turn_active = true
+	lane_change_active = false
+
+func _update_intersection_turn(delta: float) -> void:
+	turn_elapsed += delta
+	var t := clampf(turn_elapsed / turn_duration, 0.0, 1.0)
+	var one_minus := 1.0 - t
+	var curve_position := turn_start * (one_minus * one_minus * one_minus)
+	curve_position += turn_control_a * (3.0 * one_minus * one_minus * t)
+	curve_position += turn_control_b * (3.0 * one_minus * t * t)
+	curve_position += turn_finish * (t * t * t)
+	global_position = curve_position
+	var tangent := turn_control_a - turn_start
+	tangent = (turn_control_a - turn_start) * (3.0 * one_minus * one_minus)
+	tangent += (turn_control_b - turn_control_a) * (6.0 * one_minus * t)
+	tangent += (turn_finish - turn_control_b) * (3.0 * t * t)
+	if tangent.length_squared() > 0.001:
+		rotation.y = atan2(-tangent.x, -tangent.z)
+	if t >= 1.0:
+		turn_active = false
+		travel_axis = turn_new_axis
+		start_position = turn_finish
+		lane_offset = 0.0
+		turn_cooldown = 24.0
+		rotation.y = atan2(-travel_axis.x, -travel_axis.z)
 
 func _on_near_miss_body_entered(body: Node3D) -> void:
 	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
