@@ -11,6 +11,7 @@ var destinations: Array[Dictionary] = []
 var target_index := -1
 var target_position := Vector3.ZERO
 var target_name := "NONE"
+var custom_target_index := -1
 var marker: MeshInstance3D
 var marker_time := 0.0
 var road_network: CityRoadNetwork
@@ -38,6 +39,21 @@ func _ready() -> void:
 
 func set_destinations(items: Array[Dictionary]) -> void:
 	destinations = items.duplicate(true)
+
+func set_custom_target(position: Vector3, display_name: String = "MAP WAYPOINT") -> void:
+	var entry := {"name": display_name, "position": position}
+	if custom_target_index >= 0 and custom_target_index < destinations.size():
+		destinations[custom_target_index] = entry
+	else:
+		destinations.append(entry)
+		custom_target_index = destinations.size() - 1
+	target_index = custom_target_index
+	target_name = display_name
+	target_position = position
+	_refresh_route()
+	marker.position = target_position + Vector3.UP * 0.25
+	marker.visible = true
+	target_changed.emit(target_name)
 
 func cycle_target() -> void:
 	if destinations.is_empty():
