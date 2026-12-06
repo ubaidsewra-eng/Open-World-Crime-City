@@ -148,7 +148,7 @@ func _run_audit() -> void:
 	# Exercise the real GPS component: custom map pins must route and reuse one slot.
 	var gps_test = GPS_SCRIPT.new()
 	gps_test.road_network = network
-	var gps_test_player := Node3D.new()
+	var gps_test_player := CharacterBody3D.new()
 	root.add_child(gps_test_player)
 	gps_test.player = gps_test_player
 	root.add_child(gps_test)
@@ -200,16 +200,39 @@ func _run_audit() -> void:
 		_fail("GPS ETA did not return a positive arrival estimate")
 		return
 	var instruction := gps_test.get_next_instruction()
-	if instruction not in ["STRAIGHT", "TURN LEFT", "TURN RIGHT", "TURN AROUND", "FINAL APPROACH"]:
+	if instruction.is_empty() or instruction == "NO DESTINATION":
 		_fail("GPS turn-by-turn instruction returned an invalid state: " + instruction)
+		return
+	var next_turn := gps_test.get_next_turn_direction()
+	if next_turn not in ["TURN LEFT", "TURN RIGHT", "NO TURN"]:
+		_fail("GPS upcoming turn direction returned an invalid state: " + next_turn)
+		return
+	var turn_distance := gps_test.get_next_instruction_distance()
+	if turn_distance < -1.0:
+		_fail("GPS upcoming turn distance returned an invalid negative value")
+		return
+	gps_test_player.velocity = Vector3.ZERO
+	var slow_eta := gps_test.get_eta_seconds()
+	gps_test_player.velocity = Vector3(0, 0, 8)
+	var moving_eta := gps_test.get_eta_seconds()
+	if moving_eta > slow_eta:
+		_fail("GPS ETA did not improve when the player moved faster")
 		return
 	var map_test = map_script.new()
 	root.add_child(map_test)
 	map_test.map_center = Vector2(100, 200)
+	map_test._set_zoom(2.0)
+	if not is_equal_approx(map_test.zoom_level, 2.0):
+		_fail("World map zoom control did not apply the requested zoom")
+		return
 	var test_area := Rect2(Vector2(20, 68), Vector2(960, 608))
-	var center_pixel: Vector2 = map_test._world_to_map(Vector2(100, 200), test_area, 0.25)
+	var center_pixel: Vector2 = map_test._world_to_map(Vector2(100, 200), test_area, 0.25 * map_test.zoom_level)
 	if center_pixel.distance_to(test_area.get_center()) > 0.01:
 		_fail("World map player-centred coordinate transform is incorrect")
+		return
+	var zoomed_pixel: Vector2 = map_test._world_to_map(Vector2(140, 200), test_area, 0.25 * map_test.zoom_level)
+	if zoomed_pixel.distance_to(test_area.get_center()).is_zero_approx():
+		_fail("World map zoom did not change map coordinate scale")
 		return
 	map_test.queue_free()
 	gps_test.queue_free()
