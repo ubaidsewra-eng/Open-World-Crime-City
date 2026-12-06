@@ -1581,9 +1581,15 @@ func _start_police_chase() -> void:
 
 func _build_dialogue_panel(layer: CanvasLayer) -> void:
 	dialogue_panel = PanelContainer.new()
-	dialogue_panel.position = Vector2(18, 520)
-	dialogue_panel.size = Vector2(620, 170)
-	dialogue_panel.custom_minimum_size = Vector2(620, 170)
+	dialogue_panel.set_anchor(SIDE_LEFT, 0.0)
+	dialogue_panel.set_anchor(SIDE_TOP, 1.0)
+	dialogue_panel.set_anchor(SIDE_RIGHT, 1.0)
+	dialogue_panel.set_anchor(SIDE_BOTTOM, 1.0)
+	dialogue_panel.offset_left = 18.0
+	dialogue_panel.offset_top = -178.0
+	dialogue_panel.offset_right = -18.0
+	dialogue_panel.offset_bottom = -18.0
+	dialogue_panel.custom_minimum_size = Vector2(0, 160)
 	dialogue_panel.visible = false
 	layer.add_child(dialogue_panel)
 	var content := VBoxContainer.new()
