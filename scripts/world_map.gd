@@ -187,7 +187,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton:
+		if event.button_index != MOUSE_BUTTON_LEFT:
+			return
 		if event.pressed:
 			map_pointer_down = true
 			map_dragged = false
@@ -240,7 +242,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.022, 0.035, 0.97), true)
 	draw_string(ThemeDB.fallback_font, Vector2(22, 48), "OPEN WORLD MAP  •  3.2 KM × 3.2 KM  •  ZOOM %.1fx" % zoom_level, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.8, 0.94, 1.0))
 	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
-	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0)
+	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
 	draw_rect(area, Color(0.12, 0.19, 0.16), true)
 	draw_rect(area, Color(0.35, 0.65, 0.68), false, 2.0)
 
