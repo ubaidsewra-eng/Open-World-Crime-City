@@ -4,6 +4,8 @@ An original open-world action driving prototype built with **Godot 4**. This is 
 
 ## Current prototype
 ## Driving systems
+- Each wheel now samples nearby ground independently with suspension travel, allowing wheel height to respond to uneven road surfaces.
+- Sustained high-speed handbrake slides gradually wear tyres; reduced tyre condition lowers available grip until repaired.
 - Automatic five-speed forward transmission with reverse gear and live RPM telemetry.
 - Opposite-pedal braking: pressing reverse while moving forward brakes first; reverse engages only near a stop.
 - Reverse speed limiter, brake lamps, reverse lamps, turn indicators, persistent hazard flashers and horn.
