@@ -2580,6 +2580,62 @@ func _start_gps() -> void:
 		var town_rotation := town_angle - PI * 0.5
 		var station_position := town_center + Vector2(27.0,16.0).rotated(town_rotation)
 		gps.destinations.append({"name": station_names[region_index] + " RAIL STATION", "position": Vector3(station_position.x,0,station_position.y)})
+	# Add every individual city storefront and civic premise as a searchable
+	# GPS address, matching the coordinates used by the road-network graph.
+	var city_business_index := 0
+	for city_x in range(-15, 15):
+		for city_z in range(-15, 15):
+			if city_business_index >= 900:
+				break
+			var business_position := Vector3(float(city_x) * 40.0 + 20.0, 0.0, float(city_z) * 40.0 + 20.0)
+			gps.destinations.append({
+				"name": "CITY BUSINESS %04d" % (city_business_index + 1),
+				"position": business_position
+			})
+			city_business_index += 1
+		if city_business_index >= 900:
+			break
+	for civic_index in range(100):
+		var civic_row := int(civic_index / 10)
+		var civic_column := civic_index % 10
+		var civic_side := -1.0 if civic_row % 2 == 0 else 1.0
+		var civic_position := Vector3(
+			-560.0 + float(civic_column) * 124.0,
+			0.0,
+			civic_side * (690.0 + float(civic_row) * 42.0)
+		)
+		gps.destinations.append({
+			"name": "CITY CIVIC PREMISE %03d" % (civic_index + 1),
+			"position": civic_position
+		})
+	var trade_region_names := ["PINEWOOD","MIRROR LAKE","REDSTONE","GRAND CANYON","SUNCOAST","SILVERMIST","DUSTLAND","GREENHAVEN"]
+	for region_index in range(8):
+		var trade_angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
+		var trade_center_address := Vector2(cos(trade_angle), sin(trade_angle)) * 850.0
+		for site_index in range(125):
+			var trade_column := site_index % 12
+			var trade_row := int(site_index / 12)
+			var trade_position := trade_center_address + Vector2(
+				-132.0 + float(trade_column) * 24.0,
+				-120.0 + float(trade_row) * 24.0
+			)
+			gps.destinations.append({
+				"name": "%s TRADE PREMISE %03d" % [trade_region_names[region_index], site_index + 1],
+				"position": Vector3(trade_position.x, 0.0, trade_position.y)
+			})
+		var estate_angle := trade_angle
+		var estate_center_address := Vector2(cos(estate_angle), sin(estate_angle)) * 1250.0
+		for home_index in range(125):
+			var home_column := home_index % 13
+			var home_row := int(home_index / 13)
+			var home_position := estate_center_address + Vector2(
+				-110.0 + float(home_column) * 20.0,
+				-90.0 + float(home_row) * 20.0
+			)
+			gps.destinations.append({
+				"name": "%s HOME %03d" % [estate_names[region_index], home_index + 1],
+				"position": Vector3(home_position.x, 0.0, home_position.y)
+			})
 	gps.target_changed.connect(_on_gps_target_changed)
 	gps.arrived.connect(_on_gps_arrived)
 	add_child(gps)
