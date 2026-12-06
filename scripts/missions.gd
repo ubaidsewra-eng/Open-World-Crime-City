@@ -241,6 +241,12 @@ func retry_current_mission() -> void:
 func _objective_status_text() -> String:
 	if completed:
 		return "CAMPAIGN COMPLETE"
+	var core := _objective_status_core()
+	var optional_hint := _optional_objective_hint()
+	var career := "CAREER: %d MISSIONS • %d STARS • STREAK %d • BEST %d" % [int(campaign_stats["completed"]), int(campaign_stats["stars"]), int(campaign_stats["streak"]), int(campaign_stats["best_streak"])]
+	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career
+
+func _objective_status_core() -> String:
 	match _objective_type():
 		"ENTER_CAR":
 			return "STATUS: FIND YOUR VEHICLE"
@@ -259,6 +265,19 @@ func _objective_status_text() -> String:
 			var current_cash := int(world.get("cash_total")) if world else cash_at_start
 			return "CASH COLLECTED: $%d / $100" % maxi(0, current_cash - cash_at_start)
 	return "FOLLOW THE GREEN MARKER"
+
+func _optional_objective_hint() -> String:
+	if mission_index < AUTHORED_OPENING_MISSIONS.size():
+		match str(AUTHORED_OPENING_MISSIONS[mission_index]["type"]):
+			"COLLECT_CASH":
+				return "Collect $200 total for an extra $350"
+			"ESCAPE_POLICE":
+				return "Keep wanted level at 2 stars or less; escape within 150s"
+			"DRIVE_DISTANCE":
+				return "Finish within 150s and protect your vehicle"
+			_:
+				return "Complete within 120 seconds for an extra $350"
+	return "Complete within 150 seconds on your first attempt for an extra $350"
 
 func _optional_objective_complete() -> bool:
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
@@ -369,6 +388,8 @@ func _advance() -> void:
 	campaign_stats["streak"] = int(campaign_stats["streak"]) + 1
 	campaign_stats["best_streak"] = maxi(int(campaign_stats["best_streak"]), int(campaign_stats["streak"]))
 	campaign_stats["stars"] = int(campaign_stats["stars"]) + stars
+	if stars == 3:
+		campaign_stats["perfect"] = int(campaign_stats["perfect"]) + 1
 	campaign_stats["bonus_cash"] = int(campaign_stats["bonus_cash"]) + bonus
 	campaign_stats_changed.emit(campaign_stats.duplicate(true))
 	last_result_summary = "LAST RESULT: %d/3 STARS • %s • +$%d BONUS" % [stars, "OPTIONAL OBJECTIVE COMPLETE" if optional_complete else "MAIN OBJECTIVE COMPLETE", bonus]
