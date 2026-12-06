@@ -204,7 +204,7 @@ func _gui_input(event: InputEvent) -> void:
 		if event.position.distance_to(map_press_position) > 5.0:
 			map_dragged = true
 		if map_dragged:
-			map_center -= event.relative / maxf(scale, 0.0001)
+			map_center = (map_center - event.relative / maxf(scale, 0.0001)).clamp(Vector2(-WORLD_HALF, -WORLD_HALF), Vector2(WORLD_HALF, WORLD_HALF))
 			queue_redraw()
 			accept_event()
 		return
@@ -223,7 +223,7 @@ func _gui_input(event: InputEvent) -> void:
 		if event.position.distance_to(map_press_position) > 5.0:
 			map_dragged = true
 		if map_dragged:
-			map_center -= event.relative / maxf(scale, 0.0001)
+			map_center = (map_center - event.relative / maxf(scale, 0.0001)).clamp(Vector2(-WORLD_HALF, -WORLD_HALF), Vector2(WORLD_HALF, WORLD_HALF))
 			queue_redraw()
 			accept_event()
 
@@ -552,6 +552,10 @@ func _draw() -> void:
 		var player_pos: Vector2 = _world_to_map(Vector2(world.player.global_position.x, world.player.global_position.z), area, scale)
 		draw_circle(player_pos, 7.0, Color(0.18, 1.0, 0.43))
 		draw_arc(player_pos, 11.0, 0.0, TAU, 32, Color.WHITE, 1.5)
+		var player_forward := -world.player.global_transform.basis.z
+		var heading_end := player_pos + Vector2(player_forward.x, player_forward.z).normalized() * 22.0 * zoom_level
+		draw_line(player_pos, heading_end, Color.WHITE, 2.2)
+		draw_circle(heading_end, 2.6, Color.WHITE)
 	# Draw the authoritative road graph last so illustrative district
 	# boundaries and POI connectors cannot obscure the navigable streets.
 	if world and world.gps and world.gps.road_network:
