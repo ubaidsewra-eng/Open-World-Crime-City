@@ -25,3 +25,6 @@ jobs:
 
       - name: Run the game briefly in headless mode
         run: godot --headless --path . --quit-after 5
+
+      - name: Audit world bounds and complete GPS connectivity
+        run: godot --headless --path . --script res://tests/map_audit.gd
