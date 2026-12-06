@@ -451,3 +451,12 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Updated the full-screen map to show each settlement's local streets and the two transport-facility access roads.
 - The navigation graph now represents the local settlement streets instead of treating each settlement as one isolated destination point.
 - These changes improve map and GPS connectivity; vehicle lane-following, curved terrain roads and full Android traversal testing remain outstanding.
+
+## Regional settlement street-loop expansion
+- Expanded all 16 outer settlements with a closed eight-segment perimeter road loop.
+- Added four feeder links per settlement connecting the existing north, south, east and west streets to the new loop.
+- Added collision geometry for all 192 new road sections, making the loops physically drivable.
+- Added 128 GPS graph nodes and 192 links so navigation can follow the loop streets and feeder junctions.
+- Added 256 crosswalk stripe elements at the four feeder connections in each settlement.
+- Updated the full-screen map to display the new loops and feeder roads.
+- The new roads extend the existing village layouts; they do not add new settlement names or claim that all regional terrain roads are complete.
