@@ -138,7 +138,7 @@ func _process(delta: float) -> void:
 		var xp_goal := player_level * 500
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
 	if business_label and business_manager:
-		business_label.text = business_manager.get_summary() + " | B BUY / U UPGRADE / C COLLECT"
+		business_label.text = business_manager.get_summary() + " | B BUY / U UPGRADE / C COLLECT / H STAFF / O STOCK / K DELIVERY"
 	if side_job_label:
 		if side_jobs and side_jobs.active:
 			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
