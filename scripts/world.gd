@@ -1457,6 +1457,8 @@ func _spawn_player() -> void:
 	player.ammo_changed.connect(_on_ammo_changed)
 	player.weapon_changed.connect(_on_weapon_changed)
 	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
+	if car.has_signal("vehicle_destroyed"):
+		car.vehicle_destroyed.connect(_on_mission_vehicle_destroyed)
 	add_child(player)
 
 func _spawn_city_life() -> void:
@@ -1588,6 +1590,10 @@ func _on_mission_retry_pressed() -> void:
 func _on_player_died() -> void:
 	if missions:
 		missions.fail_current_mission("YOU WERE TAKEN DOWN")
+
+func _on_mission_vehicle_destroyed() -> void:
+	if missions and player and car and car.get("driver") == player:
+		missions.fail_current_mission("YOUR VEHICLE WAS DESTROYED")
 
 func _on_mission_reward(amount: int) -> void:
 	cash_total += amount
