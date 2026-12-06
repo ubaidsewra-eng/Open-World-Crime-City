@@ -116,7 +116,7 @@ func _populate_destination_options(query: String) -> void:
 		destination_picker.set_item_disabled(0, true)
 	elif matched_count > result_limit:
 		destination_picker.add_item("REFINE SEARCH TO NARROW RESULTS")
-		destination_picker.set_item_disabled(destination_picker.item_count - 1, true)
+		destination_picker.set_item_disabled(destination_picker.get_item_count() - 1, true)
 
 func _on_destination_selected(option_index: int) -> void:
 	if world == null or world.gps == null:
