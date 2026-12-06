@@ -560,3 +560,6 @@ The drivable vehicle controller supports five selectable-by-configuration handli
 - Four animated hinged door visuals can be opened and closed while driving (keyboard 9 or the mobile DOORS control).
 - Vehicle body and cabin visuals progressively compress as health falls; repair restores their undamaged shape.
 - Damage deformation is visual-only and adds no extra collision bodies.
+
+- Garage vehicle display now assigns selected vehicles to separate marked service-pad slots instead of stacking them at one point.
+- Driving status now reports fuel, tyre condition, body health, door state, engine state and driving assists.
