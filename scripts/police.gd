@@ -9,6 +9,9 @@ var attack_cooldown := 0.0
 var health := 100
 var search_position := Vector3.ZERO
 var search_timer := 0.0
+var hit_reaction_timer := 0.0
+var body_visual: MeshInstance3D
+var base_material: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("city_police")
@@ -18,9 +21,10 @@ func _ready() -> void:
 	mesh.height = 1.8
 	body.mesh = mesh
 	body.position.y = 0.9
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.05, 0.12, 0.55)
-	body.material_override = mat
+	body_visual = body
+	base_material = StandardMaterial3D.new()
+	base_material.albedo_color = Color(0.05, 0.12, 0.55)
+	body.material_override = base_material
 	add_child(body)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -32,6 +36,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
+	if body_visual:
+		body_visual.scale = Vector3.ONE * (1.0 + sin(Time.get_ticks_msec() * 0.025) * 0.035) if hit_reaction_timer > 0.0 else Vector3.ONE
 	if target != null and not is_instance_valid(target):
 		target = null
 	if target == null:
@@ -74,7 +81,17 @@ func begin_search(position_to_search: Vector3) -> void:
 	search_position = position_to_search
 	search_timer = 7.0
 
+func set_combat_target(attacker: Node3D) -> void:
+	if is_instance_valid(attacker):
+		target = attacker
+		search_timer = 0.0
+		speed = 12.5
+		hit_reaction_timer = 0.22
+
 func take_damage(amount: int) -> void:
-	health -= amount
+	health = maxi(0, health - maxi(0, amount))
+	hit_reaction_timer = 0.22
+	if body_visual:
+		body_visual.scale = Vector3(1.12, 0.88, 1.12)
 	if health <= 0:
 		queue_free()
