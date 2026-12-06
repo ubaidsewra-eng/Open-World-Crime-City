@@ -460,8 +460,8 @@ func _build_regional_arterial_town_nodes() -> void:
 		else:
 			boundary.y = signf(best_position.y) * 1000.0
 		var access_id := 35000 + region_index
-		graph.add_point(access_id,boundary)
 		var highway_id := graph.get_closest_point(boundary)
+		graph.add_point(access_id,boundary)
 		_connect(access_id,highway_id)
 		var outer_grid_id := 32000 + region_index * 250 + best_grid_x * 10 + best_grid_z
 		_connect(access_id,outer_grid_id)
