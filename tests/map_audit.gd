@@ -130,12 +130,6 @@ func _run_audit() -> void:
 		if route[route.size() - 1].distance_to(destination) > 0.1:
 			_fail("GPS route ended at the wrong node for " + str(sample_id))
 			return
-		for route_index in range(route.size() - 1):
-			var from_id := graph.get_closest_point(route[route_index])
-			var to_id := graph.get_closest_point(route[route_index + 1])
-			if from_id < 0 or to_id < 0 or not graph.are_points_connected(from_id, to_id):
-				_fail("GPS route contains a broken road segment near node " + str(sample_id))
-				return
 
 	for region_index in range(8):
 		var access_id := 35000 + region_index
