@@ -38,6 +38,12 @@ var engine_temperature := 35.0
 var weather_mode := 0
 var overheating := false
 var wheel_nodes: Array[MeshInstance3D] = []
+var front_wheel_nodes: Array[MeshInstance3D] = []
+var body_visual: MeshInstance3D
+var cabin_visual: MeshInstance3D
+var camera_pivot: Node3D
+var previous_horizontal_velocity := Vector3.ZERO
+var suspension_phase := 0.0
 var nitro_particles: CPUParticles3D
 var damage_smoke: CPUParticles3D
 var drift_particles: CPUParticles3D
@@ -72,6 +78,7 @@ func _ready() -> void:
 	box.size = Vector3(2.0, 0.8, 4.0)
 	car_mesh.mesh = box
 	car_mesh.position.y = 0.65
+	body_visual = car_mesh
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
 	paint.metallic = 0.55
@@ -83,6 +90,7 @@ func _ready() -> void:
 	cabin_mesh.size = Vector3(1.55, 0.65, 1.8)
 	cabin.mesh = cabin_mesh
 	cabin.position = Vector3(0, 1.25, -0.15)
+	cabin_visual = cabin
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.08, 0.16, 0.2, 0.8)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -103,6 +111,8 @@ func _ready() -> void:
 			wheel.material_override = wheel_mat
 			add_child(wheel)
 			wheel_nodes.append(wheel)
+			if axle == -1:
+				front_wheel_nodes.append(wheel)
 	var lamp_mat := StandardMaterial3D.new()
 	front_lamp_material = lamp_mat
 	lamp_mat.albedo_color = Color(1.0, 0.92, 0.68)
@@ -242,13 +252,13 @@ func _ready() -> void:
 	damage_sparks.position = Vector3(0, 0.8, 1.7)
 	damage_sparks.emitting = false
 	add_child(damage_sparks)
-	var pivot := Node3D.new()
-	pivot.position = Vector3(0, 1.6, 0)
-	add_child(pivot)
+	camera_pivot = Node3D.new()
+	camera_pivot.position = Vector3(0, 1.6, 0)
+	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 3.4, 7.5)
 	camera.rotation_degrees.x = -17
-	pivot.add_child(camera)
+	camera_pivot.add_child(camera)
 
 func _make_indicator(at: Vector3) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
@@ -357,8 +367,13 @@ func _physics_process(delta: float) -> void:
 		reverse_lamp_right.visible = current_speed < -0.5
 	for wheel in wheel_nodes:
 		wheel.rotate_x(current_speed * delta / 0.43)
+	for wheel in front_wheel_nodes:
+		wheel.rotation.y = -steering_input * 0.42
 	if camera:
-		camera.fov = lerpf(75.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
+		var target_fov := lerpf(74.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
+		camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
+		var camera_target := Vector3(0.0, 3.4 + clampf(absf(current_speed) / maxf(1.0, max_speed) * 0.45, 0.0, 0.45), 7.5 + clampf(absf(current_speed) * 0.035, 0.0, 1.0))
+		camera.position = camera.position.lerp(camera_target, minf(1.0, delta * 2.8))
 	steering_input = move_toward(steering_input, steer, steering_response * delta)
 	if absf(current_speed) > 0.5:
 		var speed_ratio := clampf(absf(current_speed) / 12.0, 0.0, 1.0)
@@ -383,14 +398,33 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	var impact_speed := absf(current_speed)
+	var horizontal_acceleration := (Vector3(velocity.x, 0.0, velocity.z) - previous_horizontal_velocity) / maxf(delta, 0.0001)
+	previous_horizontal_velocity = Vector3(velocity.x, 0.0, velocity.z)
+	_update_vehicle_visuals(delta, horizontal_acceleration)
 	move_and_slide()
 	if get_slide_collision_count() > 0 and impact_speed > 9.0 and collision_lock <= 0.0:
 		take_damage(int(impact_speed * 1.2))
 		current_speed *= 0.55
 		lateral_velocity *= 0.35
+		previous_horizontal_velocity *= 0.25
 		collision_lock = 0.8
 	elif get_slide_collision_count() > 0:
 		lateral_velocity *= 0.5
+
+func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
+	suspension_phase += delta * (5.0 + absf(current_speed) * 0.18)
+	var suspension_bob := sin(suspension_phase) * 0.018 * clampf(absf(current_speed) / 8.0, 0.0, 1.0)
+	var local_accel := global_transform.basis.inverse() * horizontal_acceleration
+	var target_pitch := clampf(local_accel.z * 0.006, -0.09, 0.09)
+	var target_roll := clampf(-local_accel.x * 0.007 - steering_input * clampf(absf(current_speed) / 22.0, 0.0, 1.0) * 0.08, -0.13, 0.13)
+	if body_visual:
+		body_visual.position.y = lerpf(body_visual.position.y, 0.65 + suspension_bob, minf(1.0, delta * 8.0))
+		body_visual.rotation.x = lerpf(body_visual.rotation.x, target_pitch, minf(1.0, delta * 5.0))
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, target_roll, minf(1.0, delta * 5.0))
+	if cabin_visual:
+		cabin_visual.position.y = lerpf(cabin_visual.position.y, 1.25 + suspension_bob * 0.7, minf(1.0, delta * 8.0))
+		cabin_visual.rotation.x = lerpf(cabin_visual.rotation.x, target_pitch * 0.65, minf(1.0, delta * 5.0))
+		cabin_visual.rotation.z = lerpf(cabin_visual.rotation.z, target_roll * 0.65, minf(1.0, delta * 5.0))
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
@@ -455,6 +489,7 @@ func exit_vehicle() -> void:
 	current_speed = 0.0
 	lateral_velocity = Vector3.ZERO
 	steering_input = 0.0
+	previous_horizontal_velocity = Vector3.ZERO
 	old_driver.global_position = global_position + global_transform.basis.x * 2.0 + Vector3.UP * 0.2
 	old_driver.set_driving(false)
 	var player_camera := old_driver.get_node_or_null("CameraPivot/Camera3D")
