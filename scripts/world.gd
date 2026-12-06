@@ -2686,24 +2686,26 @@ func _build_regional_residential_estates() -> void:
 
 
 func _build_regional_arterial_and_rail_network() -> void:
-	# Eight transit towns complete the regional road grid: 2,000 junctions and 3,720 links.
+	# Eight new regional transit towns: 2,000 road junctions and 3,720 connected street links.
 	var station_names := ["PINEWOOD CENTRAL","MIRROR LAKE EXCHANGE","REDSTONE TERMINAL","CANYON GATE STATION","SUNCOAST CENTRAL","SILVERMIST EXCHANGE","DUSTLAND TERMINAL","GREENHAVEN CENTRAL"]
-	var road_mesh_vertical := BoxMesh.new()
-	road_mesh_vertical.size = Vector3(8,0.12,216)
-	var road_mesh_horizontal := BoxMesh.new()
-	road_mesh_horizontal.size = Vector3(576,0.12,8)
-	var dash_mesh_vertical := BoxMesh.new()
-	dash_mesh_vertical.size = Vector3(0.22,0.045,3.0)
-	var dash_mesh_horizontal := BoxMesh.new()
-	dash_mesh_horizontal.size = Vector3(3.0,0.045,0.22)
+	var road_vertical_mesh := BoxMesh.new()
+	road_vertical_mesh.size = Vector3(8,0.12,144)
+	var road_horizontal_mesh := BoxMesh.new()
+	road_horizontal_mesh.size = Vector3(432,0.12,8)
+	var dash_vertical_mesh := BoxMesh.new()
+	dash_vertical_mesh.size = Vector3(0.22,0.045,3.0)
+	var dash_horizontal_mesh := BoxMesh.new()
+	dash_horizontal_mesh.size = Vector3(3.0,0.045,0.22)
 	var station_mesh := BoxMesh.new()
-	station_mesh.size = Vector3(14,8,12)
+	station_mesh.size = Vector3(12,8,12)
 	var station_roof_mesh := BoxMesh.new()
-	station_roof_mesh.size = Vector3(18,0.7,16)
+	station_roof_mesh.size = Vector3(14,0.6,14)
 	var platform_mesh := BoxMesh.new()
-	platform_mesh.size = Vector3(72,0.65,4.5)
+	platform_mesh.size = Vector3(4.5,0.65,72)
 	var canopy_mesh := BoxMesh.new()
-	canopy_mesh.size = Vector3(76,0.65,24)
+	canopy_mesh.size = Vector3(24,0.65,76)
+	var support_mesh := BoxMesh.new()
+	support_mesh.size = Vector3(0.8,8,0.8)
 	var rail_mesh := BoxMesh.new()
 	rail_mesh.size = Vector3(0.32,0.55,1.0)
 	var sleeper_mesh := BoxMesh.new()
@@ -2716,70 +2718,54 @@ func _build_regional_arterial_and_rail_network() -> void:
 	var station_roofs: Array[Transform3D] = []
 	var station_platforms: Array[Transform3D] = []
 	var station_canopies: Array[Transform3D] = []
-	var station_signs: Array[Transform3D] = []
 	var station_supports: Array[Transform3D] = []
 	var rail_transforms: Array[Transform3D] = []
 	var sleeper_transforms: Array[Transform3D] = []
-	var centers: Array[Vector2] = []
-	var rotations: Array[float] = []
+	var town_centers: Array[Vector2] = []
+	var region_angles: Array[float] = []
 	for region_index in range(8):
-		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
-		var center := Vector2(cos(angle),sin(angle)) * 1050.0
+		var angle := -PI * 0.5 + float(region_index) * PI / 4.0
+		var center := Vector2(cos(angle),sin(angle)) * 900.0
 		var rotation := angle - PI * 0.5
 		var basis := Basis(Vector3.UP,rotation)
-		centers.append(center)
-		rotations.append(rotation)
-		# 25 columns by 10 rows = 250 GPS junctions per regional transit town.
+		town_centers.append(center)
+		region_angles.append(angle)
+		# 25 columns by 10 rows, with real 18 m x 16 m street spacing.
 		for grid_x in range(25):
-			var local_x := -288.0 + float(grid_x) * 24.0
+			var local_x := -216.0 + float(grid_x) * 18.0
 			var world_position := center + Vector2(local_x,0).rotated(rotation)
 			var road_position := Vector3(world_position.x,0.045,world_position.y)
 			vertical_roads.append(Transform3D(basis,road_position))
-			_add_regional_road_collision(Vector3(8,0.3,216),road_position,rotation)
-			for dash_index in range(7):
-				var local_z := -90.0 + float(dash_index) * 30.0
+			_add_regional_road_collision(Vector3(8,0.3,144),road_position,rotation)
+			for dash_index in range(5):
+				var local_z := -54.0 + float(dash_index) * 27.0
 				var dash_world := center + Vector2(local_x,local_z).rotated(rotation)
 				vertical_dashes.append(Transform3D(basis,Vector3(dash_world.x,0.13,dash_world.y)))
 		for grid_z in range(10):
-			var local_z := -108.0 + float(grid_z) * 24.0
+			var local_z := -72.0 + float(grid_z) * 16.0
 			var world_position := center + Vector2(0,local_z).rotated(rotation)
 			var road_position := Vector3(world_position.x,0.045,world_position.y)
 			horizontal_roads.append(Transform3D(basis,road_position))
-			_add_regional_road_collision(Vector3(576,0.3,8),road_position,rotation)
-			for dash_index in range(19):
-				var local_x := -270.0 + float(dash_index) * 30.0
+			_add_regional_road_collision(Vector3(432,0.3,8),road_position,rotation)
+			for dash_index in range(15):
+				var local_x := -196.0 + float(dash_index) * 28.0
 				var dash_world := center + Vector2(local_x,local_z).rotated(rotation)
 				horizontal_dashes.append(Transform3D(basis,Vector3(dash_world.x,0.13,dash_world.y)))
-		# A passenger station sits beside the central rail platform, with a direct road spur.
-		var station_local := Vector2(36,0)
-		var station_position_2d := center + station_local.rotated(rotation)
-		var station_position := Vector3(station_position_2d.x,0,station_position_2d.y)
-		var station_basis := basis
-		station_buildings.append(Transform3D(station_basis,station_position + Vector3.UP * 4.0))
-		station_roofs.append(Transform3D(station_basis,station_position + Vector3.UP * 8.35))
+		# A small station building occupies a block beside the two passenger platforms.
+		var station_local := Vector2(27,16)
+		var station_2d := center + station_local.rotated(rotation)
+		var station_position := Vector3(station_2d.x,0,station_2d.y)
+		station_buildings.append(Transform3D(basis,station_position + Vector3.UP * 4.0))
+		station_roofs.append(Transform3D(basis,station_position + Vector3.UP * 8.3))
+		_add_regional_road_collision(Vector3(12,8,12),station_position + Vector3.UP * 4.0,rotation)
 		for side in [-1.0,1.0]:
-			var platform_2d := center + Vector2(0,side * 10.0).rotated(rotation)
-			station_platforms.append(Transform3D(station_basis,Vector3(platform_2d.x,0.35,platform_2d.y)))
-		station_canopies.append(Transform3D(station_basis,Vector3(center.x,8.5,center.y)))
-		for side in [-1.0,1.0]:
-			for support_x in [-32.0,32.0]:
-				var support_2d := center + Vector2(support_x,side * 10.0).rotated(rotation)
-				station_supports.append(Transform3D(station_basis,Vector3(support_2d.x,4.2,support_2d.y)))
-		var sign_2d := center + Vector2(36,10).rotated(rotation)
-		station_signs.append(Transform3D(station_basis,Vector3(sign_2d.x,12.0,sign_2d.y)))
-		var spur_mid_2d := center + Vector2(18,0).rotated(rotation)
-		var spur_position := Vector3(spur_mid_2d.x,0.045,spur_mid_2d.y)
-		var spur_basis := Basis(Vector3.UP,rotation + PI * 0.5)
-		var spur_mesh := BoxMesh.new()
-		spur_mesh.size = Vector3(36,0.12,8)
-		var spur := MeshInstance3D.new()
-		spur.name = "TransitStationAccessRoad_%02d" % region_index
-		spur.mesh = spur_mesh
-		spur.position = spur_position
-		spur.rotation.y = rotation + PI * 0.5
-		spur.material_override = _material(Color(0.065,0.075,0.085))
-		add_child(spur)
-		_add_regional_road_collision(Vector3(36,0.3,8),spur_position,rotation + PI * 0.5)
+			var platform_2d := center + Vector2(side * 7.5,0).rotated(rotation)
+			station_platforms.append(Transform3D(basis,Vector3(platform_2d.x,0.35,platform_2d.y)))
+			_add_regional_road_collision(Vector3(4.5,0.65,72),Vector3(platform_2d.x,0.35,platform_2d.y),rotation)
+			for support_z in [-30.0,30.0]:
+				var support_2d := center + Vector2(side * 10.0,support_z).rotated(rotation)
+				station_supports.append(Transform3D(basis,Vector3(support_2d.x,4.2,support_2d.y)))
+		station_canopies.append(Transform3D(basis,Vector3(center.x,8.5,center.y)))
 		var station_label := Label3D.new()
 		station_label.name = "RegionalRailStationLabel_%02d" % region_index
 		station_label.text = station_names[region_index] + "  •  REGIONAL RAIL"
@@ -2790,47 +2776,40 @@ func _build_regional_arterial_and_rail_network() -> void:
 		station_label.position = station_position + Vector3(0,15,0)
 		station_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(station_label)
-		# Two parallel rails and a sleeper bed form the continuous regional passenger loop.
-	# Build the closed eight-station railway loop using a polygonal right-of-way.
+	# Railway loop is outside the residential estates; eight radial spurs connect all regional stations.
+	var outer_rail_points: Array[Vector2] = []
 	for region_index in range(8):
-		var next_index := (region_index + 1) % 8
-		var start := centers[region_index]
-		var finish := centers[next_index]
+		var angle: float = region_angles[region_index]
+		outer_rail_points.append(Vector2(cos(angle),sin(angle)) * 1580.0)
+	var rail_segments: Array[Array] = []
+	for region_index in range(8):
+		rail_segments.append([town_centers[region_index],outer_rail_points[region_index]])
+		rail_segments.append([outer_rail_points[region_index],outer_rail_points[(region_index + 1) % 8]])
+	for segment in rail_segments:
+		var start: Vector2 = segment[0]
+		var finish: Vector2 = segment[1]
 		var delta := finish - start
 		var length := delta.length()
 		var yaw := atan2(delta.x,delta.y)
 		var track_basis := Basis(Vector3.UP,yaw)
 		var midpoint := Vector3((start.x + finish.x) * 0.5,0.48,(start.y + finish.y) * 0.5)
 		for side in [-1.0,1.0]:
-			rail_transforms.append(Transform3D(track_basis,midpoint + track_basis * Vector3(side * 2.2,0.28,0)))
-		var sleeper_count := int(length / 8.0)
-		for sleeper_index in range(sleeper_count):
+			var rail_basis := track_basis.scaled(Vector3(1,1,length))
+			rail_transforms.append(Transform3D(rail_basis,midpoint + track_basis * Vector3(side * 2.2,0.28,0)))
+		for sleeper_index in range(int(length / 8.0)):
 			var offset := -length * 0.5 + 4.0 + float(sleeper_index) * 8.0
 			sleeper_transforms.append(Transform3D(track_basis,midpoint + track_basis * Vector3(0,0.08,offset)))
-	_add_world_multimesh_batch("RegionalTransitRoadsVertical200",road_mesh_vertical,vertical_roads,Color(0.075,0.085,0.095))
-	_add_world_multimesh_batch("RegionalTransitRoadsHorizontal80",road_mesh_horizontal,horizontal_roads,Color(0.075,0.085,0.095))
-	_add_world_multimesh_batch("RegionalTransitLaneDashes",dash_mesh_vertical,vertical_dashes,Color(0.92,0.82,0.35))
-	_add_world_multimesh_batch("RegionalTransitCrossStreetDashes",dash_mesh_horizontal,horizontal_dashes,Color(0.92,0.82,0.35))
+	_add_world_multimesh_batch("RegionalArterialRoadsVertical200",road_vertical_mesh,vertical_roads,Color(0.075,0.085,0.095))
+	_add_world_multimesh_batch("RegionalArterialRoadsHorizontal80",road_horizontal_mesh,horizontal_roads,Color(0.075,0.085,0.095))
+	_add_world_multimesh_batch("RegionalArterialLaneDashes",dash_vertical_mesh,vertical_dashes,Color(0.92,0.82,0.35))
+	_add_world_multimesh_batch("RegionalArterialCrossStreetDashes",dash_horizontal_mesh,horizontal_dashes,Color(0.92,0.82,0.35))
 	_add_world_multimesh_batch("RegionalRailStationBuildings",station_mesh,station_buildings,Color(0.34,0.43,0.49))
 	_add_world_multimesh_batch("RegionalRailStationRoofs",station_roof_mesh,station_roofs,Color(0.15,0.19,0.23))
 	_add_world_multimesh_batch("RegionalRailPlatforms",platform_mesh,station_platforms,Color(0.48,0.5,0.49))
 	_add_world_multimesh_batch("RegionalRailCanopies",canopy_mesh,station_canopies,Color(0.22,0.28,0.33))
-	_add_world_multimesh_batch("RegionalRailStationSupports",BoxMesh.new(),station_supports,Color(0.3,0.34,0.38))
+	_add_world_multimesh_batch("RegionalRailStationSupports",support_mesh,station_supports,Color(0.3,0.34,0.38))
 	_add_world_multimesh_batch("RegionalRailTrackRails",rail_mesh,rail_transforms,Color(0.55,0.61,0.66))
 	_add_world_multimesh_batch("RegionalRailTrackSleepers",sleeper_mesh,sleeper_transforms,Color(0.22,0.18,0.14))
-	for region_index in range(8):
-		var center := centers[region_index]
-		var sign_position := center + Vector2(36,10).rotated(rotations[region_index])
-		var sign_mesh := BoxMesh.new()
-		sign_mesh.size = Vector3(18,1.2,0.25)
-		var sign_instance := MeshInstance3D.new()
-		sign_instance.name = "RegionalRailStationSign_%02d" % region_index
-		sign_instance.mesh = sign_mesh
-		sign_instance.position = Vector3(sign_position.x,12.0,sign_position.y)
-		sign_instance.rotation.y = rotations[region_index]
-		sign_instance.material_override = _material(Color(0.88,0.72,0.3))
-		add_child(sign_instance)
-	_add_world_multimesh_batch("RegionalRailStationSigns",BoxMesh.new(),station_signs,Color(0.88,0.72,0.3))
 
 
 func _build_city_business_frontages() -> void:
