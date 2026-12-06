@@ -280,6 +280,8 @@ func _process(delta: float) -> void:
 		else:
 			escape_time = 0.0
 		if escape_time >= 12.0:
+			if achievement_manager:
+				achievement_manager.record("police_escapes")
 			wanted_level = 0
 			escape_time = 0.0
 			if police_dispatch:
@@ -1771,6 +1773,8 @@ func _on_mission_vehicle_destroyed() -> void:
 func _on_mission_reward(amount: int) -> void:
 	cash_total += amount
 	if achievement_manager:
+		achievement_manager.record("cash_earned", amount)
+	if achievement_manager:
 		achievement_manager.record("missions", 1)
 	_award_xp(maxi(20, int(amount / 8)))
 	if money_label:
@@ -2873,6 +2877,11 @@ func _load_save() -> void:
 		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
 		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
 		saved_achievement_data = save.get_value("player", "achievements", {}) as Dictionary
+		var loaded_districts: Array = save.get_value("world", "achievement_districts", [])
+		for district in loaded_districts:
+			var district_name := str(district)
+			if not achievement_districts_seen.has(district_name):
+				achievement_districts_seen.append(district_name)
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
 		var loaded_weapon_reserve: Array = save.get_value("player", "weapon_reserve", [48, 180, 24])
@@ -2910,6 +2919,7 @@ func _save_game() -> void:
 	save.set_value("player", "business_portfolio", saved_business_portfolio)
 	if achievement_manager:
 		save.set_value("player", "achievements", achievement_manager.get_save_data())
+	save.set_value("world", "achievement_districts", achievement_districts_seen)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "weapon_reserve", saved_weapon_reserve)
