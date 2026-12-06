@@ -48,6 +48,7 @@ var player_xp := 0
 var player_level := 1
 var progression_label: Label
 var saved_weapon_ammo: Array[int] = [12, 60, 8]
+var saved_weapon_reserve: Array[int] = [48, 180, 24]
 var weapon_label: Label
 var wanted_level := 0
 var escape_time := 0.0
@@ -1459,6 +1460,7 @@ func _spawn_player() -> void:
 	player.vehicle = car
 	player.respawn_position = checkpoint_position
 	player.weapon_ammo = saved_weapon_ammo.duplicate()
+	player.weapon_reserve = saved_weapon_reserve.duplicate()
 	player.max_health = 100 + (player_level - 1) * 5
 	player.health = player.max_health
 	player.walk_speed = 6.0 + float(player_level - 1) * 0.05
@@ -2617,9 +2619,12 @@ func _load_save() -> void:
 		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
 		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
 		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
+		var loaded_weapon_reserve: Array = save.get_value("player", "weapon_reserve", [48, 180, 24])
 		var capacities := [12, 60, 8]
 		for weapon_slot in range(mini(3, loaded_weapon_ammo.size())):
 			saved_weapon_ammo[weapon_slot] = clampi(int(loaded_weapon_ammo[weapon_slot]), 0, capacities[weapon_slot])
+		for reserve_slot in range(mini(3, loaded_weapon_reserve.size())):
+			saved_weapon_reserve[reserve_slot] = clampi(int(loaded_weapon_reserve[reserve_slot]), 0, 999)
 		saved_weapon_ammo[0] = saved_ammo
 		world_clock = float(save.get_value("player", "clock", 0.25))
 		checkpoint_position = save.get_value("player", "checkpoint", checkpoint_position)
@@ -2648,6 +2653,7 @@ func _save_game() -> void:
 	save.set_value("player", "business_portfolio", saved_business_portfolio)
 	save.set_value("player", "ammo", saved_ammo)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
+	save.set_value("player", "weapon_reserve", saved_weapon_reserve)
 	save.set_value("player", "clock", world_clock)
 	save.set_value("player", "checkpoint", checkpoint_position)
 	save.set_value("player", "bank", bank_balance)
@@ -2663,16 +2669,19 @@ func _save_game() -> void:
 func _on_ammo_changed(value: int) -> void:
 	if player:
 		saved_weapon_ammo[player.weapon_index] = value
+		saved_weapon_reserve = player.weapon_reserve.duplicate()
 		saved_ammo = player.weapon_ammo[0]
 	if ammo_label:
-		ammo_label.text = "AMMO: " + str(value) + " / " + str(player.weapon_capacity[player.weapon_index] if player else 12)
+		var reserve := player.weapon_reserve[player.weapon_index] if player else 48
+		ammo_label.text = "AMMO: " + str(value) + " / " + str(player.weapon_capacity[player.weapon_index] if player else 12) + "  |  RESERVE: " + str(reserve)
 	_save_game()
 
 func _on_weapon_changed(name: String, current_ammo: int, capacity: int) -> void:
 	if weapon_label:
 		weapon_label.text = "WEAPON: " + name
 	if ammo_label:
-		ammo_label.text = "AMMO: " + str(current_ammo) + " / " + str(capacity)
+		var reserve := player.weapon_reserve[player.weapon_index] if player else 48
+		ammo_label.text = "AMMO: " + str(current_ammo) + " / " + str(capacity) + "  |  RESERVE: " + str(reserve)
 
 
 func _build_game_menu() -> void:
