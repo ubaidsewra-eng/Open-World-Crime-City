@@ -164,18 +164,17 @@ func _draw() -> void:
 	# only on hand-drawn illustrative roads.
 	if world and world.gps and world.gps.road_network:
 		var road_graph: AStar2D = world.gps.road_network.graph
+		var road_lines := PackedVector2Array()
 		for point_id in road_graph.get_point_ids():
 			var road_start: Vector2 = road_graph.get_point_position(point_id)
 			for connected_id in road_graph.get_point_connections(point_id):
 				if int(point_id) >= int(connected_id):
 					continue
 				var road_finish: Vector2 = road_graph.get_point_position(connected_id)
-				draw_line(
-					_world_to_map(road_start, area, scale),
-					_world_to_map(road_finish, area, scale),
-					Color(0.62, 0.73, 0.67, 0.48),
-					1.0
-				)
+				road_lines.append(_world_to_map(road_start, area, scale))
+				road_lines.append(_world_to_map(road_finish, area, scale))
+		if not road_lines.is_empty():
+			draw_multiline(road_lines, Color(0.62, 0.73, 0.67, 0.48), 1.0)
 	# Central city road grid and the cross-country highway network.
 	# The central-city streets stop at the real city boundary (±600 m).
 	for road in range(-15, 16):
