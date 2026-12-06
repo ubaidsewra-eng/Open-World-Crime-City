@@ -491,3 +491,13 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 100 municipal and transport premises: bus depots, fire stations, police annexes, water works, power substations, recycling centres, postal depots, road maintenance yards, public parking and transit exchanges.
 - Added 1,000 matching A* navigation destination nodes and map markers.
 - These are physical storefronts/facilities and routable destinations; staffed NPC services, interior access and purchase interactions are not claimed as implemented.
+
+
+## Eight regional trade towns and 1,000 new premises
+- Built one connected commercial/industrial trade district in each of the eight outer regions.
+- Added 125 named physical premises per district (1,000 total), with region-specific uses such as timber processing, cold storage, quarry services, marine repair, freight, water services and agricultural processing.
+- Each premise has a building shell, roof, sign, loading apron and collision; repeated building geometry is batched with MultiMesh for lower scene-node overhead.
+- Added a collidable 13-by-12 junction grid in each town, plus a direct access road to the perimeter highway.
+- Added 1,000 matching GPS destinations and connected each district street grid to the existing highway graph.
+- Updated the full-screen map with all eight town footprints, street grids, highway access roads and 1,000 premise markers.
+- These are physical exterior premises and navigation destinations; interior access and bespoke business interactions are not claimed as implemented.
