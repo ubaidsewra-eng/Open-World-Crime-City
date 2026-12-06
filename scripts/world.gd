@@ -445,11 +445,69 @@ func _build_expansion_world() -> void:
 	_build_outer_region(Vector3(-1120, 0, 1120), "SILVERMIST WETLANDS", Color(0.23, 0.37, 0.27), 5)
 	_build_outer_region(Vector3(-1250, 0, 0), "DUSTLAND DESERT", Color(0.58, 0.45, 0.28), 6)
 	_build_outer_region(Vector3(-1120, 0, -1120), "GREENHAVEN FARMLANDS", Color(0.34, 0.48, 0.25), 7)
+	_build_region_settlements()
 	for region in [Vector3(0, 0, -1250), Vector3(1120, 0, -1120), Vector3(1250, 0, 0), Vector3(1120, 0, 1120), Vector3(0, 0, 1250), Vector3(-1120, 0, 1120), Vector3(-1250, 0, 0), Vector3(-1120, 0, -1120)]:
 		var direction: Vector3 = region.normalized()
 		var road := _box(Vector3(12, 0.08, 360), region - direction * 180.0 + Vector3(0, 0.02, 0), highway_mat)
 		road.rotation.y = atan2(direction.x, direction.z)
 
+
+
+func _build_region_settlements() -> void:
+	# Sixteen new named settlements, positioned inside the eight existing outer regions.
+	# Names are deliberately checked against the existing 100-city list and region names.
+	var settlements := [
+		{"name":"TRAILWATCH VILLAGE","pos":Vector3(-82, 0, -1230),"tint":Color(0.35,0.48,0.29),"style":0},
+		{"name":"TIMBERLINE CAMP","pos":Vector3(82, 0, -1270),"tint":Color(0.42,0.36,0.27),"style":1},
+		{"name":"BLUEWATER HAMLET","pos":Vector3(1060, 0, -1150),"tint":Color(0.28,0.48,0.54),"style":2},
+		{"name":"NORTHSHORE MARINA","pos":Vector3(1175, 0, -1050),"tint":Color(0.30,0.52,0.60),"style":3},
+		{"name":"QUARRYSIDE TOWN","pos":Vector3(1190, 0, -70),"tint":Color(0.47,0.42,0.34),"style":1},
+		{"name":"SUMMIT PASS OUTPOST","pos":Vector3(1310, 0, 70),"tint":Color(0.39,0.43,0.39),"style":0},
+		{"name":"CANYON GATE","pos":Vector3(1050, 0, 1110),"tint":Color(0.58,0.39,0.25),"style":2},
+		{"name":"MESA CROSSING","pos":Vector3(1180, 0, 1180),"tint":Color(0.62,0.45,0.29),"style":1},
+		{"name":"PELICAN KEY","pos":Vector3(-75, 0, 1200),"tint":Color(0.22,0.48,0.56),"style":3},
+		{"name":"CORAL POINT","pos":Vector3(80, 0, 1300),"tint":Color(0.26,0.52,0.58),"style":2},
+		{"name":"REEDWATER VILLAGE","pos":Vector3(-1150, 0, 1050),"tint":Color(0.31,0.43,0.31),"style":0},
+		{"name":"MARSHLIGHT DOCK","pos":Vector3(-1050, 0, 1180),"tint":Color(0.30,0.46,0.43),"style":3},
+		{"name":"SANDRIFT JUNCTION","pos":Vector3(-1300, 0, -70),"tint":Color(0.60,0.48,0.32),"style":1},
+		{"name":"CACTUS WELLS","pos":Vector3(-1190, 0, 75),"tint":Color(0.55,0.43,0.29),"style":0},
+		{"name":"MILLBROOK FARMS","pos":Vector3(-1190, 0, -1180),"tint":Color(0.42,0.52,0.31),"style":2},
+		{"name":"ORCHARD BEND","pos":Vector3(-1040, 0, -1080),"tint":Color(0.45,0.55,0.34),"style":1}
+	]
+	for settlement in settlements:
+		_build_region_settlement(settlement.pos, settlement.name, settlement.tint, settlement.style)
+
+func _build_region_settlement(center: Vector3, settlement_name: String, tint: Color, style: int) -> void:
+	var road_mat := _material(Color(0.09, 0.10, 0.10))
+	var shoulder_mat := _material(Color(0.48, 0.45, 0.37))
+	var building_mat := _material(tint)
+	# A short access road and a compact two-street village layout.
+	_box(Vector3(8, 0.08, 150), center + Vector3(0, 0.035, 0), road_mat)
+	_box(Vector3(92, 0.08, 7), center + Vector3(0, 0.04, 0), road_mat)
+	_box(Vector3(10, 0.06, 154), center + Vector3(0, 0.01, 0), shoulder_mat)
+	_box(Vector3(96, 0.06, 9), center + Vector3(0, 0.015, 0), shoulder_mat)
+	for side in [-1.0, 1.0]:
+		for row in range(2):
+			var building_pos := center + Vector3(side * (18.0 + float(row) * 27.0), 0, -30.0 + float(row) * 60.0)
+			var height := 5.0 + float((row + style) % 3) * 2.0
+			_box(Vector3(13, height, 12), building_pos + Vector3(0, height * 0.5, 0), building_mat)
+			_box(Vector3(14, 0.5, 13), building_pos + Vector3(0, height + 0.25, 0), _material(tint.darkened(0.3)))
+			_box(Vector3(2.2, 2.5, 0.16), building_pos + Vector3(0, 1.8, -6.1), _material(Color(0.24,0.42,0.55)))
+	# Give each settlement a recognisable focal prop without duplicating the existing city landmarks.
+	match style:
+		0:
+			_box(Vector3(3, 13, 3), center + Vector3(0, 6.5, -55), _material(Color(0.35,0.38,0.34)))
+			_box(Vector3(8, 1, 8), center + Vector3(0, 13.5, -55), _material(Color(0.72,0.72,0.62)))
+		1:
+			_box(Vector3(8, 7, 8), center + Vector3(0, 3.5, 55), _material(Color(0.56,0.48,0.35)))
+			_box(Vector3(10, 0.7, 10), center + Vector3(0, 7.35, 55), _material(Color(0.22,0.25,0.25)))
+		2:
+			_box(Vector3(12, 1, 12), center + Vector3(0, 0.55, 55), _material(Color(0.18,0.40,0.30)))
+			_box(Vector3(1, 6, 1), center + Vector3(0, 3.5, 55), _material(Color(0.72,0.72,0.62)))
+		3:
+			_box(Vector3(18, 0.7, 8), center + Vector3(0, 0.5, 55), _material(Color(0.48,0.38,0.25)))
+			_box(Vector3(2, 4, 2), center + Vector3(0, 2.5, 55), _material(Color(0.68,0.72,0.73)))
+	_add_landmark_sign(center + Vector3(0, 14, -72), settlement_name)
 
 func _build_outer_region(center: Vector3, region_name: String, tint: Color, kind: int) -> void:
 	var ground_mesh := PlaneMesh.new()
@@ -981,6 +1039,7 @@ func _start_missions() -> void:
 	missions = MISSION_SCRIPT.new()
 	missions.player = player
 	missions.car = car
+	missions.world = self
 	missions.mission_index = saved_mission_index
 	missions.completed = saved_missions_complete
 	missions.mission_updated.connect(_on_mission_updated)
@@ -1640,7 +1699,23 @@ func _start_gps() -> void:
 		{"name":"SUNCOAST ISLANDS","position":Vector3(0,0,1250)},
 		{"name":"SILVERMIST WETLANDS","position":Vector3(-1120,0,1120)},
 		{"name":"DUSTLAND DESERT","position":Vector3(-1250,0,0)},
-		{"name":"GREENHAVEN FARMLANDS","position":Vector3(-1120,0,-1120)}
+		{"name":"GREENHAVEN FARMLANDS","position":Vector3(-1120,0,-1120)},
+		{"name":"TRAILWATCH VILLAGE","position":Vector3(-82,0,-1230)},
+		{"name":"TIMBERLINE CAMP","position":Vector3(82,0,-1270)},
+		{"name":"BLUEWATER HAMLET","position":Vector3(1060,0,-1150)},
+		{"name":"NORTHSHORE MARINA","position":Vector3(1175,0,-1050)},
+		{"name":"QUARRYSIDE TOWN","position":Vector3(1190,0,-70)},
+		{"name":"SUMMIT PASS OUTPOST","position":Vector3(1310,0,70)},
+		{"name":"CANYON GATE","position":Vector3(1050,0,1110)},
+		{"name":"MESA CROSSING","position":Vector3(1180,0,1180)},
+		{"name":"PELICAN KEY","position":Vector3(-75,0,1200)},
+		{"name":"CORAL POINT","position":Vector3(80,0,1300)},
+		{"name":"REEDWATER VILLAGE","position":Vector3(-1150,0,1050)},
+		{"name":"MARSHLIGHT DOCK","position":Vector3(-1050,0,1180)},
+		{"name":"SANDRIFT JUNCTION","position":Vector3(-1300,0,-70)},
+		{"name":"CACTUS WELLS","position":Vector3(-1190,0,75)},
+		{"name":"MILLBROOK FARMS","position":Vector3(-1190,0,-1180)},
+		{"name":"ORCHARD BEND","position":Vector3(-1040,0,-1080)}
 	])
 	for x_index in range(LOCATION_BLOCK_GRID.size()):
 		for z_index in range(LOCATION_BLOCK_GRID.size()):
