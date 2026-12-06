@@ -554,3 +554,9 @@ The 1,000-feature target is being developed in tested batches. The entries above
 
 ### Player vehicle handling profiles
 The drivable vehicle controller supports five selectable-by-configuration handling profiles: Compact, Sedan, Sports, SUV and Off-road. Profiles tune acceleration, maximum speed, steering response, lateral grip, braking and collision damage resistance while keeping the same lightweight controller. The starter sports car and taxi use Sports and Sedan profiles respectively. These are handling presets, not separate fully modelled vehicle bodies or a full four-wheel rigid-body simulation.
+
+
+### Vehicle interaction update
+- Four animated hinged door visuals can be opened and closed while driving (keyboard 9 or the mobile DOORS control).
+- Vehicle body and cabin visuals progressively compress as health falls; repair restores their undamaged shape.
+- Damage deformation is visual-only and adds no extra collision bodies.
