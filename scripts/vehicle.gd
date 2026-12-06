@@ -45,6 +45,8 @@ var wheel_ground_rays: Array[RayCast3D] = []
 var front_wheel_nodes: Array[MeshInstance3D] = []
 var body_visual: MeshInstance3D
 var cabin_visual: MeshInstance3D
+var cockpit_steering_wheel: MeshInstance3D
+var cockpit_readout: Label3D
 var door_pivots: Array[Node3D] = []
 var doors_open := false
 var camera_pivot: Node3D
@@ -124,6 +126,37 @@ func _ready() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+	# Driver cockpit: low-cost dashboard, steering wheel and live instrument display.
+	var dashboard := MeshInstance3D.new()
+	var dashboard_mesh := BoxMesh.new()
+	dashboard_mesh.size = Vector3(1.82, 0.24, 0.58)
+	dashboard.mesh = dashboard_mesh
+	dashboard.position = Vector3(0.0, 1.03, 0.30)
+	var dashboard_material := StandardMaterial3D.new()
+	dashboard_material.albedo_color = Color(0.035, 0.045, 0.055)
+	dashboard_material.roughness = 0.72
+	dashboard.material_override = dashboard_material
+	add_child(dashboard)
+	cockpit_steering_wheel = MeshInstance3D.new()
+	var steering_ring := TorusMesh.new()
+	steering_ring.inner_radius = 0.29
+	steering_ring.outer_radius = 0.36
+	cockpit_steering_wheel.mesh = steering_ring
+	cockpit_steering_wheel.position = Vector3(0.43, 1.17, -0.04)
+	cockpit_steering_wheel.rotation.z = deg_to_rad(-12.0)
+	var wheel_material := StandardMaterial3D.new()
+	wheel_material.albedo_color = Color(0.018, 0.02, 0.025)
+	cockpit_steering_wheel.material_override = wheel_material
+	add_child(cockpit_steering_wheel)
+	cockpit_readout = Label3D.new()
+	cockpit_readout.name = "CockpitInstrumentDisplay"
+	cockpit_readout.text = "0 KM/H  |  N\nRPM  850  |  FUEL 100%"
+	cockpit_readout.font_size =  32
+	cockpit_readout.pixel_size = 0.0035
+	cockpit_readout.modulate = Color(0.35, 1.0, 0.72)
+	cockpit_readout.position = Vector3(-0.38, 1.34, 0.02)
+	cockpit_readout.rotation.y = PI
+	add_child(cockpit_readout)
 	# Four hinged door visuals; they add no extra collision bodies.
 	for side in [-1.0, 1.0]:
 		for row in [-1.0, 1.0]:
@@ -534,13 +567,19 @@ func _physics_process(delta: float) -> void:
 		wheel.rotate_x(current_speed * delta / 0.43)
 	for wheel in front_wheel_nodes:
 		wheel.rotation.y = -steering_input * 0.42
+	if cockpit_steering_wheel:
+		cockpit_steering_wheel.rotation.z = deg_to_rad(-12.0) - steering_input * 0.72
+	if cockpit_readout:
+		var cockpit_speed := int(absf(current_speed) * 3.6)
+		cockpit_readout.text = "%d KM/H  |  %s\nRPM %d  |  FUEL %d%%" % [cockpit_speed, gear_display, int(engine_rpm), int(fuel)]
+		cockpit_readout.modulate = Color(1.0, 0.32, 0.22) if health < 25 else (Color(1.0, 0.72, 0.24) if fuel < 20 else Color(0.35, 1.0, 0.72))
 	if camera:
 		var target_fov := lerpf(74.0, 88.0, clampf(absf(current_speed) / maxf(1.0, max_speed * 1.4), 0.0, 1.0))
 		camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 3.5))
 		var chase_camera_target := Vector3(0.0, 3.4 + clampf(absf(current_speed) / maxf(1.0, max_speed) * 0.45, 0.0, 0.45), 7.5 + clampf(absf(current_speed) * 0.035, 0.0, 1.0))
-		var camera_target := Vector3(0.0, 0.02, -0.9) if first_person_view else chase_camera_target
+		var camera_target := Vector3(0.0, 0.18, 0.38) if first_person_view else chase_camera_target
 		camera.position = camera.position.lerp(camera_target, minf(1.0, delta * 3.5))
-		var camera_pitch := deg_to_rad(-2.0) if first_person_view else deg_to_rad(-17.0)
+		var camera_pitch := deg_to_rad(-5.0) if first_person_view else deg_to_rad(-17.0)
 		camera.rotation.x = lerpf(camera.rotation.x, camera_pitch, minf(1.0, delta * 3.5))
 	steering_input = move_toward(steering_input, steer, steering_response * delta)
 	if (left_signal and steering_input < -0.35) or (right_signal and steering_input > 0.35):
