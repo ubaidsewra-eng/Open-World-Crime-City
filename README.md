@@ -467,3 +467,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added eight GPS destinations and eight regional navigation connections.
 - Added all eight compound markers and their access roads to the full-screen map.
 - These are world locations and navigation destinations; gameplay service interactions are not claimed as implemented.
+
+## Eight-region distributor-road network
+- Added eight continuous regional distributor loops, one in each outer region.
+- Each loop contains 16 physical road sections, four direct access spurs to its regional hub, and four marked junctions.
+- Added collision geometry to all 160 road sections so the network is physically drivable.
+- Added 128 GPS graph nodes and 160 matching route links across the eight loops and their hub connections.
+- Updated the full-screen map to display each loop and its four hub access roads.
+- The roads connect the regional hubs to a new intermediate road layer; they do not add new named settlements or claim that all regional terrain has been roaded.
