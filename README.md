@@ -3,6 +3,17 @@
 An original open-world action driving prototype built with **Godot 4**. This is not Rockstar's GTA 6 and contains no GTA copyrighted assets.
 
 ## Current prototype
+## Driving systems
+- Automatic five-speed forward transmission with reverse gear and live RPM telemetry.
+- Opposite-pedal braking: pressing reverse while moving forward brakes first; reverse engages only near a stop.
+- Reverse speed limiter, brake lamps, reverse lamps, turn indicators, persistent hazard flashers and horn.
+- Normal, Sport and Eco drive modes with different speed, acceleration and fuel-use profiles.
+- Cruise control holds the selected road speed and disengages when the driver brakes or changes pedal input.
+- ABS-style service braking, traction/stability assistance, rain-sensitive grip and speed-sensitive steering.
+- High-speed steering is reduced for stability; wheels animate with suspension response.
+- Nitro only boosts forward acceleration and consumes its own reserve; vehicle damage reduces available performance.
+- Mobile driving controls include throttle, brake/reverse, handbrake, nitro, drive mode, cruise, indicators, hazards and horn.
+
 - Traffic now respects the current one-lane-per-direction avenue layout: unsafe lane changes into opposing traffic are disabled until dedicated same-direction overtaking lanes are built.
 - Eight collidable regional hub connector roads link outer-region hubs to the perimeter highway, with batched shoulders, lane dashes and reflectors.
 - Procedurally generated small city with roads, sidewalks, buildings, streetlights and a sky.
