@@ -104,6 +104,39 @@ func _run_audit() -> void:
 		_fail("Disconnected GPS graph: " + str(ids.size() - visited.size()) + " nodes unreachable; ranges=" + str(range_counts) + "; examples=" + str(unreachable))
 		return
 
+	# Verify representative routes across every major map layer, not just graph connectivity.
+	var route_sample_ids: Array[int] = [
+		0, 6000, 6020, 6040, 6060,
+		2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007,
+		10000, 10025, 10050, 10075,
+		13000, 13007, 13015,
+		20000, 20450, 20999,
+		22000, 22400, 22800, 23200, 23600,
+		24000, 24250, 24500, 24750, 24999,
+		28000, 28400, 28800, 29000, 29500, 29999,
+		32000, 32500, 33000, 33500, 33999,
+		34000, 34001, 34002, 34003, 34004, 34005, 34006, 34007,
+		35000, 35001, 35002, 35003, 35004, 35005, 35006, 35007
+	]
+	for sample_id in route_sample_ids:
+		if not graph.has_point(sample_id):
+			_fail("Missing expected GPS route sample node " + str(sample_id))
+			return
+		var destination: Vector2 = graph.get_point_position(sample_id)
+		var route: PackedVector2Array = network.get_route(Vector2.ZERO, destination)
+		if route.is_empty():
+			_fail("GPS route failed from central city to node " + str(sample_id))
+			return
+		if route[route.size() - 1].distance_to(destination) > 0.1:
+			_fail("GPS route ended at the wrong node for " + str(sample_id))
+			return
+		for route_index in range(route.size() - 1):
+			var from_id := graph.get_closest_point(route[route_index])
+			var to_id := graph.get_closest_point(route[route_index + 1])
+			if from_id < 0 or to_id < 0 or not graph.are_points_connected(from_id, to_id):
+				_fail("GPS route contains a broken road segment near node " + str(sample_id))
+				return
+
 	for region_index in range(8):
 		var access_id := 35000 + region_index
 		if not graph.has_point(access_id):
@@ -120,6 +153,7 @@ func _run_audit() -> void:
 	print("MAP AUDIT PASSED")
 	print("Navigation points: " + str(ids.size()))
 	print("All GPS points connected to central city: " + str(visited.size()))
+	print("Representative GPS routes checked: " + str(route_sample_ids.size()))
 	print("World bounds checked: +/-" + str(WORLD_HALF_EXTENT) + " metres")
 	print("Verified: 1,000 city, 1,000 trade, 1,000 home destinations; 2,000 arterial junctions; 3,720 arterial links; 8 stations and 8 highway access roads.")
 	quit(0)
