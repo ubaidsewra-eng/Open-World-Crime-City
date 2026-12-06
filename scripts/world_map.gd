@@ -101,16 +101,22 @@ func _populate_destination_options(query: String) -> void:
 	if world == null or world.gps == null:
 		return
 	var normalized_query := query.strip_edges().to_lower()
+	var result_limit := 80 if normalized_query.is_empty() else 100
+	var matched_count := 0
 	for index in range(world.gps.destinations.size()):
 		var destination: Dictionary = world.gps.destinations[index]
 		var destination_name := str(destination.get("name", "UNKNOWN"))
 		if normalized_query.is_empty() or destination_name.to_lower().contains(normalized_query):
-			destination_picker.add_item(destination_name)
-			destination_option_indices.append(index)
-	if destination_option_indices.is_empty():
+			matched_count += 1
+			if destination_option_indices.size() < result_limit:
+				destination_picker.add_item(destination_name)
+				destination_option_indices.append(index)
+	if matched_count == 0:
 		destination_picker.add_item("NO MATCHES")
 		destination_picker.set_item_disabled(0, true)
-
+	elif matched_count > result_limit:
+		destination_picker.add_item("REFINE SEARCH TO NARROW RESULTS")
+		destination_picker.set_item_disabled(destination_picker.item_count - 1, true)
 
 func _on_destination_selected(option_index: int) -> void:
 	if world == null or world.gps == null:
