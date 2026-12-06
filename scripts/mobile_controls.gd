@@ -122,6 +122,10 @@ func _build_overlay() -> void:
 	_add_driving_button("ENGINE", "engine_toggle", Vector2(-72, -340), Vector2(32, 32))
 	_add_driving_button("LIGHTS", "headlights_toggle", Vector2(-38, -340), Vector2(32, 32))
 	_add_driving_button("DOORS", "door_toggle", Vector2(-4, -340), Vector2(32, 32))
+	# Dedicated compact controls keep manual shifting usable on touch screens.
+	_add_driving_button("GEAR -", "gear_down", Vector2(-208, -374), Vector2(64, 30))
+	_add_driving_button("GEAR +", "gear_up", Vector2(-140, -374), Vector2(64, 30))
+	_add_driving_button("AUTO/M", "transmission_toggle", Vector2(-72, -374), Vector2(66, 30))
 	set_driving(false)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
