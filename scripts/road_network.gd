@@ -286,3 +286,35 @@ func _build_regional_district_nodes() -> void:
 			var site_id := 18000 + region_index * 4 + int((point_index - 1) / 2)
 			graph.add_point(site_id,position)
 			_connect(site_id,16000 + region_index * 16 + point_index)
+
+
+func _build_city_business_destinations() -> void:
+	# 900 commercial frontages plus 100 municipal sites, each routable from the city grid.
+	var added := 0
+	for x in range(-15,15):
+		for z in range(-15,15):
+			if added >= 900:
+				break
+			var position := Vector2(float(x) * 40.0 + 20.0,float(z) * 40.0 + 20.0)
+			var node_id := 20000 + added
+			graph.add_point(node_id,position)
+			var grid_x := clampi(roundi(position.x / 40.0) + 15,0,30)
+			var grid_z := clampi(roundi(position.y / 40.0) + 15,0,30)
+			_connect(node_id,_point_id(grid_x,grid_z))
+			added += 1
+		if added >= 900:
+			break
+	for index in range(100):
+		var row := int(index / 10)
+		var column := index % 10
+		var side := -1.0 if row % 2 == 0 else 1.0
+		var position := Vector2(-560.0 + float(column) * 124.0,side * (690.0 + float(row) * 42.0))
+		var node_id := 20900 + index
+		graph.add_point(node_id,position)
+		var nearest := graph.get_closest_point(position)
+		if nearest != node_id:
+			_connect(node_id,nearest)
+
+
+func get_city_business_destination_count() -> int:
+	return 1000
