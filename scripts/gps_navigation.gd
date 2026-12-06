@@ -16,6 +16,9 @@ var marker_time := 0.0
 var road_network: CityRoadNetwork
 var route_points := PackedVector2Array()
 var route_waypoint_index := 0
+var off_route_time := 0.0
+const OFF_ROUTE_DISTANCE := 45.0
+const REROUTE_DELAY := 1.25
 
 func _ready() -> void:
 	road_network = ROAD_NETWORK_SCRIPT.new()
@@ -61,6 +64,17 @@ func has_target() -> bool:
 func get_distance() -> float:
 	if player == null or not has_target():
 		return 0.0
+	if route_points.is_empty() or route_waypoint_index >= route_points.size():
+		return player.global_position.distance_to(target_position)
+	var player_point := Vector2(player.global_position.x, player.global_position.z)
+	var distance := player_point.distance_to(route_points[route_waypoint_index])
+	for index in range(route_waypoint_index, route_points.size() - 1):
+		distance += route_points[index].distance_to(route_points[index + 1])
+	return distance
+
+func get_target_distance() -> float:
+	if player == null or not has_target():
+		return 0.0
 	return player.global_position.distance_to(target_position)
 
 func get_direction() -> String:
@@ -77,6 +91,7 @@ func get_direction() -> String:
 func _refresh_route() -> void:
 	route_points = PackedVector2Array()
 	route_waypoint_index = 0
+	off_route_time = 0.0
 	if player == null or road_network == null:
 		return
 	var start := Vector2(player.global_position.x, player.global_position.z)
@@ -88,8 +103,26 @@ func _refresh_route() -> void:
 		if route_points[route_points.size() - 1].distance_to(finish) > 1.0:
 			route_points.append(finish)
 
+func _distance_to_remaining_route(point: Vector2) -> float:
+	if route_points.is_empty():
+		return INF
+	if route_waypoint_index >= route_points.size() - 1:
+		return point.distance_to(route_points[route_points.size() - 1])
+	var nearest_distance := INF
+	for index in range(route_waypoint_index, route_points.size() - 1):
+		var start := route_points[index]
+		var finish := route_points[index + 1]
+		var segment := finish - start
+		var denominator := maxf(segment.length_squared(), 0.001)
+		var weight := clampf((point - start).dot(segment) / denominator, 0.0, 1.0)
+		var nearest := start + segment * weight
+		nearest_distance = minf(nearest_distance, point.distance_to(nearest))
+	return nearest_distance
+
 func _process(delta: float) -> void:
 	if not has_target() or marker == null:
+		return
+	if not is_instance_valid(player):
 		return
 	marker_time += delta
 	marker.rotate_y(delta * 1.5)
@@ -99,8 +132,15 @@ func _process(delta: float) -> void:
 		if player_point.distance_to(waypoint) > 12.0:
 			break
 		route_waypoint_index += 1
+	var current_point := Vector2(player.global_position.x, player.global_position.z)
+	if route_points.is_empty() or _distance_to_remaining_route(current_point) > OFF_ROUTE_DISTANCE:
+		off_route_time += delta
+		if off_route_time >= REROUTE_DELAY:
+			_refresh_route()
+	else:
+		off_route_time = 0.0
 	marker.position.y = target_position.y + 0.25 + sin(marker_time * 2.2) * 0.12
-	if get_distance() < 8.0:
+	if get_target_distance() < 8.0:
 		var reached_name := target_name
 		clear_target()
 		arrived.emit(reached_name)
