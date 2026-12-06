@@ -143,4 +143,13 @@ func _draw() -> void:
 		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
 		draw_circle(target_pos, 7.0, Color(1.0, 0.2, 0.18))
 		draw_line(area.get_center(), target_pos, Color(1.0, 0.35, 0.22, 0.65), 1.5)
+		# Follow the A-star street route instead of drawing a misleading
+		# straight line through buildings and blocks.
+		var route: PackedVector2Array = world.gps.route_points
+		if route.size() > 1:
+			var previous := _world_to_map(route[0], area, scale)
+			for route_index in range(1, route.size()):
+				var current := _world_to_map(route[route_index], area, scale)
+				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.95), 3.0)
+				previous = current
 	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "BLUE: CITY LOCATIONS   GOLD: REGIONS / LANDMARKS   GREEN: YOU   RED: GPS TARGET", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
