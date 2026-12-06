@@ -108,6 +108,8 @@ func _build_overlay() -> void:
 	_add_action_button("USE", "interact", Vector2(-104, -58), Vector2(88, 62))
 	_add_action_button("DODGE", "dodge", Vector2(-304, -72), Vector2(88, 62))
 	_add_action_button("CROUCH", "crouch", Vector2(-304, -148), Vector2(88, 62))
+	_add_action_button("RELOAD", "reload", Vector2(-304, -224), Vector2(88, 62))
+	_add_action_button("NEXT WEAPON", "weapon_next", Vector2(-304, -300), Vector2(88, 62))
 	_add_driving_button("GAS", "move_forward", Vector2(-204, -224), Vector2(96, 68))
 	_add_driving_button("BRAKE", "move_back", Vector2(-100, -300), Vector2(96, 68))
 	_add_driving_button("HANDBRAKE", "handbrake", Vector2(-204, -148), Vector2(96, 62))
