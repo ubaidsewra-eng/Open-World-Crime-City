@@ -483,3 +483,11 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Connected all 32 destinations to the matching regional distributor-loop junction in the A* GPS graph.
 - Added the access spurs and facility markers to the full-screen map.
 - These are physical world destinations; bespoke NPC services and interactive facility gameplay are not claimed as implemented.
+
+
+## 1,000 city business and civic premises
+- Added 900 named street-facing business premises across the existing central-city blocks, using the existing building shells rather than duplicating entire buildings.
+- Business categories include groceries, pharmacies, cafes, restaurants, repair garages, barbers, hardware, electronics, clothing, bakeries, laundromats and bookshops.
+- Added 100 municipal and transport premises: bus depots, fire stations, police annexes, water works, power substations, recycling centres, postal depots, road maintenance yards, public parking and transit exchanges.
+- Added 1,000 matching A* navigation destination nodes and map markers.
+- These are physical storefronts/facilities and routable destinations; staffed NPC services, interior access and purchase interactions are not claimed as implemented.
