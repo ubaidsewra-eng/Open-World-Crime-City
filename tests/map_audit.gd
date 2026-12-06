@@ -205,7 +205,6 @@ func _run_audit() -> void:
 		return
 	var map_test = map_script.new()
 	root.add_child(map_test)
-	map_test.size = Vector2(1000, 700)
 	map_test.map_center = Vector2(100, 200)
 	var test_area := Rect2(Vector2(20, 68), Vector2(960, 608))
 	var center_pixel: Vector2 = map_test._world_to_map(Vector2(100, 200), test_area, 0.25)
