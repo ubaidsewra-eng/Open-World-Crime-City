@@ -644,7 +644,9 @@ func get_driving_status() -> String:
 	var assists := ("ABS" if abs_enabled else "ABS OFF") + " | " + ("TCS" if traction_control_enabled else "TCS OFF")
 	var cruise_text := "CRUISE %d" % int(cruise_speed * 3.6) if cruise_enabled else "CRUISE OFF"
 	var engine_text := "ENGINE ON" if engine_on else ("NO FUEL" if fuel <= 0.0 else "ENGINE OFF")
-	return "%s | %d RPM | %s | %s | TYRE %d%% | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(tyre_condition), engine_text, assists]
+	var damage_text := "BODY %d%%" % health
+	var door_text := "DOORS OPEN" if doors_open else "DOORS CLOSED"
+	return "%s | %d RPM | %s | %s | FUEL %d%% | TYRE %d%% | %s | %s | %s | %s" % [gear_display, int(engine_rpm), drive_mode_name, cruise_text, int(fuel), int(tyre_condition), damage_text, door_text, engine_text, assists]
 
 func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> void:
 	suspension_phase += delta * (5.0 + absf(current_speed) * 0.18)
