@@ -23,6 +23,10 @@ var target_speed := 0.0
 var decision_timer := 0.0
 var cached_traffic: Array = []
 var cached_lights: Array = []
+var cached_police: Array = []
+var emergency_yielding := false
+var emergency_yield_offset := 0.0
+var emergency_yield_target := 0.0
 var traffic_director: Node
 var lane_offset := 0.0
 var lane_change_from := 0.0
@@ -183,14 +187,17 @@ func _process(delta: float) -> void:
 		if is_instance_valid(traffic_director):
 			cached_traffic = traffic_director.nearby_cars(global_position, 24.0)
 			cached_lights = traffic_director.nearby_lights(global_position, 24.0)
+			cached_police = traffic_director.nearby_police(global_position, 30.0)
 		else:
 			cached_traffic = get_tree().get_nodes_in_group("city_traffic")
 			cached_lights = get_tree().get_nodes_in_group("city_traffic_lights")
+			cached_police = get_tree().get_nodes_in_group("police_vehicles")
 		_update_driving_decision()
 	var acceleration_rate := traffic_braking if target_speed < current_speed else traffic_acceleration
 	current_speed = move_toward(current_speed, target_speed, acceleration_rate * delta)
 	var forward := travel_axis.normalized()
-	var braking := current_speed < speed * 0.92
+	emergency_yield_offset = move_toward(emergency_yield_offset, emergency_yield_target, delta * 2.4)
+	var braking := current_speed < speed * 0.92 or emergency_yielding
 	if brake_lamp_left:
 		brake_lamp_left.visible = braking
 		brake_lamp_right.visible = braking
@@ -199,6 +206,9 @@ func _process(delta: float) -> void:
 	else:
 		position += forward * current_speed * delta
 		_update_lane_change(delta, forward)
+		if absf(emergency_yield_offset) > 0.01:
+			var yield_side := Vector3(-forward.z, 0.0, forward.x)
+			position += yield_side * emergency_yield_offset * delta * 1.8
 		_try_start_intersection_turn()
 	turn_cooldown = maxf(0.0, turn_cooldown - delta)
 	# Keep avenue traffic circulating inside the expanded playable city.
@@ -211,6 +221,21 @@ func _update_driving_decision() -> void:
 	var forward := travel_axis.normalized()
 	var safe_speed := speed
 	var blocked_ahead := false
+	var emergency_distance := 999.0
+	var emergency_approaching := false
+	var forward_for_emergency := travel_axis.normalized()
+	for police_unit in cached_police:
+		if not is_instance_valid(police_unit) or not bool(police_unit.get("siren_active")):
+			continue
+		var relative_to_police: Vector3 = police_unit.global_position - global_position
+		var distance_to_police := relative_to_police.length()
+		if distance_to_police < emergency_distance and distance_to_police < 24.0:
+			emergency_distance = distance_to_police
+			emergency_approaching = relative_to_police.dot(forward_for_emergency) < 16.0
+	emergency_yielding = emergency_approaching
+	emergency_yield_target = 1.65 if emergency_yielding else 0.0
+	if emergency_yielding:
+		safe_speed = minf(safe_speed, speed * clampf((emergency_distance - 4.0) / 15.0, 0.12, 0.48))
 	var nearest_blocker := 999.0
 	stopped_for_signal = false
 	for other in cached_traffic:
