@@ -45,6 +45,7 @@ var wanted_label: Label
 var vehicle_health_label: Label
 var ammo_label: Label
 var speed_label: Label
+var transmission_label: Label
 var district_label: Label
 var stamina_label: Label
 var status_label: Label
@@ -219,6 +220,11 @@ func _process(delta: float) -> void:
 		if player.vehicle is CityVehicle and player.vehicle.driver == player:
 			speed_value = absf(player.vehicle.current_speed) * 3.6
 		speed_label.text = "SPEED: " + str(int(speed_value)) + " km/h"
+	if transmission_label:
+		if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
+			transmission_label.text = "DRIVE: " + player.vehicle.get_driving_status()
+		else:
+			transmission_label.text = "DRIVE: --"
 	if player and stamina_label:
 		stamina_label.text = "STAMINA: " + str(int(player.stamina)) + "%"
 	if player and district_label:
@@ -1577,7 +1583,7 @@ func _build_hud() -> void:
 	health_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(health_label)
 	var hint := Label.new()
-	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   Q: MELEE   CLICK: SHOOT   R: RELOAD"
+	hint.text = "WASD: MOVE / DRIVE   SPACE: JUMP   V: HANDBRAKE   N: NITRO   G: HORN"
 	hint.position = Vector2(18, 130)
 	hint.add_theme_font_size_override("font_size", 15)
 	layer.add_child(hint)
@@ -1594,6 +1600,11 @@ func _build_hud() -> void:
 	speed_label.position = Vector2(18, 256)
 	speed_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(speed_label)
+	transmission_label = Label.new()
+	transmission_label.text = "DRIVE: --"
+	transmission_label.position = Vector2(18, 308)
+	transmission_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(transmission_label)
 	stamina_label = Label.new()
 	stamina_label.text = "STAMINA: 100%"
 	stamina_label.position = Vector2(18, 282)
