@@ -628,4 +628,42 @@ func _draw() -> void:
 		var heading_end := player_pos + Vector2(player_forward.x, player_forward.z).normalized() * 22.0 * zoom_level
 		draw_line(player_pos, heading_end, Color.WHITE, 2.2)
 		draw_circle(heading_end, 2.6, Color.WHITE)
+	_draw_map_compass()
+	_draw_map_scale_bar(area, scale)
 	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  SEARCH TOP RIGHT  •  +/- ZOOM  •  CENTER TO FOLLOW PLAYER  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
+
+
+func _draw_map_compass() -> void:
+	# World-map north is negative Z, which is the top of the map canvas.
+	var center := Vector2(48.0, 132.0)
+	draw_circle(center, 20.0, Color(0.015, 0.035, 0.05, 0.9))
+	draw_arc(center, 20.0, 0.0, TAU, 32, Color(0.72, 0.88, 0.92, 0.9), 1.2)
+	draw_line(center + Vector2(0, 10), center + Vector2(0, -12), Color.WHITE, 2.2)
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2(0, -18),
+		center + Vector2(-5, -7),
+		center + Vector2(5, -7)
+	]), Color(0.25, 0.92, 1.0))
+	draw_string(ThemeDB.fallback_font, center + Vector2(-4, -24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+
+
+func _get_scale_bar_distance(scale: float) -> int:
+	if scale <= 0.0:
+		return 0
+	# Pick a readable 50 m increment whose on-screen width stays near 150 px.
+	var available_metres := 150.0 / scale
+	return maxi(50, int(floor(available_metres / 50.0)) * 50)
+
+
+func _draw_map_scale_bar(area: Rect2, scale: float) -> void:
+	var distance_metres := _get_scale_bar_distance(scale)
+	if distance_metres <= 0:
+		return
+	var bar_width := float(distance_metres) * scale
+	var start := Vector2(area.end.x - bar_width - 18.0, area.end.y - 22.0)
+	var finish := start + Vector2(bar_width, 0.0)
+	var tint := Color(0.96, 0.98, 1.0)
+	draw_line(start, finish, tint, 3.0)
+	draw_line(start + Vector2(0, -5), start + Vector2(0, 5), tint, 2.0)
+	draw_line(finish + Vector2(0, -5), finish + Vector2(0, 5), tint, 2.0)
+	draw_string(ThemeDB.fallback_font, start + Vector2(0, -8), "%d m" % distance_metres, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint)
