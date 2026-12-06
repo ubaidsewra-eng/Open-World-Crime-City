@@ -3,6 +3,8 @@ class_name CitySideJobs
 
 signal reward_earned(amount: int)
 signal status_changed(message: String)
+signal stats_changed(stats: Dictionary)
+var career_stats := {"completed": 0, "failed": 0, "streak": 0, "best_streak": 0, "total_earned": 0, "fastest_time": 0.0}
 
 var player: Node3D
 var active := false
@@ -76,6 +78,9 @@ func _process(delta: float) -> void:
 			active = false
 			marker.visible = false
 			last_prompt = ""
+			career_stats["failed"] = int(career_stats["failed"]) + 1
+			career_stats["streak"] = 0
+			stats_changed.emit(career_stats.duplicate(true))
 			status_changed.emit("SIDE JOB FAILED — TIME EXPIRED")
 			return
 		if player.vehicle is CityVehicle and player.vehicle.driver == player:
@@ -87,12 +92,21 @@ func _process(delta: float) -> void:
 					status_changed.emit("%s — CHECKPOINT %d / %d" % [jobs[job_index]["name"], route_index + 1, route_points.size()])
 				else:
 					var time_bonus := int(remaining * 1.5)
-					var payout := int(jobs[job_index]["reward"]) + time_bonus
+					var streak_bonus := mini(int(career_stats["streak"]), 10) * 25
+					var payout := int(jobs[job_index]["reward"]) + time_bonus + streak_bonus
 					active = false
 					marker.visible = false
+					career_stats["completed"] = int(career_stats["completed"]) + 1
+					career_stats["streak"] = int(career_stats["streak"]) + 1
+					career_stats["best_streak"] = maxi(int(career_stats["best_streak"]), int(career_stats["streak"]))
+					career_stats["total_earned"] = int(career_stats["total_earned"]) + payout
+					var finish_time := float(jobs[job_index]["time"]) - remaining
+					if float(career_stats["fastest_time"]) <= 0.0 or finish_time < float(career_stats["fastest_time"]):
+						career_stats["fastest_time"] = finish_time
+					stats_changed.emit(career_stats.duplicate(true))
 					reward_earned.emit(payout)
 					last_prompt = ""
-					status_changed.emit("JOB COMPLETE — $%d EARNED (TIME BONUS $%d)" % [payout, time_bonus])
+					status_changed.emit("JOB COMPLETE — $%d | TIME BONUS $%d | STREAK BONUS $%d" % [payout, time_bonus, streak_bonus])
 	else:
 		for i in range(jobs.size()):
 			var start: Vector3 = jobs[i]["start"]
@@ -105,7 +119,19 @@ func _process(delta: float) -> void:
 					_start_job(i)
 				return
 
+func restore_career_stats(saved: Dictionary) -> void:
+	for key in career_stats.keys():
+		if saved.has(key):
+			if key == "fastest_time":
+				career_stats[key] = maxf(0.0, float(saved[key]))
+			else:
+				career_stats[key] = maxi(0, int(saved[key]))
+	stats_changed.emit(career_stats.duplicate(true))
+
 func _start_job(index: int) -> void:
+	if active:
+		status_changed.emit("FINISH OR FAIL YOUR CURRENT JOB FIRST")
+		return
 	if not (player.vehicle is CityVehicle and player.vehicle.driver == player):
 		status_changed.emit("GET INTO A CAR TO ACCEPT THIS JOB")
 		return
