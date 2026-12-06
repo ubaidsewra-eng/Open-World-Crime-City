@@ -164,7 +164,7 @@ func _process(delta: float) -> void:
 	elif nitro_label:
 		nitro_label.text = "NITRO: --"
 	if player and garage_hint:
-		garage_hint.text = "GARAGE NEARBY: C" if player.global_position.distance_to(garage_position) < 16.0 else ""
+		garage_hint.text = "GARAGE: C MENU | 0 NEXT VEHICLE" if player.global_position.distance_to(garage_position) < 16.0 else ""
 	if sun:
 		var daylight := maxf(0.0, sin(world_clock * TAU))
 		sun.rotation_degrees.x = -90.0 + world_clock * 360.0
@@ -201,6 +201,8 @@ func _process(delta: float) -> void:
 		_buy_ammo()
 	if Input.is_action_just_pressed("garage"):
 		_use_garage()
+	if Input.is_action_just_pressed("garage_select"):
+		_garage_select_next()
 	if Input.is_action_just_pressed("upgrade_speed"):
 		_garage_upgrade("speed")
 	if Input.is_action_just_pressed("upgrade_handling"):
@@ -1744,6 +1746,7 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "AMMO $50", "buy_ammo")
 	_add_touch_button(mobile, "HORN", "horn")
 	_add_touch_button(mobile, "GARAGE", "garage")
+	_add_touch_button(mobile, "NEXT CAR", "garage_select")
 	_add_touch_button(mobile, "BRAKE", "handbrake")
 	_add_touch_button(mobile, "REFUEL", "refuel")
 	_add_touch_button(mobile, "SPEED UP", "upgrade_speed")
@@ -1828,6 +1831,31 @@ func _build_garage() -> void:
 	marker.material_override = _material(Color(0.1, 0.85, 0.95))
 	add_child(marker)
 
+func _garage_select_next() -> void:
+	if player == null or player.global_position.distance_to(garage_position) > 16.0:
+		_notify("GARAGE REQUIRED — WALK TO THE SERVICE PAD")
+		return
+	if player.vehicle is CityVehicle and player.vehicle.driver == player:
+		_notify("EXIT YOUR CURRENT VEHICLE FIRST")
+		return
+	var candidates: Array[CityVehicle] = []
+	for node in get_tree().get_nodes_in_group("drivable_vehicles"):
+		if node is CityVehicle and node.driver == null:
+			candidates.append(node)
+	if candidates.is_empty():
+		_notify("NO AVAILABLE VEHICLES")
+		return
+	var current_index := candidates.find(player.vehicle) if player.vehicle is CityVehicle else -1
+	var next_index := (current_index + 1) % candidates.size()
+	var selected: CityVehicle = candidates[next_index]
+	selected.current_speed = 0.0
+	selected.lateral_velocity = Vector3.ZERO
+	selected.global_position = garage_position + Vector3(0.0, 0.8, 5.0)
+	selected.global_rotation = Vector3.ZERO
+	selected.repair()
+	player.vehicle = selected
+	_notify("SELECTED: " + selected.vehicle_label + " — PRESS USE TO ENTER")
+
 func _use_garage() -> void:
 	if player == null or player.global_position.distance_to(garage_position) > 16.0:
 		_notify("DRIVE TO THE GARAGE FIRST")
@@ -1835,7 +1863,7 @@ func _use_garage() -> void:
 	_notify("GARAGE: 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL")
 
 func _garage_vehicle() -> CityVehicle:
-	if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
+	if player and player.vehicle is CityVehicle:
 		return player.vehicle
 	return car
 
