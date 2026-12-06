@@ -28,6 +28,10 @@ var police: CityPolice
 var police_dispatch: CityPoliceDispatch
 var missions: CityMissionManager
 var mission_label: Label
+var dialogue_panel: PanelContainer
+var dialogue_speaker_label: Label
+var dialogue_line_label: Label
+var dialogue_continue_button: Button
 var money_label: Label
 var health_label: Label
 var cash_total := 0
@@ -1540,6 +1544,7 @@ func _start_missions() -> void:
 	missions.mission_index = saved_mission_index
 	missions.completed = saved_missions_complete
 	missions.mission_updated.connect(_on_mission_updated)
+	missions.dialogue_changed.connect(_on_dialogue_changed)
 	missions.reward_earned.connect(_on_mission_reward)
 	missions.progress_changed.connect(_on_mission_progress_changed)
 	add_child(missions)
@@ -1573,6 +1578,41 @@ func _start_police_chase() -> void:
 	if wanted_label:
 		wanted_label.text = "WANTED: " + "★".repeat(wanted_level) + "   ESCAPE: 12s"
 
+
+func _build_dialogue_panel(layer: CanvasLayer) -> void:
+	dialogue_panel = PanelContainer.new()
+	dialogue_panel.position = Vector2(18, 520)
+	dialogue_panel.size = Vector2(620, 170)
+	dialogue_panel.custom_minimum_size = Vector2(620, 170)
+	dialogue_panel.visible = false
+	layer.add_child(dialogue_panel)
+	var content := VBoxContainer.new()
+	dialogue_panel.add_child(content)
+	dialogue_speaker_label = Label.new()
+	dialogue_speaker_label.add_theme_font_size_override("font_size", 18)
+	content.add_child(dialogue_speaker_label)
+	dialogue_line_label = Label.new()
+	dialogue_line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_line_label.custom_minimum_size = Vector2(580, 76)
+	dialogue_line_label.add_theme_font_size_override("font_size", 16)
+	content.add_child(dialogue_line_label)
+	dialogue_continue_button = Button.new()
+	dialogue_continue_button.text = "CONTINUE  •  E / ENTER"
+	dialogue_continue_button.pressed.connect(_on_dialogue_continue_pressed)
+	content.add_child(dialogue_continue_button)
+
+func _on_dialogue_changed(speaker: String, line: String, visible: bool, line_number: int, line_total: int) -> void:
+	if dialogue_panel == null:
+		return
+	dialogue_panel.visible = visible
+	if visible:
+		dialogue_speaker_label.text = speaker + "   •   %d / %d" % [line_number, line_total]
+		dialogue_line_label.text = line
+		dialogue_continue_button.text = "CONTINUE  •  E / ENTER" if not OS.has_feature("mobile") else "TAP TO CONTINUE"
+
+func _on_dialogue_continue_pressed() -> void:
+	if missions:
+		missions.advance_dialogue()
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -1612,6 +1652,7 @@ func _build_hud() -> void:
 	mission_label = Label.new()
 	mission_label.text = "MISSION 1: Enter your red car (E)"
 	mission_label.position = Vector2(18, 182)
+	_build_dialogue_panel(layer)
 	speed_label = Label.new()
 	speed_label.text = "SPEED: 0 km/h"
 	speed_label.position = Vector2(18, 256)
