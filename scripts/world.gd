@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	if gps_label:
 		if gps and gps.has_target():
-			gps_label.text = "GPS: %s | %dm %s | ETA %ds" % [gps.target_name, int(gps.get_distance()), gps.get_direction(), gps.get_eta_seconds()]
+			gps_label.text = "GPS: %s | %dm %s | %s | ETA %ds" % [gps.target_name, int(gps.get_distance()), gps.get_direction(), gps.get_next_instruction(), gps.get_eta_seconds()]
 		else:
 			gps_label.text = "GPS: P TO SELECT DESTINATION"
 	if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
