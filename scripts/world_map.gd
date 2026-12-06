@@ -61,6 +61,7 @@ const REGION_POINTS := [
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_button = Button.new()
 	map_button.text = "MAP"
@@ -135,14 +136,17 @@ func _process(delta: float) -> void:
 			redraw_timer = 0.0
 			queue_redraw()
 
-func _zoom_in() -> void:
-	zoom_level = minf(zoom_level * 1.35, 4.0)
+func _set_zoom(value: float) -> void:
+	zoom_level = clampf(value, 1.0, 4.0)
 	queue_redraw()
+
+
+func _zoom_in() -> void:
+	_set_zoom(zoom_level * 1.35)
 
 
 func _zoom_out() -> void:
-	zoom_level = maxf(zoom_level / 1.35, 1.0)
-	queue_redraw()
+	_set_zoom(zoom_level / 1.35)
 
 
 func _recenter_map() -> void:
@@ -219,6 +223,14 @@ func _gui_input(event: InputEvent) -> void:
 	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
 	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			_set_zoom(zoom_level * 1.15)
+			accept_event()
+			return
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			_set_zoom(zoom_level / 1.15)
+			accept_event()
+			return
 		if event.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if event.pressed:
@@ -230,6 +242,10 @@ func _gui_input(event: InputEvent) -> void:
 			if map_pointer_down and not map_dragged:
 				_set_waypoint_from_screen(event.position, area, scale)
 			map_pointer_down = false
+		return
+	if event is InputEventMagnifyGesture:
+		_set_zoom(zoom_level * event.factor)
+		accept_event()
 		return
 	if event is InputEventMouseMotion and map_pointer_down:
 		if event.position.distance_to(map_press_position) > 5.0:
@@ -579,14 +595,6 @@ func _draw() -> void:
 	]
 	for landmark in landmarks:
 		draw_circle(_world_to_map(landmark, area, scale), 3.2, Color(1.0, 0.86, 0.3))
-	if world and is_instance_valid(world.player):
-		var player_pos: Vector2 = _world_to_map(Vector2(world.player.global_position.x, world.player.global_position.z), area, scale)
-		draw_circle(player_pos, 7.0, Color(0.18, 1.0, 0.43))
-		draw_arc(player_pos, 11.0, 0.0, TAU, 32, Color.WHITE, 1.5)
-		var player_forward: Vector3 = -world.player.global_transform.basis.z
-		var heading_end := player_pos + Vector2(player_forward.x, player_forward.z).normalized() * 22.0 * zoom_level
-		draw_line(player_pos, heading_end, Color.WHITE, 2.2)
-		draw_circle(heading_end, 2.6, Color.WHITE)
 	# Draw the authoritative road graph last so illustrative district
 	# boundaries and POI connectors cannot obscure the navigable streets.
 	var final_road_lines := _get_cached_road_lines(area, scale)
@@ -595,14 +603,29 @@ func _draw() -> void:
 	if world and world.gps and world.gps.has_target():
 		var target: Vector3 = world.gps.target_position
 		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
-		draw_circle(target_pos, 7.0, Color(1.0, 0.2, 0.18))
-		# Follow the A-star street route instead of drawing a misleading
-		# straight line through buildings and blocks.
 		var route: PackedVector2Array = world.gps.route_points
-		if route.size() > 1:
-			var previous := _world_to_map(route[0], area, scale)
+		if route.size() > 0:
+			# Dashed legs are off-road approaches; cyan lines are actual roads.
+			if is_instance_valid(world.player):
+				var player_world := Vector2(world.player.global_position.x, world.player.global_position.z)
+				if player_world.distance_to(route[0]) > 2.0:
+					draw_dashed_line(_world_to_map(player_world, area, scale), _world_to_map(route[0], area, scale), Color(1.0, 0.9, 0.35, 0.9), 1.8, 6.0)
 			for route_index in range(1, route.size()):
+				var previous := _world_to_map(route[route_index - 1], area, scale)
 				var current := _world_to_map(route[route_index], area, scale)
-				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.95), 3.0)
-				previous = current
+				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.98), 3.0)
+			var road_end := route[route.size() - 1]
+			var target_world := Vector2(target.x, target.z)
+			if road_end.distance_to(target_world) > 2.0:
+				draw_dashed_line(_world_to_map(road_end, area, scale), target_pos, Color(1.0, 0.9, 0.35, 0.95), 1.8, 6.0)
+		draw_circle(target_pos, 7.0, Color(1.0, 0.2, 0.18))
+	# Keep the player marker above road and route layers.
+	if world and is_instance_valid(world.player):
+		var player_pos: Vector2 = _world_to_map(Vector2(world.player.global_position.x, world.player.global_position.z), area, scale)
+		draw_circle(player_pos, 7.0, Color(0.18, 1.0, 0.43))
+		draw_arc(player_pos, 11.0, 0.0, TAU, 32, Color.WHITE, 1.5)
+		var player_forward: Vector3 = -world.player.global_transform.basis.z
+		var heading_end := player_pos + Vector2(player_forward.x, player_forward.z).normalized() * 22.0 * zoom_level
+		draw_line(player_pos, heading_end, Color.WHITE, 2.2)
+		draw_circle(heading_end, 2.6, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  SEARCH TOP RIGHT  •  +/- ZOOM  •  CENTER TO FOLLOW PLAYER  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
