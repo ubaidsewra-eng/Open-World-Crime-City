@@ -28,6 +28,9 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var active := true
 var vehicle: Node3D
 var camera_pivot: Node3D
+var follow_camera: Camera3D
+@export var touch_look_sensitivity := 0.006
+@export var mouse_look_sensitivity := 0.0025
 var health := 100
 var max_health := 100
 var damage_lock := 0.0
@@ -87,16 +90,33 @@ func _ready() -> void:
 	camera_pivot.position = Vector3(0, 1.55, 0)
 	camera_home_y = 1.55
 	add_child(camera_pivot)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 2.0, 5.5)
-	camera.rotation_degrees.x = -14
-	camera.current = true
-	camera_pivot.add_child(camera)
+	follow_camera = Camera3D.new()
+	follow_camera.position = Vector3(0, 2.0, 5.5)
+	follow_camera.rotation_degrees.x = -14
+	follow_camera.current = true
+	camera_pivot.add_child(follow_camera)
 	_build_weapon_model()
 	if OS.has_feature("mobile"):
 		mobile_controls = MOBILE_CONTROLS_SCRIPT.new()
 		mobile_controls.name = "MobileControls"
 		get_tree().root.add_child(mobile_controls)
+		mobile_controls.look_delta.connect(_on_touch_look)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active or OS.has_feature("mobile") or follow_camera == null:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_apply_camera_look(event.relative, mouse_look_sensitivity)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_VISIBLE
+
+func _on_touch_look(delta: Vector2) -> void:
+	if active:
+		_apply_camera_look(delta, touch_look_sensitivity)
+
+func _apply_camera_look(delta: Vector2, sensitivity: float) -> void:
+	rotation.y -= delta.x * sensitivity
+	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - delta.y * sensitivity, deg_to_rad(-55.0), deg_to_rad(25.0))
 
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
