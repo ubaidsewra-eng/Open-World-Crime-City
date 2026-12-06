@@ -378,3 +378,10 @@ The 1,000-feature target is being developed in tested batches. The entries above
 - Added 200 supporting visual props, arranged in batched MultiMesh groups for lower scene-node overhead.
 - Forest sites use tree forms, lake sites use piers, mountain sites use rock spires, canyon sites use mesas, coastal sites use palms, wetland sites use reed clusters, desert sites use cactus forms, and farmland sites use silo structures.
 - These are visual landmark models; they do not yet include bespoke interiors, interactions, or individual collision.
+
+
+## Regional discovery access-road update
+- Added 100 short access-road spurs, one for each regional discovery site.
+- Added 200 road shoulders, 200 reflective roadside markers, and 100 entrance pylons.
+- The new scenery is grouped into four MultiMesh batches to reduce individual scene-node overhead.
+- The roads are visual access spurs; full drivable collision, AI pathfinding, and GPS turn-by-turn routing remain future work.
