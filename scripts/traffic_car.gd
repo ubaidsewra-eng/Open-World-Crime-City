@@ -15,8 +15,9 @@ var stopped_for_signal := false
 var current_speed := 0.0
 var target_speed := 0.0
 var decision_timer := 0.0
-var cached_traffic: Array[Node] = []
-var cached_lights: Array[Node] = []
+var cached_traffic: Array = []
+var cached_lights: Array = []
+var traffic_director: Node
 
 signal near_miss(reward: int)
 var brake_lamp_left: MeshInstance3D
@@ -26,6 +27,7 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	add_to_group("city_traffic")
 	start_position = position
+	traffic_director = get_tree().get_first_node_in_group("city_traffic_directors")
 	rng.randomize()
 	current_speed = speed
 	target_speed = speed
@@ -111,8 +113,12 @@ func _process(delta: float) -> void:
 	decision_timer -= delta
 	if decision_timer <= 0.0:
 		decision_timer = decision_interval
-		cached_traffic = get_tree().get_nodes_in_group("city_traffic")
-		cached_lights = get_tree().get_nodes_in_group("city_traffic_lights")
+		if is_instance_valid(traffic_director):
+			cached_traffic = traffic_director.nearby_cars(global_position, 24.0)
+			cached_lights = traffic_director.nearby_lights(global_position, 24.0)
+		else:
+			cached_traffic = get_tree().get_nodes_in_group("city_traffic")
+			cached_lights = get_tree().get_nodes_in_group("city_traffic_lights")
 		_update_driving_decision()
 	var acceleration_rate := traffic_braking if target_speed < current_speed else traffic_acceleration
 	current_speed = move_toward(current_speed, target_speed, acceleration_rate * delta)
