@@ -199,6 +199,20 @@ func _run_audit() -> void:
 	if gps_test.get_eta_seconds() <= 0:
 		_fail("GPS ETA did not return a positive arrival estimate")
 		return
+	var instruction := gps_test.get_next_instruction()
+	if instruction not in ["STRAIGHT", "TURN LEFT", "TURN RIGHT", "TURN AROUND", "FINAL APPROACH"]:
+		_fail("GPS turn-by-turn instruction returned an invalid state: " + instruction)
+		return
+	var map_test = map_script.new()
+	root.add_child(map_test)
+	map_test.size = Vector2(1000, 700)
+	map_test.map_center = Vector2(100, 200)
+	var test_area := Rect2(Vector2(20, 68), Vector2(960, 608))
+	var center_pixel: Vector2 = map_test._world_to_map(Vector2(100, 200), test_area, 0.25)
+	if center_pixel.distance_to(test_area.get_center()) > 0.01:
+		_fail("World map player-centred coordinate transform is incorrect")
+		return
+	map_test.queue_free()
 	gps_test.queue_free()
 	gps_test_player.queue_free()
 
