@@ -2023,15 +2023,16 @@ func _build_hud() -> void:
 	layer.add_child(ammo_label)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	var mobile_scroll := ScrollContainer.new()
+	mobile_scroll.name = "ResponsiveMobileControls"
 	mobile_scroll.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	mobile_scroll.position = Vector2(-190, -365)
-	mobile_scroll.size = Vector2(180, 350)
 	mobile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mobile_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	layer.add_child(mobile_scroll)
 	var mobile := VBoxContainer.new()
-	mobile.custom_minimum_size = Vector2(164, 0)
 	mobile.add_theme_constant_override("separation", 4)
 	mobile_scroll.add_child(mobile)
+	get_viewport().size_changed.connect(_layout_mobile_scroll.bind(mobile_scroll, mobile))
+	_layout_mobile_scroll(mobile_scroll, mobile)
 	_add_touch_button(mobile, "▲  FORWARD", "move_forward")
 	var row := HBoxContainer.new()
 	mobile.add_child(row)
@@ -2127,9 +2128,39 @@ func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	button.text = caption
 	button.custom_minimum_size = Vector2(76, 42)
 	button.add_theme_font_size_override("font_size", 13)
+	button.set_meta("mobile_touch_action", action)
+	button.add_to_group("mobile_touch_buttons")
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	parent.add_child(button)
+
+func _layout_mobile_scroll(scroll: ScrollContainer, controls: VBoxContainer) -> void:
+	if not is_instance_valid(scroll) or not is_instance_valid(controls):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var compact := viewport_size.x < 760.0 or viewport_size.y < 520.0
+	var panel_width := clampf(viewport_size.x * (0.30 if compact else 0.22), 132.0, 190.0)
+	var panel_height := clampf(viewport_size.y * 0.48, 170.0, 350.0)
+	if viewport_size.y < 420.0:
+		panel_height = clampf(viewport_size.y * 0.55, 140.0, 220.0)
+	scroll.size = Vector2(panel_width, panel_height)
+	scroll.position = Vector2(-panel_width - 14.0, -panel_height - 14.0)
+	controls.custom_minimum_size.x = panel_width - 10.0
+	for child in controls.get_children():
+		if child is Button:
+			child.custom_minimum_size = Vector2(panel_width - 14.0, 38.0 if compact else 42.0)
+			child.add_theme_font_size_override("font_size", 11 if compact else 13)
+		elif child is HBoxContainer:
+			for button in child.get_children():
+				if button is Button:
+					button.custom_minimum_size = Vector2((panel_width - 24.0) * 0.5, 38.0 if compact else 42.0)
+					button.add_theme_font_size_override("font_size", 11 if compact else 13)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		for button in get_tree().get_nodes_in_group("mobile_touch_buttons"):
+			if button is Button and button.has_meta("mobile_touch_action"):
+				Input.action_release(str(button.get_meta("mobile_touch_action")))
 
 func _box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
