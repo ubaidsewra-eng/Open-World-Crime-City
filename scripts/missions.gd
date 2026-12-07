@@ -1235,7 +1235,7 @@ func _begin_opening_dialogue() -> void:
 		dialogue_changed.emit("MAYA", "%s. Choose your approach: 1 — QUIET ENTRY (clean escape bonus); 2 — FORCE ENTRY (higher risk, larger payout)." % str(heist["brief"]), true, 1, 1)
 		return
 	if mission_index >= 21 and mission_index % 12 == 0:
-		var chapter_index := clampi(int(mission_index / 12), 0, CHAPTER_BRIEFINGS.size() - 1)
+		var chapter_index := clampi(int(mission_index / 12) - 2, 0, CHAPTER_BRIEFINGS.size() - 1)
 		dialogue_lines = CHAPTER_BRIEFINGS[chapter_index]
 		dialogue_cursor = 0
 		dialogue_active = true
