@@ -465,7 +465,8 @@ func _update_imported_character_animation(horizontal_speed: float, grounded: boo
 			var bone_index: int = imported_character_bones[bone_name]
 			var base_rotation: Quaternion = imported_character_base_rotations[bone_name]
 			var current_rotation := imported_character_skeleton.get_bone_pose_rotation(bone_index)
-			var target_rotation := base_rotation * Quaternion((pose[1] as Vector3).normalized(), target_angle)
+			var axis: Vector3 = pose[1]
+			var target_rotation := base_rotation * Quaternion(axis.normalized(), target_angle)
 			imported_character_skeleton.set_bone_pose_rotation(bone_index, current_rotation.slerp(target_rotation, blend))
 
 
