@@ -943,7 +943,9 @@ func _process(delta: float) -> void:
 				mission_updated.emit(mission_titles[mission_index], _progress_text())
 				objective_progress_changed.emit(_objective_status_text())
 			elif heist_phase == 2 and car.get("driver") == player and car.global_position.distance_to(_heist_escape_target()) < 18.0:
-				_advance()
+				var wanted_now := int(world.get("wanted_level")) if world else 0
+				if wanted_now == 0:
+					_advance()
 
 func fail_current_mission(reason: String = "PLAYER DOWN") -> void:
 	if completed or failed:
@@ -1075,7 +1077,7 @@ func _optional_objective_hint() -> String:
 func _optional_objective_complete() -> bool:
 	if _objective_type() == "HEIST":
 		var wanted := int(world.get("wanted_level")) if world else 0
-		return heist_loot_secured and mission_elapsed <= 180.0 and not mission_player_damaged and (heist_route != "STEALTH" or wanted == 0)
+		return heist_loot_secured and mission_elapsed <= 180.0 and not mission_player_damaged and wanted == 0
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		var mission_type := str(AUTHORED_OPENING_MISSIONS[mission_index]["type"])
 		match mission_type:
@@ -1256,6 +1258,8 @@ func _interact_with_heist() -> void:
 		return
 	heist_loot_secured = true
 	heist_phase = 2
+	if heist_route == "LOUD" and world and world.has_method("_start_police_chase"):
+		world.call("_start_police_chase")
 	marker.position = _heist_escape_target() + Vector3.UP * 0.25
 	mission_updated.emit(mission_titles[mission_index], _progress_text() + "\nLEDGER SECURED — REACH THE EXTRACTION POINT")
 	objective_progress_changed.emit(_objective_status_text())
