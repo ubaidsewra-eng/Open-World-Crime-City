@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name CityPlayer
 
 const MOBILE_CONTROLS_SCRIPT = preload("res://scripts/mobile_controls.gd")
+const CUSTOMIZATION_UI_SCRIPT = preload("res://scripts/player_customization_ui.gd")
 
 signal health_changed(value: int)
 signal player_died
@@ -66,6 +67,7 @@ var body_home_y := 0.9
 var camera_home_y := 1.55
 var weapon_home_position := Vector3(0.48, 1.12, -0.48)
 var mobile_controls: CanvasLayer
+var customization_ui: CanvasLayer
 var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
@@ -120,8 +122,18 @@ func _ready() -> void:
 		mobile_controls.name = "MobileControls"
 		get_tree().root.add_child(mobile_controls)
 		mobile_controls.look_delta.connect(_on_touch_look)
+		mobile_controls.customization_requested.connect(_toggle_customization_panel)
+	customization_ui = CUSTOMIZATION_UI_SCRIPT.new()
+	customization_ui.name = "PlayerCustomizationUI"
+	add_child(customization_ui)
+	customization_ui.preset_requested.connect(apply_character_preset)
+	customization_ui.colors_requested.connect(_on_customization_colors_requested)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+		_toggle_customization_panel()
+		get_viewport().set_input_as_handled()
+		return
 	if not active or OS.has_feature("mobile") or follow_camera == null:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -389,6 +401,19 @@ func _build_character_visuals() -> void:
 	belt.material_override = shoes
 	player_body_mesh.add_child(belt)
 
+func _on_customization_colors_requested(colors: Dictionary) -> void:
+	apply_customization(colors, true)
+
+
+func _toggle_customization_panel() -> void:
+	if not is_instance_valid(customization_ui) or not active:
+		return
+	if customization_ui.visible:
+		customization_ui.hide_panel()
+	else:
+		customization_ui.show_panel(get_customization_data())
+
+
 func get_customization_data() -> Dictionary:
 	return character_customization.duplicate(true)
 
@@ -494,6 +519,8 @@ func _character_material(color: Color, metallic: float) -> StandardMaterial3D:
 
 func set_driving(value: bool) -> void:
 	active = not value
+	if value and is_instance_valid(customization_ui):
+		customization_ui.hide_panel()
 	visible = not value
 	set_physics_process(not value)
 	if mobile_controls:
