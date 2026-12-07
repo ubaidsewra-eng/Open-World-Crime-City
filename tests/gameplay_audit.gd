@@ -30,6 +30,11 @@ func _run_audit() -> void:
 		_fail("A later business transaction discarded the active delivery save data")
 		return
 
+	player.global_position = manager.active_delivery["target"]
+	manager._process(0.1)
+	if float(manager.portfolio["0"].get("reputation", 0.0)) <= 50.0:
+		_fail("Successful business delivery did not improve reputation")
+		return
 	manager.trigger_market_event(0, 1.5, 20.0, "TEST MARKET SURGE")
 	if int(manager.market_event_index) != 0 or not is_equal_approx(float(manager.market_event_multiplier), 1.5):
 		_fail("Business market event did not activate with the requested target and multiplier")
