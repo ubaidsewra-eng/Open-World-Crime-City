@@ -75,6 +75,9 @@ var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
 var imported_character_model: Node3D
 var imported_character_animation: AnimationPlayer
+var imported_character_skeleton: Skeleton3D
+var imported_character_bones: Dictionary = {}
+var imported_character_base_rotations: Dictionary = {}
 
 func _ready() -> void:
 	name = "Player"
@@ -321,12 +324,10 @@ func _update_movement_presentation(delta: float) -> void:
 	if weapon_model:
 		var weapon_bob := bob_amount * 0.65
 		weapon_model.position.y = lerpf(weapon_model.position.y, weapon_home_position.y + weapon_bob, minf(1.0, delta * 12.0))
-	_update_imported_character_animation(horizontal_speed, grounded)
+	_update_imported_character_animation(horizontal_speed, grounded, delta)
 
 
 func _load_imported_character_model() -> void:
-	# Imported character meshes must include animation clips. A static rigged mesh
-	# without clips is not allowed to hide the animated procedural fallback.
 	var candidate_paths := [
 		"res://assets/characters/player.glb",
 		"res://assets/characters/Business_Male_01.glb"
@@ -338,36 +339,134 @@ func _load_imported_character_model() -> void:
 		if candidate == null:
 			continue
 		var candidate_animation := VISUAL_ASSET_LOADER.find_animation_player(candidate)
-		if candidate_animation == null or candidate_animation.get_animation_list().is_empty():
+		var skeleton_nodes := candidate.find_children("*", "Skeleton3D", true, false)
+		var candidate_skeleton: Skeleton3D = skeleton_nodes[0] as Skeleton3D if not skeleton_nodes.is_empty() else null
+		if candidate_animation == null and candidate_skeleton == null:
 			candidate.queue_free()
-			push_warning("Character GLB has no animation clips; keeping the animated procedural player: " + candidate_path)
+			push_warning("Character GLB has neither animation clips nor a humanoid skeleton; keeping procedural player: " + candidate_path)
 			continue
 		imported_character_model = candidate
 		imported_character_animation = candidate_animation
+		imported_character_skeleton = candidate_skeleton
+		if imported_character_skeleton:
+			_cache_imported_character_bones()
+		if imported_character_animation == null and imported_character_bones.is_empty():
+			candidate.queue_free()
+			imported_character_model = null
+			imported_character_skeleton = null
+			push_warning("Character skeleton has no supported humanoid limb names; keeping procedural player: " + candidate_path)
+			continue
 		if procedural_character_root:
 			procedural_character_root.visible = false
 		return
 
 
-func _update_imported_character_animation(horizontal_speed: float, grounded: bool) -> void:
-	if imported_character_animation == null:
+func _cache_imported_character_bones() -> void:
+	imported_character_bones.clear()
+	imported_character_base_rotations.clear()
+	if imported_character_skeleton == null:
 		return
-	var requested := "idle"
+	var supported_bones := [
+		"Bip01 L Thigh", "Bip01 R Thigh",
+		"Bip01 L Calf", "Bip01 R Calf",
+		"Bip01 L UpperArm", "Bip01 R UpperArm",
+		"Bip01 L Forearm", "Bip01 R Forearm",
+		"Bip01 Spine2"
+	]
+	for bone_name in supported_bones:
+		var bone_index := imported_character_skeleton.find_bone(bone_name)
+		if bone_index >= 0:
+			imported_character_bones[bone_name] = bone_index
+			imported_character_base_rotations[bone_name] = imported_character_skeleton.get_bone_pose_rotation(bone_index)
+
+
+func _set_imported_bone_pose(bone_name: String, axis: Vector3, angle: float) -> void:
+	if imported_character_skeleton == null or not imported_character_bones.has(bone_name):
+		return
+	var bone_index: int = imported_character_bones[bone_name]
+	var base_rotation: Quaternion = imported_character_base_rotations[bone_name]
+	var pose_delta := Quaternion(axis.normalized(), angle)
+	imported_character_skeleton.set_bone_pose_rotation(bone_index, base_rotation * pose_delta)
+
+
+func _update_imported_character_animation(horizontal_speed: float, grounded: bool, delta: float) -> void:
+	if imported_character_animation:
+		var requested := "idle"
+		if hit_reaction_timer > 0.0:
+			requested = "hit"
+		elif attack_animation_timer > 0.0:
+			requested = "attack"
+		elif shot_recoil_timer > 0.0:
+			requested = "shoot"
+		elif not grounded:
+			requested = "jump"
+		elif crouching:
+			requested = "crouch"
+		elif horizontal_speed > sprint_speed * 0.72:
+			requested = "run"
+		elif horizontal_speed > 0.25:
+			requested = "walk"
+		VISUAL_ASSET_LOADER.play_matching_animation(imported_character_animation, requested, "idle")
+		return
+	if imported_character_skeleton == null:
+		return
+	# The supplied MIT-licensed Business_Male_01 rig has no embedded clips.
+	# Drive its humanoid bones procedurally using the same state as the player controller.
+	var move_ratio := clampf(horizontal_speed / maxf(0.1, sprint_speed), 0.0, 1.0)
+	var gait_speed := 5.0 + move_ratio * 7.5
+	var gait_phase := float(Time.get_ticks_msec()) * 0.001 * gait_speed
+	var swing := sin(gait_phase) * move_ratio * (0.55 if horizontal_speed < sprint_speed * 0.72 else 0.9)
+	var left_leg := swing
+	var right_leg := -swing
+	var left_arm := -swing * 0.72
+	var right_arm := swing * 0.72
+	var left_knee := maxf(0.0, -swing) * 0.72
+	var right_knee := maxf(0.0, swing) * 0.72
+	if not grounded:
+		left_leg = -0.28
+		right_leg = 0.38
+		left_arm = -0.72
+		right_arm = -0.72
+		left_knee = 0.28
+		right_knee = 0.28
+	if crouching:
+		left_leg = -0.52
+		right_leg = -0.52
+		left_knee = 0.95
+		right_knee = 0.95
+		left_arm = -0.25
+		right_arm = -0.25
+	if attack_animation_timer > 0.0:
+		var attack_phase := 1.0 - attack_animation_timer / 0.42
+		var punch := sin(clampf(attack_phase, 0.0, 1.0) * PI)
+		right_arm += punch * 1.25
+		left_arm -= punch * 0.28
+	if shot_recoil_timer > 0.0:
+		right_arm += (shot_recoil_timer / 0.13) * 0.32
 	if hit_reaction_timer > 0.0:
-		requested = "hit"
-	elif attack_animation_timer > 0.0:
-		requested = "attack"
-	elif shot_recoil_timer > 0.0:
-		requested = "shoot"
-	elif not grounded:
-		requested = "jump"
-	elif crouching:
-		requested = "crouch"
-	elif horizontal_speed > sprint_speed * 0.72:
-		requested = "run"
-	elif horizontal_speed > 0.25:
-		requested = "walk"
-	VISUAL_ASSET_LOADER.play_matching_animation(imported_character_animation, requested, "idle")
+		var hit_pose := hit_reaction_timer / 0.28
+		left_arm -= hit_pose * 0.45
+		right_arm -= hit_pose * 0.45
+	var blend := clampf(delta * 14.0, 0.0, 1.0)
+	for pose in [
+		["Bip01 L Thigh", Vector3.RIGHT, left_leg],
+		["Bip01 R Thigh", Vector3.RIGHT, right_leg],
+		["Bip01 L Calf", Vector3.RIGHT, left_knee],
+		["Bip01 R Calf", Vector3.RIGHT, right_knee],
+		["Bip01 L UpperArm", Vector3.RIGHT, left_arm],
+		["Bip01 R UpperArm", Vector3.RIGHT, right_arm],
+		["Bip01 L Forearm", Vector3.RIGHT, -0.12 if shot_recoil_timer > 0.0 else 0.0],
+		["Bip01 R Forearm", Vector3.RIGHT, 0.18 if shot_recoil_timer > 0.0 else 0.0],
+		["Bip01 Spine2", Vector3.RIGHT, -0.08 if horizontal_speed > 0.3 else 0.0]
+	]:
+		var bone_name: String = pose[0]
+		var target_angle: float = pose[2]
+		if imported_character_bones.has(bone_name):
+			var bone_index: int = imported_character_bones[bone_name]
+			var base_rotation: Quaternion = imported_character_base_rotations[bone_name]
+			var current_rotation := imported_character_skeleton.get_bone_pose_rotation(bone_index)
+			var target_rotation := base_rotation * Quaternion((pose[1] as Vector3).normalized(), target_angle)
+			imported_character_skeleton.set_bone_pose_rotation(bone_index, current_rotation.slerp(target_rotation, blend))
 
 
 func _build_character_visuals() -> void:
