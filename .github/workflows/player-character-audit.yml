@@ -1,6 +1,15 @@
 name: Player and character audit
 
 on:
+  push:
+    branches:
+      - 'feature/player-character-department'
+    paths:
+      - 'scripts/player.gd'
+      - 'scripts/mobile_controls.gd'
+      - 'scripts/player_customization_ui.gd'
+      - 'tests/player_character_audit.gd'
+      - '.github/workflows/player-character-audit.yml'
   pull_request:
     branches: [ main ]
     paths:
