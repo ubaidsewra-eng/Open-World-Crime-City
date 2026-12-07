@@ -21,12 +21,15 @@ var ambient_phase := 0.0
 var ambient_filter := 0.0
 var ambient_sample_clock := 0.0
 var enabled := true
+var _night_stars: MultiMeshInstance3D
+var _moon_visual: MeshInstance3D
 
 
 func _ready() -> void:
 	rng.randomize()
 	_build_lightning_effect()
 	_build_ambient_audio()
+	_build_night_sky()
 
 
 func configure(world_node: Node) -> void:
@@ -38,6 +41,7 @@ func _process(delta: float) -> void:
 	if not enabled or world == null or not is_instance_valid(world):
 		return
 	_update_atmosphere(delta)
+	_update_night_sky()
 	_update_ambient_audio()
 	var current_weather := int(world.get("weather_mode"))
 	if current_weather != RAIN_MODE:
@@ -200,3 +204,69 @@ func _hide_lightning() -> void:
 		lightning_light.light_energy = 0.0
 	if bolt_visual:
 		bolt_visual.visible = false
+
+
+func _build_night_sky() -> void:
+	# One MultiMesh keeps the night-sky detail inexpensive on mobile GPUs.
+	var star_mesh := SphereMesh.new()
+	star_mesh.radius = 0.11
+	star_mesh.height = 0.22
+	var star_material := StandardMaterial3D.new()
+	star_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	star_material.albedo_color = Color(0.72, 0.82, 1.0)
+	star_material.emission_enabled = true
+	star_material.emission = Color(0.42, 0.58, 1.0)
+	star_material.emission_energy_multiplier = 1.15
+	star_mesh.material = star_material
+
+	var star_batch := MultiMesh.new()
+	star_batch.transform_format = MultiMesh.TRANSFORM_3D
+	star_batch.mesh = star_mesh
+	star_batch.instance_count = 64
+	for index in range(star_batch.instance_count):
+		var direction := Vector3(
+			rng.randf_range(-1.0, 1.0),
+			rng.randf_range(0.18, 1.0),
+			rng.randf_range(-1.0, 1.0)
+		).normalized()
+		var distance := rng.randf_range(112.0, 148.0)
+		star_batch.set_instance_transform(index, Transform3D(Basis.IDENTITY, direction * distance))
+	var star_field := MultiMeshInstance3D.new()
+	star_field.name = "NightSkyStars"
+	star_field.multimesh = star_batch
+	star_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	star_field.visible = false
+	add_child(star_field)
+	_night_stars = star_field
+
+	var moon_mesh := SphereMesh.new()
+	moon_mesh.radius = 3.0
+	moon_mesh.height = 6.0
+	var moon_material := StandardMaterial3D.new()
+	moon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	moon_material.albedo_color = Color(0.72, 0.79, 0.9)
+	moon_material.emission_enabled = true
+	moon_material.emission = Color(0.28, 0.36, 0.52)
+	moon_material.emission_energy_multiplier = 0.8
+	moon_mesh.material = moon_material
+	_moon_visual = MeshInstance3D.new()
+	_moon_visual.name = "NightSkyMoon"
+	_moon_visual.mesh = moon_mesh
+	_moon_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_moon_visual.visible = false
+	add_child(_moon_visual)
+
+
+func _update_night_sky() -> void:
+	if _night_stars == null or _moon_visual == null:
+		return
+	var clock := float(world.get("world_clock"))
+	var daylight := clampf((sin(clock * TAU) + 0.08) / 1.08, 0.0, 1.0)
+	var weather := int(world.get("weather_mode"))
+	var actor := world.get("player") as Node3D
+	var center := actor.global_position if actor != null and is_instance_valid(actor) else Vector3.ZERO
+	_night_stars.global_position = center
+	_moon_visual.global_position = center + Vector3(cos(clock * TAU) * 125.0, 82.0 + absf(sin(clock * TAU)) * 22.0, -92.0)
+	var night_visibility := daylight < 0.30
+	_night_stars.visible = night_visibility and weather != FOG_MODE
+	_moon_visual.visible = night_visibility and weather != FOG_MODE
