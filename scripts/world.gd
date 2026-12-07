@@ -343,6 +343,11 @@ func _ready() -> void:
 	add_child(fleet_manager)
 	_spawn_vehicle()
 	fleet_manager.rebuild_registry()
+	var live_fleet_audit: Dictionary = fleet_manager.audit()
+	if not bool(live_fleet_audit.get("ok", false)):
+		push_error("LIVE FLEET AUDIT FAILED: " + str(live_fleet_audit.get("errors", [])))
+	else:
+		print("LIVE FLEET AUDIT PASSED: " + str(live_fleet_audit.get("counts", {})))
 	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
 	_spawn_world_pickup(Vector3(-18, 0.8, -58), "ammo")
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
