@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run_audit() -> void:
 	var manager = MISSION_SCRIPT.new()
-	manager._build_campaign()
+	root.add_child(manager)
 	manager.mission_elapsed = 42.5
 	manager.mission_attempts = 2
 	manager._advance()
