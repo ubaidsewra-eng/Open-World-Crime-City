@@ -20,7 +20,6 @@ var crossing_decision_timer := 0.0
 var cached_threat: Node3D
 var cached_vehicle_threat: Node3D
 var cached_pedestrians: Array = []
-var cached_traffic: Array = []
 var animation_clock := 0.0
 var body_visual: MeshInstance3D
 var panic_cooldown := 0.0
@@ -28,12 +27,17 @@ var traffic_director: Node
 var hit_reaction_timer := 0.0
 var faction_name := ""
 var faction_color := Color(0.55,0.7,0.75)
+var routine_timer := 0.0
+var routine_state := "COMMUTE"
+var routine_target := Vector3.ZERO
+var routine_speed_scale := 1.0
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
 func _ready() -> void:
 	rng.randomize()
 	home_position = global_position
+	routine_target = home_position
 	add_to_group("city_pedestrians")
 	var block_center := Vector3(floor((global_position.x - 20.0) / 40.0) * 40.0 + 20.0, 0.0, floor((global_position.z - 20.0) / 40.0) * 40.0 + 20.0)
 	sidewalk_axis = Vector3.FORWARD if absf(global_position.x - block_center.x) > absf(global_position.z - block_center.z) else Vector3.RIGHT
@@ -59,8 +63,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	perception_timer -= delta
 	crossing_decision_timer -= delta
+	routine_timer -= delta
 	panic_cooldown = maxf(0.0, panic_cooldown - delta)
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
+	if routine_timer <= 0.0:
+		routine_timer = 4.0
+		_update_daily_routine()
 	if perception_timer <= 0.0:
 		perception_timer = 0.28
 		_refresh_perception()
@@ -85,14 +93,14 @@ func _physics_process(delta: float) -> void:
 		crossing_active = false
 	elif crossing_active:
 		direction = (crossing_target - global_position).normalized()
-		speed = 2.3
+		speed = 2.3 * routine_speed_scale
 		if global_position.distance_to(crossing_target) < 0.8:
 			crossing_active = false
 	elif crossing_decision_timer <= 0.0:
 		crossing_decision_timer = 0.65
 		if _try_start_crossing():
 			direction = (crossing_target - global_position).normalized()
-			speed = 2.3
+			speed = 2.3 * routine_speed_scale
 		else:
 			_update_sidewalk_wander(delta)
 	else:
@@ -113,6 +121,34 @@ func _physics_process(delta: float) -> void:
 		body_visual.rotation.z = lerpf(body_visual.rotation.z, -clampf(direction.x, -1.0, 1.0) * 0.06, minf(1.0, delta * 5.0))
 		var hit_squash := 0.12 if hit_reaction_timer > 0.0 else 0.0
 		body_visual.scale = Vector3(1.0 + hit_squash * 0.35, 1.0 - hit_squash, 1.0 + hit_squash * 0.35)
+
+func _update_daily_routine() -> void:
+	var clock_value: Variant = get_parent().get("world_clock") if get_parent() != null else null
+	var hour := float(clock_value) * 24.0 if clock_value != null else 12.0
+	var next_state := "WORK"
+	var target_offset := 4.0
+	var speed_scale := 1.0
+	if hour >= 6.0 and hour < 9.0:
+		next_state = "COMMUTE"
+		target_offset = 8.0
+		speed_scale = 1.12
+	elif hour >= 9.0 and hour < 17.0:
+		next_state = "WORK"
+		target_offset = 3.5
+		speed_scale = 0.92
+	elif hour >= 17.0 and hour < 21.0:
+		next_state = "SOCIAL"
+		target_offset = -6.0
+		speed_scale = 1.05
+	else:
+		next_state = "HOME"
+		target_offset = 0.0
+		speed_scale = 0.72
+	if next_state != routine_state:
+		routine_state = next_state
+		walk_sign = -1.0 if routine_state == "SOCIAL" else 1.0
+	routine_speed_scale = speed_scale
+	routine_target = home_position + sidewalk_axis * target_offset * walk_sign
 
 func _refresh_perception() -> void:
 	cached_threat = null
@@ -151,13 +187,21 @@ func _refresh_perception() -> void:
 			cached_pedestrians.append(pedestrian)
 
 func _update_sidewalk_wander(delta: float) -> void:
-	speed = 1.7
+	speed = 1.7 * routine_speed_scale
+	var to_routine := routine_target - global_position
+	to_routine.y = 0.0
+	if to_routine.length() > 1.4:
+		direction = to_routine.normalized()
+		return
 	change_timer -= delta
 	if change_timer <= 0.0:
 		change_timer = rng.randf_range(2.0, 5.0)
 		walk_sign = -1.0 if rng.randf() < 0.5 else 1.0
 	var along_home := (global_position - home_position).dot(sidewalk_axis)
-	if absf(along_home) > 7.0:
+	var routine_limit := 10.0 if routine_state == "COMMUTE" else 7.0
+	if routine_state == "HOME":
+		routine_limit = 2.5
+	if absf(along_home) > routine_limit:
 		walk_sign = -signf(along_home)
 	wander_direction = sidewalk_axis * walk_sign
 	for other in cached_pedestrians:
