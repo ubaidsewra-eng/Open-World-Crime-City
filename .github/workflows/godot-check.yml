@@ -47,6 +47,9 @@ jobs:
       - name: Audit regional world activity career
         run: godot --headless --path . --script res://tests/world_activity_career_audit.gd
 
+      - name: Audit regional faction reputation and persistence
+        run: godot --headless --path . --script res://tests/faction_system_audit.gd
+
       - name: Audit mission checkpoint recovery
         run: godot --headless --path . --script res://tests/mission_checkpoint_audit.gd
 
