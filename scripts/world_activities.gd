@@ -19,7 +19,7 @@ const REGIONS: Array[Dictionary] = [
 const ACTIVITY_TYPES: Array[Dictionary] = [
 	{"suffix":"EMERGENCY SUPPLY RUN","kind":"DELIVERY","time":190.0,"reward":1250,"xp":180,"heat":0,"offset":Vector3(-115,0,-65)},
 	{"suffix":"HIGHWAY CHECKPOINT SPRINT","kind":"TIME_TRIAL","time":145.0,"reward":1650,"xp":220,"heat":0,"offset":Vector3(95,0,75)},
-	{"suffix":"STOLEN VEHICLE RECOVERY","kind":"RECOVERY","time":210.0,"reward":1900,"xp":260,"heat":1,"offset":Vector3(35,0,-120)}
+	{"suffix":"POLICE HOT-ZONE ESCAPE RUN","kind":"ESCAPE","time":210.0,"reward":1900,"xp":260,"heat":1,"offset":Vector3(35,0,-120)}
 ]
 
 var player: Node3D
