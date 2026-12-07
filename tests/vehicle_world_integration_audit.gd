@@ -9,6 +9,7 @@ func _run() -> void:
 	var world := MAIN_SCENE.instantiate()
 	root.add_child(world)
 	await process_frame
+	await process_frame
 	var fleet = world.get("vehicle_fleet")
 	if fleet == null:
 		_fail("World did not initialize the player vehicle fleet")
