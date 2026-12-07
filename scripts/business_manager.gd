@@ -23,11 +23,17 @@ var last_prompt := ""
 var owned_markers: Array[MeshInstance3D] = []
 var active_delivery: Dictionary = {}
 var delivery_marker: MeshInstance3D
+var market_event_timer := 105.0
+var market_event_remaining := 0.0
+var market_event_index := -1
+var market_event_multiplier := 1.0
+var market_event_title := ""
+var market_event_serial := 0
 
 func _ready() -> void:
 	for i in range(businesses.size()):
 		if not portfolio.has(str(i)):
-			portfolio[str(i)] = {"owned": false, "level": 0, "collected": 0, "staff": 0, "stock": 100.0}
+			portfolio[str(i)] = {"owned": false, "level": 0, "collected": 0, "staff": 0, "stock": 100.0, "reputation": 50.0, "demand": 1.0}
 		var marker := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 1.8
@@ -71,7 +77,11 @@ func restore_portfolio(saved: Dictionary) -> void:
 	for key in saved.keys():
 		if portfolio.has(str(key)) and saved[key] is Dictionary:
 			var item: Dictionary = saved[key]
-			portfolio[str(key)] = {"owned": bool(item.get("owned", false)), "level": clampi(int(item.get("level", 0)), 0, 3), "collected": maxi(0, int(item.get("collected", 0))), "staff": clampi(int(item.get("staff", 0)), 0, 3), "stock": clampf(float(item.get("stock", 100.0)), 0.0, 100.0)}
+			portfolio[str(key)] = {"owned": bool(item.get("owned", false)), "level": clampi(int(item.get("level", 0)), 0, 3), "collected": maxi(0, int(item.get("collected", 0))), "staff": clampi(int(item.get("staff", 0)), 0, 3), "stock": clampf(float(item.get("stock", 100.0)), 0.0, 100.0), "reputation": clampf(float(item.get("reputation", 50.0)), 0.0, 100.0), "demand": clampf(float(item.get("demand", 1.0)), 0.5, 1.5)}
+	market_event_index = clampi(int(saved.get("_market_event_index", -1)), -1, businesses.size() - 1)
+	market_event_multiplier = clampf(float(saved.get("_market_event_multiplier", 1.0)), 0.5, 2.0)
+	market_event_remaining = maxf(0.0, float(saved.get("_market_event_remaining", 0.0)))
+	market_event_title = str(saved.get("_market_event_title", ""))
 	var saved_delivery = saved.get("_active_delivery", {})
 	if saved_delivery is Dictionary and not saved_delivery.is_empty():
 		var delivery_index := int(saved_delivery.get("index", -1))
@@ -86,11 +96,25 @@ func restore_portfolio(saved: Dictionary) -> void:
 func get_portfolio_save() -> Dictionary:
 	var saved := portfolio.duplicate(true)
 	saved["_active_delivery"] = active_delivery.duplicate(true)
+	saved["_market_event_index"] = market_event_index
+	saved["_market_event_multiplier"] = market_event_multiplier
+	saved["_market_event_remaining"] = market_event_remaining
+	saved["_market_event_title"] = market_event_title
 	return saved
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
+	market_event_timer -= delta
+	if market_event_remaining > 0.0:
+		market_event_remaining = maxf(0.0, market_event_remaining - delta)
+		if market_event_remaining <= 0.0:
+			market_event_index = -1
+			market_event_multiplier = 1.0
+			market_event_title = ""
+			status_changed.emit("CITY MARKET EVENT ENDED")
+	if market_event_timer <= 0.0:
+		_begin_random_market_event()
 	income_timer += delta
 	if income_timer >= 1.0:
 		var elapsed := income_timer
@@ -103,9 +127,16 @@ func _process(delta: float) -> void:
 				var stock := clampf(float(item.get("stock", 100.0)), 0.0, 100.0)
 				var supply_factor := lerpf(0.35, 1.0, stock / 100.0)
 				var staff_factor := 1.0 + float(staff) * 0.08
-				var income := float(int(businesses[i]["income"]) * (1 + level)) * supply_factor * staff_factor
+				var reputation_factor := lerpf(0.55, 1.15, float(item.get("reputation", 50.0)) / 100.0)
+				var demand_factor := clampf(float(item.get("demand", 1.0)), 0.5, 1.5)
+				var event_factor := market_event_multiplier if market_event_index == i and market_event_remaining > 0.0 else 1.0
+				var income := float(int(businesses[i]["income"]) * (1 + level)) * supply_factor * staff_factor * reputation_factor * demand_factor * event_factor
 				item["collected"] = int(item["collected"]) + int(round(income * elapsed))
 				item["stock"] = maxf(0.0, stock - 0.12 * elapsed)
+				if stock < 15.0:
+					item["reputation"] = maxf(0.0, float(item.get("reputation", 50.0)) - 0.025 * elapsed)
+				else:
+					item["reputation"] = minf(100.0, float(item.get("reputation", 50.0)) + 0.004 * elapsed)
 				portfolio[str(i)] = item
 		portfolio_changed.emit(get_portfolio_save())
 	if not active_delivery.is_empty():
@@ -136,7 +167,7 @@ func _process(delta: float) -> void:
 		if not bool(item["owned"]):
 			prompt = "BUSINESS: %s | BUY $%d [B]" % [businesses[nearby_index]["name"], businesses[nearby_index]["price"]]
 		else:
-			prompt = "%s L%d | $%d READY [C] | STAFF %d [H] | STOCK %d%% [O] | DELIVERY [K] | UPGRADE [U]" % [businesses[nearby_index]["name"], int(item["level"]) + 1, int(item["collected"]), int(item.get("staff", 0)), int(round(float(item.get("stock", 100.0))))]
+			prompt = "%s L%d | $%d READY [C] | STAFF %d [H] | STOCK %d%% [O] | REP %d%% | DELIVERY [K] | UPGRADE [U]" % [businesses[nearby_index]["name"], int(item["level"]) + 1, int(item["collected"]), int(item.get("staff", 0)), int(round(float(item.get("stock", 100.0)))), int(round(float(item.get("reputation", 50.0))))]
 		if prompt != last_prompt:
 			last_prompt = prompt
 			status_changed.emit(prompt)
@@ -268,6 +299,29 @@ func collect(index: int) -> void:
 	portfolio_changed.emit(portfolio.duplicate(true))
 	status_changed.emit("BUSINESS PROFITS COLLECTED — $%d" % amount)
 
+func _begin_random_market_event() -> void:
+	if businesses.is_empty():
+		return
+	market_event_serial += 1
+	market_event_index = (market_event_serial * 3 + 1) % businesses.size()
+	market_event_multiplier = 1.35 if market_event_serial % 2 == 1 else 0.75
+	market_event_remaining = 55.0
+	market_event_timer = 105.0
+	market_event_title = "LOCAL DEMAND SURGE" if market_event_multiplier > 1.0 else "SUPPLIER PRICE SHOCK"
+	var modifier := "+35" if market_event_multiplier > 1.0 else "-25"
+	status_changed.emit("CITY MARKET: %s — %s %s%% FOR 55 SECONDS" % [market_event_title, businesses[market_event_index]["name"], modifier])
+	portfolio_changed.emit(get_portfolio_save())
+
+func trigger_market_event(index: int, multiplier: float, duration: float, title: String) -> void:
+	if index < 0 or index >= businesses.size():
+		return
+	market_event_index = index
+	market_event_multiplier = clampf(multiplier, 0.5, 2.0)
+	market_event_remaining = maxf(0.0, duration)
+	market_event_title = title.strip_edges()
+	status_changed.emit("CITY MARKET: %s — %s" % [market_event_title, businesses[index]["name"]])
+	portfolio_changed.emit(get_portfolio_save())
+
 func get_summary() -> String:
 	var owned := 0
 	var income := 0
@@ -278,7 +332,8 @@ func get_summary() -> String:
 			owned += 1
 			income += int(round(float(int(businesses[i]["income"]) * (1 + int(item["level"]))) * lerpf(0.35, 1.0, float(item.get("stock", 100.0)) / 100.0) * (1.0 + float(int(item.get("staff", 0))) * 0.08) * lerpf(0.55, 1.15, float(item.get("reputation", 50.0)) / 100.0) * clampf(float(item.get("demand", 1.0)), 0.5, 1.5) * (market_event_multiplier if market_event_index == i and market_event_remaining > 0.0 else 1.0)))
 			stored += int(item["collected"])
-	return "BUSINESSES %d/%d | INCOME $%d/SEC | READY $%d" % [owned, businesses.size(), income, stored]
+	var event_text := " | MARKET: %s" % market_event_title if market_event_remaining > 0.0 and market_event_index >= 0 else ""
+	return "BUSINESSES %d/%d | INCOME $%d/SEC | READY $%d%s" % [owned, businesses.size(), income, stored, event_text]
 
 func _refresh_markers() -> void:
 	for i in range(owned_markers.size()):
