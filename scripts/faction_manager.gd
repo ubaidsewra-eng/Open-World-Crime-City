@@ -3,7 +3,11 @@ class_name CityFactionManager
 
 signal standing_changed(region_name: String, faction_name: String, reputation: int, rank: String)
 signal status_changed(message: String)
+signal territory_changed(region_name: String, faction_name: String, control: int)
+signal relations_changed(first_faction: String, second_faction: String, relation: int)
+signal conflict_event(message: String)
 
+const AGENT_SCRIPT = preload("res://scripts/faction_agent.gd")
 const FACTIONS: Array[Dictionary] = [
 	{"id":"pinewood","region":"PINEWOOD","name":"Pinewood Rangers","center":Vector3(0,0,-1250),"color":Color(0.34,0.82,0.48),"focus":"rescue and supply"},
 	{"id":"mirror","region":"MIRROR LAKE","name":"Mirror Lake Outfit","center":Vector3(1120,0,-1120),"color":Color(0.30,0.76,0.94),"focus":"transport and logistics"},
@@ -15,12 +19,43 @@ const FACTIONS: Array[Dictionary] = [
 	{"id":"greenhaven","region":"GREENHAVEN","name":"Greenhaven Co-op","center":Vector3(-1120,0,-1120),"color":Color(0.52,0.86,0.42),"focus":"farm and community"}
 ]
 
+const DEFAULT_RIVALRIES := [["pinewood","redstone"],["mirror","dustland"],["canyon","silvermist"],["suncoast","greenhaven"]]
 var reputation: Dictionary = {}
+var relations: Dictionary = {}
+var territory_control: Dictionary = {}
+var active_wars: Array[String] = []
 var last_region_id := -1
+var spawn_agents := true
+var conflict_clock := 24.0
+var agents_per_faction := 2
 
 func _ready() -> void:
 	for faction in FACTIONS:
-		reputation[str(faction.id)] = 0
+		var id := str(faction.id)
+		reputation[id] = 0
+		relations[id] = {}
+		territory_control[id] = 50
+	for rivalry in DEFAULT_RIVALRIES:
+		_set_relation_raw(str(rivalry[0]), str(rivalry[1]), -65)
+	if spawn_agents:
+		_spawn_faction_agents()
+
+func _process(delta: float) -> void:
+	conflict_clock -= delta
+	if conflict_clock > 0.0:
+		return
+	conflict_clock = 35.0
+	_simulate_regional_conflicts()
+
+func _spawn_faction_agents() -> void:
+	for faction in FACTIONS:
+		var center: Vector3 = faction.center
+		for index in range(agents_per_faction):
+			var agent: CityFactionAgent = AGENT_SCRIPT.new()
+			var offset := Vector3(-9.0 + float(index) * 18.0, 0.2, 8.0 if index == 0 else -8.0)
+			agent.configure(str(faction.id), str(faction.name), faction.color, self, center + offset)
+			agent.position = center + offset
+			add_child(agent)
 
 func region_for_position(position: Vector3) -> int:
 	var nearest := -1
@@ -37,7 +72,7 @@ func region_for_position(position: Vector3) -> int:
 
 func get_faction_for_region(region_name: String) -> Dictionary:
 	for faction in FACTIONS:
-		if str(faction.region) == region_name or str(faction.name) == region_name:
+		if str(faction.region) == region_name or str(faction.name) == region_name or str(faction.id) == region_name:
 			return faction.duplicate(true)
 	return {}
 
@@ -46,6 +81,14 @@ func get_faction_at(position: Vector3) -> Dictionary:
 	if index < 0:
 		return {}
 	return FACTIONS[index].duplicate(true)
+
+func get_faction_control_at(position: Vector3) -> Dictionary:
+	var faction := get_faction_at(position)
+	if faction.is_empty():
+		return {}
+	var id := str(faction.id)
+	var control := int(territory_control.get(id, 50))
+	return {"id":id,"region":str(faction.region),"name":str(faction.name),"control":control,"contested":control >= 40 and control <= 60}
 
 func get_reputation(region_name: String) -> int:
 	var faction := get_faction_for_region(region_name)
@@ -62,6 +105,8 @@ func get_rank(value: int) -> String:
 		return "KNOWN"
 	if value > 0:
 		return "RECOGNIZED"
+	if value <= -300:
+		return "NEMESIS"
 	if value < 0:
 		return "HOSTILE"
 	return "NEUTRAL"
@@ -97,7 +142,8 @@ func get_current_summary(position: Vector3) -> String:
 	if faction.is_empty():
 		return "FACTION: CITY CENTRE | INDEPENDENT"
 	var value := get_reputation(str(faction.region))
-	return "%s | %s | REP %d/1000" % [faction.name,get_rank(value),value]
+	var control := int(territory_control.get(str(faction.id), 50))
+	return "%s | %s | REP %d/1000 | TURF %d%%" % [faction.name,get_rank(value),value,control]
 
 func get_map_data() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -105,19 +151,150 @@ func get_map_data() -> Array[Dictionary]:
 		var item: Dictionary = faction.duplicate(true)
 		item["reputation"] = get_reputation(str(faction.region))
 		item["rank"] = get_rank(int(item.reputation))
+		item["territory_control"] = int(territory_control.get(str(faction.id), 50))
+		item["rivals"] = get_rivals(str(faction.id))
 		result.append(item)
 	return result
 
+func get_rivals(faction_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for other in FACTIONS:
+		var other_id := str(other.id)
+		if other_id != faction_id and are_hostile(faction_id, other_id):
+			result.append(other_id)
+	return result
+
+func get_relation(first_id: String, second_id: String) -> int:
+	if first_id == second_id and get_faction_for_region(first_id).size() > 0:
+		return 100
+	return int((relations.get(first_id, {}) as Dictionary).get(second_id, 0))
+
+func are_hostile(first_id: String, second_id: String) -> bool:
+	return first_id != second_id and get_relation(first_id, second_id) <= -40
+
+func are_allied(first_id: String, second_id: String) -> bool:
+	return first_id == second_id or get_relation(first_id, second_id) >= 60
+
+func _set_relation_raw(first_id: String, second_id: String, value: int) -> void:
+	if not relations.has(first_id):
+		relations[first_id] = {}
+	if not relations.has(second_id):
+		relations[second_id] = {}
+	(relations[first_id] as Dictionary)[second_id] = clampi(value, -100, 100)
+	(relations[second_id] as Dictionary)[first_id] = clampi(value, -100, 100)
+
+func set_relation(first_id: String, second_id: String, value: int) -> bool:
+	if first_id == second_id or get_faction_for_region(first_id).is_empty() or get_faction_for_region(second_id).is_empty():
+		return false
+	_set_relation_raw(first_id, second_id, value)
+	if value <= -40:
+		if not active_wars.has(_war_key(first_id, second_id)):
+			active_wars.append(_war_key(first_id, second_id))
+	else:
+		active_wars.erase(_war_key(first_id, second_id))
+	relations_changed.emit(first_id, second_id, clampi(value, -100, 100))
+	return true
+
+func declare_war(first_id: String, second_id: String) -> bool:
+	if not set_relation(first_id, second_id, -100):
+		return false
+	var first := get_faction_for_region(first_id)
+	var second := get_faction_for_region(second_id)
+	var message := "FACTION WAR: %s vs %s" % [first.name, second.name]
+	status_changed.emit(message)
+	conflict_event.emit(message)
+	return true
+
+func make_peace(first_id: String, second_id: String) -> bool:
+	if not set_relation(first_id, second_id, 0):
+		return false
+	var message := "CEASEFIRE: %s and %s" % [first_id.to_upper(), second_id.to_upper()]
+	status_changed.emit(message)
+	conflict_event.emit(message)
+	return true
+
+func form_alliance(first_id: String, second_id: String) -> bool:
+	if first_id == second_id or get_faction_for_region(first_id).is_empty() or get_faction_for_region(second_id).is_empty():
+		return false
+	if get_reputation(first_id) < 150 or get_reputation(second_id) < 150:
+		return false
+	if not set_relation(first_id, second_id, 80):
+		return false
+	var message := "ALLIANCE FORMED: %s + %s" % [first_id.to_upper(), second_id.to_upper()]
+	status_changed.emit(message)
+	conflict_event.emit(message)
+	return true
+
+func _war_key(first_id: String, second_id: String) -> String:
+	return "%s|%s" % ([first_id,second_id] if first_id < second_id else [second_id,first_id])
+
+func _simulate_regional_conflicts() -> void:
+	for rivalry in DEFAULT_RIVALRIES:
+		var first_id := str(rivalry[0])
+		var second_id := str(rivalry[1])
+		if not are_hostile(first_id, second_id):
+			continue
+		var winner := first_id if int(territory_control.get(first_id, 50)) <= int(territory_control.get(second_id, 50)) else second_id
+		var loser := second_id if winner == first_id else first_id
+		report_agent_defeated(winner, loser)
+		conflict_event.emit("REGIONAL SKIRMISH: %s pushed back %s" % [winner.to_upper(),loser.to_upper()])
+
+func report_agent_defeated(winner_id: String, defeated_id: String) -> void:
+	if winner_id.is_empty() or not are_hostile(winner_id, defeated_id):
+		return
+	var previous := int(territory_control.get(winner_id, 50))
+	var next_value := mini(90, previous + 1)
+	territory_control[winner_id] = next_value
+	territory_control[defeated_id] = maxi(10, int(territory_control.get(defeated_id, 50)) - 1)
+	var winner := get_faction_for_region(winner_id)
+	territory_changed.emit(str(winner.region), str(winner.name), next_value)
+	status_changed.emit("%s gained territory influence (%d%%)" % [winner.name,next_value])
+
+func get_territory_summary() -> String:
+	var summaries: Array[String] = []
+	for faction in FACTIONS:
+		summaries.append("%s %d%%" % [str(faction.id).to_upper(),int(territory_control.get(str(faction.id),50))])
+	return " | ".join(summaries)
+
 func get_save_data() -> Dictionary:
-	return {"reputation":reputation.duplicate(true)}
+	return {
+		"reputation":reputation.duplicate(true),
+		"relations":relations.duplicate(true),
+		"territory_control":territory_control.duplicate(true),
+		"active_wars":active_wars.duplicate()
+	}
 
 func restore_save_data(data: Dictionary) -> void:
-	var loaded: Variant = data.get("reputation", {})
-	if not loaded is Dictionary:
-		return
-	for faction in FACTIONS:
-		var id := str(faction.id)
-		reputation[id] = clampi(int(loaded.get(id, 0)), -500, 1000)
+	var loaded_rep: Variant = data.get("reputation", {})
+	if loaded_rep is Dictionary:
+		for faction in FACTIONS:
+			var id := str(faction.id)
+			reputation[id] = clampi(int(loaded_rep.get(id, 0)), -500, 1000)
+	var loaded_relations: Variant = data.get("relations", {})
+	if loaded_relations is Dictionary:
+		for first in FACTIONS:
+			var first_id := str(first.id)
+			for second in FACTIONS:
+				var second_id := str(second.id)
+				if first_id == second_id:
+					continue
+				var first_map: Variant = loaded_relations.get(first_id, {})
+				var value := 0
+				if first_map is Dictionary:
+					value = int(first_map.get(second_id, 0))
+				_set_relation_raw(first_id, second_id, value)
+	var loaded_control: Variant = data.get("territory_control", {})
+	if loaded_control is Dictionary:
+		for faction in FACTIONS:
+			var id := str(faction.id)
+			territory_control[id] = clampi(int(loaded_control.get(id, 50)), 0, 100)
+	var loaded_wars: Variant = data.get("active_wars", [])
+	active_wars.clear()
+	if loaded_wars is Array:
+		for war in loaded_wars:
+			var key := str(war)
+			if key.contains("|") and not active_wars.has(key):
+				active_wars.append(key)
 
 func get_population_palette(region_name: String) -> Color:
 	var faction := get_faction_for_region(region_name)
