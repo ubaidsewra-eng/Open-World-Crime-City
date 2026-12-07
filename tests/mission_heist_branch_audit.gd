@@ -74,7 +74,6 @@ func _run_audit() -> void:
 	_expect(int(manager.campaign_stats["completed"]) == 1, "Reaching extraction after clearing the pursuit did not complete the heist")
 	_expect(int(manager.campaign_stats["heist_routes"]["LOUD"]) == 1, "Chosen route was not counted")
 	_expect(manager.get_mission_record(19).get("last_route", "") == "LOUD", "Completed heist record did not retain the chosen route")
-	print("HEIST AUDIT DEBUG: payouts=%s route=%s optional=%s elapsed=%s wanted=%s" % [str(payouts), manager.heist_route, str(manager._optional_objective_complete()), str(manager.mission_elapsed), str(world.wanted_level)])
 	_expect(not payouts.is_empty() and payouts[0] >= 6750, "Loud-route payout was not applied (received %s)" % str(payouts))
 
 	if audit_failed:
@@ -83,10 +82,10 @@ func _run_audit() -> void:
 		return
 	print("MISSION HEIST BRANCH AUDIT PASSED")
 	print("Verified: route choice, route dialogue, on-foot entry, evidence interaction, extraction, route persistence and payout.")
-	manager.queue_free()
-	player.queue_free()
-	car.queue_free()
-	world.queue_free()
+	manager.free()
+	player.free()
+	car.free()
+	world.free()
 	quit(0)
 
 func _expect(condition: bool, message: String) -> void:
