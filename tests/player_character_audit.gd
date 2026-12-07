@@ -126,6 +126,14 @@ func _run_audit() -> void:
 		_fail("Humanoid skeleton combat pose did not articulate the forearm")
 		return
 	player.skeleton_rig.reset_pose()
+	player.skeleton_rig.apply_locomotion("sprint", 0.8, 0.0, false, 0.1)
+	var locomotion_arm_pose: Quaternion = player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("LeftUpperArm"))
+	player.skeleton_rig.apply_combat(0.0, 0.0, 0.1)
+	var layered_arm_pose: Quaternion = player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("LeftUpperArm"))
+	if absf(locomotion_arm_pose.dot(layered_arm_pose)) < 0.9999:
+		_fail("Neutral combat layer incorrectly erased the locomotion arm pose")
+		return
+	player.skeleton_rig.reset_pose()
 	player.skeleton_rig.apply_locomotion("crouch_idle", 0.0, 0.0, true, 0.1)
 	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("Spine")) == Quaternion.IDENTITY:
 		_fail("Humanoid skeleton did not blend into a crouched torso pose")
