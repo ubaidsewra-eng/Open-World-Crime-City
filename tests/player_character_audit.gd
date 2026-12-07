@@ -122,6 +122,23 @@ func _run_audit() -> void:
 	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("RightUpperArm")) == Quaternion.IDENTITY:
 		_fail("Humanoid skeleton combat pose did not animate the arm bone")
 		return
+	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("RightForearm")) == Quaternion.IDENTITY:
+		_fail("Humanoid skeleton combat pose did not articulate the forearm")
+		return
+	player.skeleton_rig.reset_pose()
+	player.skeleton_rig.apply_locomotion("crouch_idle", 0.0, 0.0, true, 0.1)
+	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("Spine")) == Quaternion.IDENTITY:
+		_fail("Humanoid skeleton did not blend into a crouched torso pose")
+		return
+	player.skeleton_rig.reset_pose()
+	player.skeleton_rig.apply_locomotion("dodge", 0.0, 0.0, false, 0.1)
+	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("LeftThigh")) == Quaternion.IDENTITY:
+		_fail("Humanoid skeleton did not animate the dodge pose")
+		return
+	player.skeleton_rig.reset_pose()
+	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("LeftThigh")) != Quaternion.IDENTITY:
+		_fail("Humanoid skeleton reset did not restore the neutral pose")
+		return
 	if player.hit_flash_materials.size() < 5:
 		_fail("Player damage feedback materials were not registered")
 		return
@@ -145,7 +162,7 @@ func _run_audit() -> void:
 		return
 
 	print("PLAYER CHARACTER AUDIT PASSED")
-	print("Verified: player initialization, humanoid Skeleton3D bones and combat pose, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
+	print("Verified: player initialization, humanoid Skeleton3D bones, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
 func _fail(message: String) -> void:
