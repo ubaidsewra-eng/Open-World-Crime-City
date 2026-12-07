@@ -9,7 +9,12 @@ const REQUIRED_CORE_FILES := [
 	"res://scripts/gps_navigation.gd",
 	"res://scripts/missions.gd",
 	"res://scripts/police.gd",
+	"res://scripts/police_dispatch.gd",
+	"res://scripts/police_helicopter.gd",
+	"res://scripts/police_vehicle.gd",
+	"res://scripts/police_roadblock.gd",
 	"res://scripts/faction_manager.gd",
+	"res://scripts/faction_agent.gd",
 	"res://scripts/business_manager.gd",
 	"res://scripts/mobile_controls.gd",
 	"res://scripts/mobile_performance.gd",
@@ -31,6 +36,8 @@ const REQUIRED_AUDIT_FILES := [
 	"res://tests/world_activity_career_audit.gd",
 	"res://tests/faction_system_audit.gd",
 	"res://tests/mission_checkpoint_audit.gd",
+	"res://tests/mission_campaign_records_audit.gd",
+	"res://tests/mission_heist_branch_audit.gd",
 	"res://tests/mobile_performance_audit.gd",
 	"res://tests/fleet_audit.gd"
 ]
