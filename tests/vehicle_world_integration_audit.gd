@@ -7,7 +7,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var world := MAIN_SCENE.instantiate()
-	root.add_child(world)
+	root.call_deferred("add_child", world)
+	await process_frame
 	await process_frame
 	await process_frame
 	var fleet = world.get("vehicle_fleet")
