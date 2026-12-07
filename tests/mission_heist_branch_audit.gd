@@ -1,6 +1,7 @@
 extends SceneTree
 
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
+var audit_failed := false
 
 class AuditPlayer extends Node3D:
 	var health := 100
@@ -73,14 +74,23 @@ func _run_audit() -> void:
 	_expect(int(manager.campaign_stats["completed"]) == 1, "Reaching extraction after clearing the pursuit did not complete the heist")
 	_expect(int(manager.campaign_stats["heist_routes"]["LOUD"]) == 1, "Chosen route was not counted")
 	_expect(manager.get_mission_record(19).get("last_route", "") == "LOUD", "Completed heist record did not retain the chosen route")
-	_expect(not payouts.is_empty() and payouts[0] >= 6750, "Loud-route payout was not applied")
+	print("HEIST AUDIT DEBUG: payouts=%s route=%s optional=%s elapsed=%s wanted=%s" % [str(payouts), manager.heist_route, str(manager._optional_objective_complete()), str(manager.mission_elapsed), str(world.wanted_level)])
+	_expect(not payouts.is_empty() and payouts[0] >= 6750, "Loud-route payout was not applied (received %s)" % str(payouts))
 
+	if audit_failed:
+		print("MISSION HEIST BRANCH AUDIT FAILED")
+		quit(1)
+		return
 	print("MISSION HEIST BRANCH AUDIT PASSED")
 	print("Verified: route choice, route dialogue, on-foot entry, evidence interaction, extraction, route persistence and payout.")
+	manager.queue_free()
+	player.queue_free()
+	car.queue_free()
+	world.queue_free()
 	quit(0)
 
 func _expect(condition: bool, message: String) -> void:
 	if condition:
 		return
+	audit_failed = true
 	push_error("MISSION HEIST BRANCH AUDIT FAILED: " + message)
-	quit(1)
