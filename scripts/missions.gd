@@ -1025,7 +1025,7 @@ func _objective_status_core() -> String:
 			0:
 				return "HEIST: APPROACH THE TARGET ON FOOT"
 			1:
-				return "HEIST: PRESS E TO SECURE THE EVIDENCE"
+				return "HEIST: PRESS G TO SECURE THE EVIDENCE"
 			2:
 				return "HEIST: ESCAPE TO THE EXTRACTION MARKER"
 	match _objective_type():
