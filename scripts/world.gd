@@ -2,6 +2,9 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+const MOTORCYCLE_SCRIPT = preload("res://scripts/motorcycle.gd")
+const TRUCK_SCRIPT = preload("res://scripts/truck.gd")
+const FLEET_MANAGER_SCRIPT = preload("res://scripts/fleet_manager.gd")
 const POLICE_SCRIPT = preload("res://scripts/police.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
@@ -27,6 +30,7 @@ const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
 var car: CityVehicle
+var fleet_manager: CityFleetManager
 var time_label: Label
 var police: CityPolice
 var police_dispatch: CityPoliceDispatch
@@ -185,6 +189,11 @@ func _process(delta: float) -> void:
 			gps_label.text = "GPS: %s | %s | %s | %s | ETA %ds" % [gps.target_name, gps_distance_text, gps.get_direction(), gps.get_next_instruction(), gps.get_eta_seconds()]
 		else:
 			gps_label.text = "GPS: P TO SELECT DESTINATION"
+	if player and player.mobile_controls:
+		var active_kind := "car"
+		if player.vehicle is CityVehicle and player.vehicle.driver == player:
+			active_kind = str(player.vehicle.vehicle_kind)
+		player.mobile_controls.set_vehicle_kind(active_kind)
 	if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
 		engine_label.text = "ENGINE: %d°C%s" % [int(player.vehicle.engine_temperature), " — OVERHEAT" if player.vehicle.overheating else ""]
 		if player.vehicle.overheating and not overheat_alerted:
@@ -329,7 +338,11 @@ func _ready() -> void:
 	_build_safehouse_and_bank()
 	_build_city_interiors()
 	_build_weather_system()
+	fleet_manager = FLEET_MANAGER_SCRIPT.new() as CityFleetManager
+	fleet_manager.name = "FleetManager"
+	add_child(fleet_manager)
 	_spawn_vehicle()
+	fleet_manager.rebuild_registry()
 	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
 	_spawn_world_pickup(Vector3(-18, 0.8, -58), "ammo")
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
@@ -1620,6 +1633,18 @@ func _spawn_vehicle() -> void:
 	supercar.fuel = 100.0
 	add_child(supercar)
 	supercar.set_weather(weather_mode)
+	var motorcycle := MOTORCYCLE_SCRIPT.new() as CityVehicle
+	motorcycle.vehicle_label = "STREET MOTORCYCLE"
+	motorcycle.paint_color = Color(0.86, 0.08, 0.045)
+	motorcycle.position = Vector3(123, 0.8, 5)
+	add_child(motorcycle)
+	motorcycle.set_weather(weather_mode)
+	var truck := TRUCK_SCRIPT.new() as CityVehicle
+	truck.vehicle_label = "HEAVY DELIVERY TRUCK"
+	truck.paint_color = Color(0.12, 0.32, 0.52)
+	truck.position = Vector3(-83, 0.8, 5)
+	add_child(truck)
+	truck.set_weather(weather_mode)
 
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
@@ -2203,10 +2228,9 @@ func _garage_select_next() -> void:
 	if player.vehicle is CityVehicle and player.vehicle.driver == player:
 		_notify("EXIT YOUR CURRENT VEHICLE FIRST")
 		return
-	var candidates: Array[CityVehicle] = []
-	for node in get_tree().get_nodes_in_group("drivable_vehicles"):
-		if node is CityVehicle and node.driver == null:
-			candidates.append(node)
+	if fleet_manager:
+		fleet_manager.rebuild_registry()
+	var candidates: Array[CityVehicle] = fleet_manager.get_available_vehicles() if fleet_manager else []
 	if candidates.is_empty():
 		_notify("NO AVAILABLE VEHICLES")
 		return
@@ -2220,7 +2244,10 @@ func _garage_select_next() -> void:
 	selected.global_rotation = Vector3.ZERO
 	selected.repair()
 	player.vehicle = selected
-	_notify("GARAGE SLOT %d/6: %s — APPROACH AND PRESS ENTER" % [next_index + 1, selected.vehicle_label])
+	if fleet_manager:
+		fleet_manager.selected_vehicle = selected
+		fleet_manager.vehicle_selected.emit(selected)
+	_notify("GARAGE SLOT %d/6: %s (%s) — APPROACH AND PRESS ENTER" % [next_index + 1, selected.vehicle_label, str(selected.vehicle_kind).to_upper()])
 
 func _use_garage() -> void:
 	if player == null or player.global_position.distance_to(garage_position) > 16.0:
