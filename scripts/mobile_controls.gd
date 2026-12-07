@@ -65,6 +65,7 @@ var look_area: Control
 var action_buttons: Dictionary = {}
 var driving_buttons: Array[Button] = []
 var driving_mode := false
+var customization_button: Button
 
 func _ready() -> void:
 	layer = 20
@@ -136,6 +137,8 @@ func _build_overlay() -> void:
 
 func _add_customization_button() -> void:
 	var button := Button.new()
+	customization_button = button
+	button.name = "CharacterStyleButton"
 	button.text = "STYLE"
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(88, 62)
@@ -198,6 +201,8 @@ func set_driving(value: bool) -> void:
 		button.visible = not value or action == "interact"
 	for button in driving_buttons:
 		button.visible = value
+	if customization_button:
+		customization_button.visible = not value
 
 func _on_look_delta(value: Vector2) -> void:
 	look_delta.emit(value)

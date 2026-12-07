@@ -67,12 +67,27 @@ func _run_audit() -> void:
 	if player.player_body_mesh == null or player.camera_pivot == null:
 		_fail("Player visual or camera hierarchy failed to initialize")
 		return
+	if player.customization_ui == null:
+		_fail("In-game character customization panel was not initialized")
+		return
+	player.customization_ui.show_panel(player.get_customization_data())
+	if not player.customization_ui.visible:
+		_fail("Character customization panel did not open")
+		return
+	player.customization_ui.hide_panel()
+	if player.customization_ui.visible:
+		_fail("Character customization panel did not close")
+		return
+	player.customization_ui._select_preset("urban")
+	if player.get_customization_data()["shirt"] != Color(0.82, 0.22, 0.12):
+		_fail("Customization UI preset selection was not connected to the player")
+		return
 	if not player.apply_character_preset("street"):
 		_fail("Street preset could not be restored")
 		return
 
 	print("PLAYER CHARACTER AUDIT PASSED")
-	print("Verified: player initialization, visual hierarchy, five appearance presets, custom colour application, profile persistence, invalid-preset rejection, and nearby interaction.")
+	print("Verified: player initialization, visual hierarchy, customization panel open/close, UI preset integration, five appearance presets, custom colour application, profile persistence, invalid-preset rejection, and nearby interaction.")
 	quit(0)
 
 func _fail(message: String) -> void:
