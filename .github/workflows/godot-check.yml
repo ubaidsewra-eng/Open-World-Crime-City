@@ -58,3 +58,6 @@ jobs:
 
       - name: Audit motorcycle, truck and fleet integration
         run: godot --headless --path . --script res://tests/fleet_audit.gd
+
+      - name: Audit integrated release structure and scene resources
+        run: godot --headless --path . --script res://tests/integration_release_audit.gd
