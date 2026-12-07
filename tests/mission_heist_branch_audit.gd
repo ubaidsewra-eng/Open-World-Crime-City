@@ -1,0 +1,70 @@
+extends SceneTree
+
+const MISSION_SCRIPT = preload("res://scripts/missions.gd")
+
+class AuditPlayer extends Node3D:
+	var health := 100
+
+class AuditCar extends Node3D:
+	var health := 100
+	var driver: Node3D
+
+class AuditWorld extends Node:
+	var wanted_level := 0
+	var cash_total := 0
+
+func _initialize() -> void:
+	call_deferred("_run_audit")
+
+func _run_audit() -> void:
+	var player := AuditPlayer.new()
+	var car := AuditCar.new()
+	var world := AuditWorld.new()
+	root.add_child(player)
+	root.add_child(car)
+	root.add_child(world)
+
+	var manager = MISSION_SCRIPT.new()
+	manager.player = player
+	manager.car = car
+	manager.world = world
+	root.add_child(manager)
+	var payouts: Array[int] = []
+	manager.reward_earned.connect(func(amount: int) -> void: payouts.append(amount))
+
+	manager.mission_index = 18
+	manager.heist_phase = 0
+	manager._begin_opening_dialogue()
+	_expect(manager.heist_choice_pending, "Heist briefing did not request a route choice")
+	manager._choose_heist_route("LOUD")
+	_expect(manager.heist_route == "LOUD", "Loud route selection was not stored")
+	_expect(not manager.heist_choice_pending, "Route choice did not close the selection prompt")
+	_expect(manager.dialogue_active, "Route-specific briefing dialogue was not displayed")
+	manager.advance_dialogue()
+	manager.advance_dialogue()
+	_expect(not manager.dialogue_active, "Route briefing did not finish")
+
+	player.global_position = manager.targets[18]
+	manager._process(0.1)
+	_expect(manager.heist_phase == 1, "Reaching the site on foot did not unlock the evidence interaction")
+	manager._interact_with_heist()
+	_expect(manager.heist_loot_secured, "Evidence interaction did not secure the objective")
+	_expect(manager.heist_phase == 2, "Securing evidence did not activate the escape phase")
+
+	car.driver = player
+	car.global_position = manager._heist_escape_target()
+	manager._process(0.1)
+	_expect(int(manager.campaign_stats["completed"]) == 1, "Reaching extraction did not complete the heist")
+	_expect(int(manager.campaign_stats["heist_routes"]["LOUD"]) == 1, "Chosen route was not counted")
+	_expect(manager.get_mission_record(19).get("last_route", "") == "LOUD", "Completed heist record did not retain the chosen route")
+	_expect(not payouts.is_empty() and payouts[0] >= 6750, "Loud-route payout was not applied")
+
+	print("MISSION HEIST BRANCH AUDIT PASSED")
+	print("Verified: route choice, route dialogue, on-foot entry, evidence interaction, extraction, route persistence and payout.")
+	quit(0)
+
+func _expect(condition: bool, message: String) -> void:
+	if condition:
+		return
+	push_error("MISSION HEIST BRANCH AUDIT FAILED: " + message)
+	quit(1)
