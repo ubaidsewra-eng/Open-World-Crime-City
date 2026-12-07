@@ -354,7 +354,7 @@ func _update_imported_character_animation(horizontal_speed: float, grounded: boo
 func _build_character_visuals() -> void:
 	procedural_character_root = Node3D.new()
 	procedural_character_root.name = "ProceduralCharacterFallback"
-	procedural_character_root.add_child(procedural_character_root)
+	player_body_mesh.add_child(procedural_character_root)
 	var jacket := _character_material(Color(0.055, 0.12, 0.24), 0.05)
 	var shirt := _character_material(Color(0.12, 0.34, 0.72), 0.0)
 	var pants := _character_material(Color(0.075, 0.09, 0.12), 0.0)
@@ -367,7 +367,7 @@ func _build_character_visuals() -> void:
 	torso.mesh = torso_mesh
 	torso.position.y = 0.12
 	torso.material_override = jacket
-	player_body_mesh.add_child(torso)
+	procedural_character_root.add_child(torso)
 
 	var chest := MeshInstance3D.new()
 	var chest_mesh := BoxMesh.new()
@@ -375,7 +375,7 @@ func _build_character_visuals() -> void:
 	chest.mesh = chest_mesh
 	chest.position = Vector3(0, 0.25, -0.015)
 	chest.material_override = shirt
-	player_body_mesh.add_child(chest)
+	procedural_character_root.add_child(chest)
 
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
@@ -384,7 +384,7 @@ func _build_character_visuals() -> void:
 	head.mesh = head_mesh
 	head.position.y = 0.68
 	head.material_override = skin
-	player_body_mesh.add_child(head)
+	procedural_character_root.add_child(head)
 
 	var hair := MeshInstance3D.new()
 	var hair_mesh := SphereMesh.new()
@@ -393,16 +393,16 @@ func _build_character_visuals() -> void:
 	hair.mesh = hair_mesh
 	hair.position = Vector3(0, 0.79, 0.015)
 	hair.material_override = shoes
-	player_body_mesh.add_child(hair)
+	procedural_character_root.add_child(hair)
 
 	left_leg_pivot = _make_limb_pivot(Vector3(-0.145, -0.18, 0), 0.115, 0.68, pants)
 	right_leg_pivot = _make_limb_pivot(Vector3(0.145, -0.18, 0), 0.115, 0.68, pants)
-	player_body_mesh.add_child(left_leg_pivot)
-	player_body_mesh.add_child(right_leg_pivot)
+	procedural_character_root.add_child(left_leg_pivot)
+	procedural_character_root.add_child(right_leg_pivot)
 	left_arm_pivot = _make_limb_pivot(Vector3(-0.34, 0.38, 0), 0.095, 0.62, jacket)
 	right_arm_pivot = _make_limb_pivot(Vector3(0.34, 0.38, 0), 0.095, 0.62, jacket)
-	player_body_mesh.add_child(left_arm_pivot)
-	player_body_mesh.add_child(right_arm_pivot)
+	procedural_character_root.add_child(left_arm_pivot)
+	procedural_character_root.add_child(right_arm_pivot)
 
 	var left_hand := MeshInstance3D.new()
 	var hand_mesh := SphereMesh.new()
@@ -420,7 +420,7 @@ func _build_character_visuals() -> void:
 	belt.mesh = belt_mesh
 	belt.position.y = -0.25
 	belt.material_override = shoes
-	player_body_mesh.add_child(belt)
+	procedural_character_root.add_child(belt)
 
 func _make_limb_pivot(origin: Vector3, radius: float, length: float, material: Material) -> Node3D:
 	var pivot := Node3D.new()
@@ -467,7 +467,6 @@ func attack() -> void:
 	if attack_cooldown > 0.0 or not active:
 		return
 	attack_cooldown = 0.55
-	attack_animation_timer = 0.34
 	if combo_window_timer <= 0.0:
 		combo_step = 0
 	else:
