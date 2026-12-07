@@ -3,6 +3,7 @@ class_name CityPoliceHelicopter
 
 var target: Node3D
 var search_position := Vector3.ZERO
+var searching := false
 var wanted_level := 3
 var orbit_angle := 0.0
 var rotor: MeshInstance3D
@@ -90,7 +91,7 @@ func _process(delta: float) -> void:
 	var focus := search_position
 	if target != null and is_instance_valid(target):
 		focus = target.global_position
-	elif search_position == Vector3.ZERO:
+	elif not searching:
 		searchlight.visible = false
 		return
 	searchlight.visible = true
