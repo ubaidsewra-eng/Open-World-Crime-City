@@ -29,7 +29,7 @@ func _run_audit() -> void:
 	var before_crime := manager.get_reputation("PINEWOOD")
 	manager.record_crime(Vector3(0,0,-1250), 35)
 	_expect(manager.get_reputation("PINEWOOD") == before_crime - 35, "Crime did not reduce local faction standing")
-	_expect(manager.get_current_summary(Vector3(0,0,-1250))).contains("REP"), "Faction summary omitted reputation")
+	_expect(manager.get_current_summary(Vector3(0,0,-1250)).contains("REP"), "Faction summary omitted reputation")
 
 	var saved: Dictionary = manager.get_save_data()
 	var restored: CityFactionManager = FACTION_SCRIPT.new()
