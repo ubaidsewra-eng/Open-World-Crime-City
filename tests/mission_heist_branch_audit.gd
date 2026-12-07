@@ -38,14 +38,16 @@ func _run_audit() -> void:
 	root.add_child(world)
 	var manager = MISSION_SCRIPT.new()
 	manager._build_campaign()
-	manager.marker = MeshInstance3D.new()
-	manager.marker.mesh = CylinderMesh.new()
 	manager.player = player
 	manager.car = car
 	manager.world = world
 	var payouts: Array[int] = []
 	manager.reward_earned.connect(func(amount: int) -> void: payouts.append(amount))
 
+	manager.mission_index = 54
+	_expect(manager._objective_type() == "HEIST" and manager.mission_titles[54].contains("The False Exit"), "Second heist was not paced into the airport chapter")
+	manager.mission_index = 102
+	_expect(manager._objective_type() == "HEIST" and manager.mission_titles[102].contains("Hale's Emergency Vault"), "Final heist was not paced into the late campaign")
 	manager.mission_index = 18
 	manager.heist_phase = 0
 	manager._begin_opening_dialogue()
@@ -83,7 +85,6 @@ func _run_audit() -> void:
 		return
 	print("MISSION HEIST BRANCH AUDIT PASSED")
 	print("Verified: route choice, route dialogue, on-foot entry, evidence interaction, extraction, route persistence and payout.")
-	manager.marker.free()
 	manager.free()
 	player.free()
 	car.free()
