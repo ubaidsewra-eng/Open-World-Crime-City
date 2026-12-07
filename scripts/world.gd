@@ -329,6 +329,10 @@ func _ready() -> void:
 	_build_safehouse_and_bank()
 	_build_city_interiors()
 	_build_weather_system()
+	var graphics_director := preload("res://scripts/graphics_director.gd").new()
+	graphics_director.name = "GraphicsDirector"
+	add_child(graphics_director)
+	graphics_director.configure(self)
 	_spawn_vehicle()
 	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
 	_spawn_world_pickup(Vector3(-18, 0.8, -58), "ammo")
