@@ -57,6 +57,9 @@ var front_damage_ratio := 0.0
 var rear_damage_ratio := 0.0
 var imported_vehicle_model: Node3D
 var imported_vehicle_wheels: Array[Node3D] = []
+var imported_front_wheel_nodes: Array[Node3D] = []
+var imported_vehicle_wheel_base_rotations: Dictionary = {}
+var imported_vehicle_wheel_spin: Dictionary = {}
 var cockpit_steering_wheel: MeshInstance3D
 var cockpit_readout: Label3D
 var door_pivots: Array[Node3D] = []
@@ -777,8 +780,13 @@ func _physics_process(delta: float) -> void:
 	for wheel in wheel_nodes:
 		wheel.rotate_x(current_speed * delta / 0.43)
 	for imported_wheel in imported_vehicle_wheels:
-		if is_instance_valid(imported_wheel):
-			imported_wheel.rotate_x(current_speed * delta / 0.43)
+		if not is_instance_valid(imported_wheel):
+			continue
+		var base_rotation: Vector3 = imported_vehicle_wheel_base_rotations.get(imported_wheel, imported_wheel.rotation)
+		var spin_angle: float = float(imported_vehicle_wheel_spin.get(imported_wheel, 0.0)) + current_speed * delta / 0.43
+		imported_vehicle_wheel_spin[imported_wheel] = spin_angle
+		var steering_angle := -steering_input * 0.42 if imported_front_wheel_nodes.has(imported_wheel) else 0.0
+		imported_wheel.rotation = Vector3(base_rotation.x + spin_angle, base_rotation.y + steering_angle, base_rotation.z)
 	for wheel in front_wheel_nodes:
 		wheel.rotation.y = -steering_input * 0.42
 	if cockpit_steering_wheel:
@@ -1001,19 +1009,67 @@ func _load_optional_vehicle_model() -> void:
 		return
 	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, target_height)
 	if imported_vehicle_model:
-		# Imported GLBs already contain their own wheel meshes. Keep the existing
-		# raycast suspension for physics, but avoid drawing a second procedural set.
+		# Imported GLBs supply their own body and wheel meshes. Keep the vehicle's
+		# gameplay collision, camera, raycasts, particles and audio; hide duplicate
+		# procedural visual accessories.
+		for child in get_children():
+			if child == imported_vehicle_model or child is CollisionShape3D or child is RayCast3D or child == camera_pivot:
+				continue
+			if child is VisualInstance3D or door_pivots.has(child):
+				(child as Node3D).visible = false
+		imported_vehicle_wheels.clear()
+		imported_front_wheel_nodes.clear()
+		imported_vehicle_wheel_base_rotations.clear()
+		imported_vehicle_wheel_spin.clear()
 		for node in imported_vehicle_model.find_children("*", "Node3D", true, false):
 			var node_name := node.name.to_lower()
 			if node_name.contains("wheel") or node_name.contains("tyre"):
-				imported_vehicle_wheels.append(node as Node3D)
-		if body_visual:
-			body_visual.visible = false
-		if cabin_visual:
-			cabin_visual.visible = false
-		if not imported_vehicle_wheels.is_empty():
+				var imported_wheel := node as Node3D
+				imported_vehicle_wheels.append(imported_wheel)
+				imported_vehicle_wheel_base_rotations[imported_wheel] = imported_wheel.rotation
+				imported_vehicle_wheel_spin[imported_wheel] = 0.0
+				if node_name.contains("front") or node_name.contains("_fl") or node_name.contains("_fr"):
+					imported_front_wheel_nodes.append(imported_wheel)
+		if imported_vehicle_wheels.is_empty():
+			push_warning("Imported vehicle has no named wheel nodes; keeping procedural wheels visible: " + asset_path)
+		else:
 			for wheel in wheel_nodes:
 				wheel.visible = false
+			_fit_imported_vehicle_collision()
+
+
+func _fit_imported_vehicle_collision() -> void:
+	if imported_vehicle_model == null:
+		return
+	var collision := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision == null or not (collision.shape is BoxShape3D):
+		return
+	var min_bound := Vector3(INF, INF, INF)
+	var max_bound := Vector3(-INF, -INF, -INF)
+	var inverse_vehicle := global_transform.affine_inverse()
+	for node in imported_vehicle_model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		var bounds := mesh_node.mesh.get_aabb()
+		var relative := inverse_vehicle * mesh_node.global_transform
+		for corner_index in range(8):
+			var corner := bounds.position + Vector3(
+				bounds.size.x if corner_index & 1 else 0.0,
+				bounds.size.y if corner_index & 2 else 0.0,
+				bounds.size.z if corner_index & 4 else 0.0
+			)
+			var point := relative * corner
+			min_bound = min_bound.min(point)
+			max_bound = max_bound.max(point)
+	if min_bound.x == INF:
+		return
+	var fitted_size := max_bound - min_bound + Vector3(0.16, 0.12, 0.2)
+	if fitted_size.x < 0.35 or fitted_size.y < 0.5 or fitted_size.z < 0.7:
+		push_warning("Imported vehicle bounds are too small for automatic collision fitting.")
+		return
+	(collision.shape as BoxShape3D).size = fitted_size
+	collision.position = (min_bound + max_bound) * 0.5
 
 
 func set_weather(mode: int) -> void:
