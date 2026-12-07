@@ -36,7 +36,10 @@ func _ready() -> void:
 		relations[id] = {}
 		territory_control[id] = 50
 	for rivalry in DEFAULT_RIVALRIES:
-		_set_relation_raw(str(rivalry[0]), str(rivalry[1]), -65)
+		var first_id := str(rivalry[0])
+		var second_id := str(rivalry[1])
+		_set_relation_raw(first_id, second_id, -65)
+		active_wars.append(_war_key(first_id, second_id))
 	if spawn_agents:
 		_spawn_faction_agents()
 
