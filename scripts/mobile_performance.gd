@@ -1,66 +1,89 @@
 extends Node
-## Reduces decorative MultiMesh density when sustained mobile frame rate is low.
-## Gameplay actors, collision, mission logic and navigation are never modified.
+## Adaptive rendering for non-interactive decorative MultiMesh batches only.
+## Gameplay actors, collision, navigation, missions and save data are never modified.
 
 const SAMPLE_INTERVAL := 3.0
 const RESCAN_INTERVAL := 12.0
-const QUALITY_FRACTIONS := [0.25, 0.50, 0.75, 1.0]
+const STARTUP_GRACE_SECONDS := 2.0
+const LOW_FPS_THRESHOLD := 36.0
+const HIGH_FPS_THRESHOLD := 48.0
+const QUALITY_FRACTIONS: Array[float] = [0.25, 0.50, 0.75, 1.0]
 
 var sample_timer := 0.0
 var rescan_timer := 0.0
+var startup_grace_timer := 0.0
 var fps_total := 0.0
 var fps_samples := 0
-var quality_tier := 3
+var quality_tier := 2
 var managed_batches: Array[MultiMeshInstance3D] = []
+var last_average_fps := 0.0
+var quality_changes := 0
 
 func _ready() -> void:
 	if not OS.has_feature("mobile"):
 		set_process(false)
 		return
+	startup_grace_timer = STARTUP_GRACE_SECONDS
 	call_deferred("_collect_batches")
 
 func _collect_batches() -> void:
-	managed_batches.clear()
-	for node in get_tree().get_nodes_in_group("adaptive_visual_batches"):
-		if node is MultiMeshInstance3D and node.multimesh:
-			managed_batches.append(node)
-	_apply_quality()
+	_refresh_batches()
 
 func _process(delta: float) -> void:
 	rescan_timer += delta
 	if rescan_timer >= RESCAN_INTERVAL:
 		rescan_timer = 0.0
 		_refresh_batches()
+	if startup_grace_timer > 0.0:
+		startup_grace_timer = maxf(0.0, startup_grace_timer - delta)
+		return
 	sample_timer += delta
 	fps_total += float(Engine.get_frames_per_second())
 	fps_samples += 1
 	if sample_timer < SAMPLE_INTERVAL:
 		return
-	var average_fps := fps_total / maxf(1.0, float(fps_samples))
+	last_average_fps = fps_total / maxf(1.0, float(fps_samples))
 	sample_timer = 0.0
 	fps_total = 0.0
 	fps_samples = 0
-	var target_tier := select_quality_tier(quality_tier, average_fps)
+	var target_tier := select_quality_tier(quality_tier, last_average_fps)
 	if target_tier != quality_tier:
 		quality_tier = target_tier
+		quality_changes += 1
 		_apply_quality()
 
 func select_quality_tier(current_tier: int, average_fps: float) -> int:
 	var current := clampi(current_tier, 0, QUALITY_FRACTIONS.size() - 1)
-	if average_fps < 36.0:
+	if average_fps < LOW_FPS_THRESHOLD:
 		return maxi(0, current - 1)
-	if average_fps > 48.0:
+	if average_fps > HIGH_FPS_THRESHOLD:
 		return mini(QUALITY_FRACTIONS.size() - 1, current + 1)
 	return current
 
+func set_quality_tier(value: int) -> void:
+	var next_tier := clampi(value, 0, QUALITY_FRACTIONS.size() - 1)
+	if next_tier == quality_tier:
+		return
+	quality_tier = next_tier
+	quality_changes += 1
+	_apply_quality()
+
 func _refresh_batches() -> void:
 	var known: Dictionary = {}
+	var valid_batches: Array[MultiMeshInstance3D] = []
 	for batch in managed_batches:
-		if is_instance_valid(batch):
-			known[batch.get_instance_id()] = true
+		if is_instance_valid(batch) and batch.multimesh:
+			var instance_id := batch.get_instance_id()
+			if not known.has(instance_id):
+				known[instance_id] = true
+				valid_batches.append(batch)
+	managed_batches = valid_batches
 	for node in get_tree().get_nodes_in_group("adaptive_visual_batches"):
-		if node is MultiMeshInstance3D and node.multimesh and not known.has(node.get_instance_id()):
-			managed_batches.append(node)
+		if node is MultiMeshInstance3D and node.multimesh:
+			var instance_id := node.get_instance_id()
+			if not known.has(instance_id):
+				known[instance_id] = true
+				managed_batches.append(node)
 	_apply_quality()
 
 func _apply_quality() -> void:
@@ -82,4 +105,4 @@ func get_performance_summary() -> String:
 			continue
 		total += batch.multimesh.instance_count
 		visible += maxi(0, batch.multimesh.visible_instance_count)
-	return "VISUAL QUALITY %d/4 | DECOR %d/%d" % [quality_tier + 1, visible, total]
+	return "VISUAL QUALITY %d/4 | DECOR %d/%d | AVG FPS %.0f" % [quality_tier + 1, visible, total, last_average_fps]

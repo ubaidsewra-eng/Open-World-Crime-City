@@ -20,28 +20,43 @@ func _run_audit() -> void:
 	if manager.select_quality_tier(3, 42.0) != 3:
 		_fail("Stable FPS inside the hysteresis band changed quality")
 		return
-
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = BoxMesh.new()
 	multi.instance_count = 100
 	var batch := MultiMeshInstance3D.new()
 	batch.multimesh = multi
+	batch.add_to_group("adaptive_visual_batches")
 	root.add_child(batch)
 	manager.managed_batches.append(batch)
-	manager.quality_tier = 1
-	manager._apply_quality()
+	manager.set_quality_tier(1)
 	if multi.visible_instance_count != 50:
 		_fail("50 percent visual tier did not limit decorative instances")
 		return
-	manager.quality_tier = 3
-	manager._apply_quality()
+	manager.set_quality_tier(3)
 	if multi.visible_instance_count != 100:
 		_fail("Full quality tier did not restore all decorative instances")
 		return
-
+	var late_multi := MultiMesh.new()
+	late_multi.transform_format = MultiMesh.TRANSFORM_3D
+	late_multi.mesh = BoxMesh.new()
+	late_multi.instance_count = 40
+	var late_batch := MultiMeshInstance3D.new()
+	late_batch.multimesh = late_multi
+	late_batch.add_to_group("adaptive_visual_batches")
+	root.add_child(late_batch)
+	manager._refresh_batches()
+	if not manager.managed_batches.has(late_batch) or late_multi.visible_instance_count != 40:
+		_fail("Late decorative batch was not discovered or did not inherit quality")
+		return
+	batch.queue_free()
+	await process_frame
+	manager._refresh_batches()
+	if manager.managed_batches.has(batch):
+		_fail("Freed decorative batch remained in manager cache")
+		return
 	print("MOBILE PERFORMANCE AUDIT PASSED")
-	print("Verified: gradual quality changes, FPS hysteresis, minimum bounds, and decorative batch density.")
+	print("Verified: FPS tier selection, hysteresis, quality bounds, late batch discovery and freed-node cleanup.")
 	quit(0)
 
 func _fail(message: String) -> void:
