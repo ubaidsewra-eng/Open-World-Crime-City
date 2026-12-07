@@ -95,6 +95,7 @@ func _build_bolt(start: Vector3, finish: Vector3) -> void:
 
 
 func _hide_lightning() -> void:
+	flash_time = 0.0
 	if lightning_light:
 		lightning_light.light_energy = 0.0
 	if bolt_visual:
