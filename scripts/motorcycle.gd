@@ -12,6 +12,9 @@ func _ready() -> void:
 	lateral_grip = 10.5
 	brake_strength = 28.0
 	stock_max_speed = max_speed
+	if imported_vehicle_model:
+		# The imported model already supplies body, wheels and collision bounds.
+		return
 	var collider := get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if collider and collider.shape is BoxShape3D:
 		(collider.shape as BoxShape3D).size = Vector3(0.72, 1.15, 2.45)
