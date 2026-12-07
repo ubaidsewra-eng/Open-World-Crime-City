@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name CityVehicle
 
+var vehicle_kind := "car"
+
 @export var acceleration := 18.0
 @export var max_speed := 28.0
 @export var steering_speed := 1.8
