@@ -1,0 +1,48 @@
+name: Player and character audit
+
+on:
+  push:
+    branches:
+      - 'feature/player-character-department'
+    paths:
+      - 'scripts/player.gd'
+      - 'scripts/player_skeleton_rig.gd'
+      - 'scripts/world.gd'
+      - 'scripts/player_shop_interactable.gd'
+      - 'scripts/mobile_controls.gd'
+      - 'scripts/player_customization_ui.gd'
+      - 'tests/player_character_audit.gd'
+      - '.github/workflows/player-character-audit.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'scripts/player.gd'
+      - 'scripts/player_skeleton_rig.gd'
+      - 'scripts/world.gd'
+      - 'scripts/player_shop_interactable.gd'
+      - 'scripts/mobile_controls.gd'
+      - 'scripts/player_customization_ui.gd'
+      - 'tests/player_character_audit.gd'
+      - '.github/workflows/player-character-audit.yml'
+
+jobs:
+  player-character:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out game source
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Import and validate project scripts
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/player-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' /tmp/player-import.log; then exit 1; fi
+
+      - name: Run player and character regression audit
+        run: godot --headless --path . --script res://tests/player_character_audit.gd

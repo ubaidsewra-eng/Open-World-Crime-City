@@ -55,6 +55,7 @@ class VirtualStick extends Control:
 
 
 signal look_delta(value: Vector2)
+signal customization_requested
 
 var player: Node
 var overlay: Control
@@ -66,6 +67,7 @@ var driving_buttons: Array[Button] = []
 var motorcycle_buttons: Array[Button] = []
 var driving_mode := false
 var vehicle_kind := "car"
+var customization_button: Button
 
 func _ready() -> void:
 	layer = 20
@@ -112,6 +114,7 @@ func _build_overlay() -> void:
 	_add_action_button("CROUCH", "crouch", Vector2(-304, -148), Vector2(88, 62))
 	_add_action_button("RELOAD", "reload", Vector2(-304, -224), Vector2(88, 62))
 	_add_action_button("NEXT WEAPON", "weapon_next", Vector2(-304, -300), Vector2(88, 62))
+	_add_customization_button()
 	_add_driving_button("GAS", "move_forward", Vector2(-204, -224), Vector2(96, 68))
 	_add_driving_button("BRAKE", "move_back", Vector2(-100, -300), Vector2(96, 68))
 	_add_driving_button("HANDBRAKE", "handbrake", Vector2(-204, -148), Vector2(96, 62))
@@ -139,6 +142,25 @@ func _build_overlay() -> void:
 	_add_motorcycle_button("MOTO BOOST", "nitro", Vector2(-310, -380), Vector2(88, 62))
 	set_driving(false)
 	set_vehicle_kind("car")
+
+func _add_customization_button() -> void:
+	var button := Button.new()
+	customization_button = button
+	button.name = "CharacterStyleButton"
+	button.text = "STYLE"
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(88, 62)
+	button.size = Vector2(88, 62)
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.position = Vector2(-404, -300)
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.modulate = Color(0.72, 0.82, 1.0, 0.92)
+	button.pressed.connect(func() -> void: customization_requested.emit())
+	overlay.add_child(button)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -196,6 +218,8 @@ func set_driving(value: bool) -> void:
 		button.visible = not value or action == "interact"
 	for button in driving_buttons:
 		button.visible = value and (not motorcycle_buttons.has(button) or vehicle_kind == "motorcycle")
+	if customization_button:
+		customization_button.visible = not value
 
 func _on_look_delta(value: Vector2) -> void:
 	look_delta.emit(value)
