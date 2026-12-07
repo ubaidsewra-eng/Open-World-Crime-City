@@ -25,6 +25,7 @@ signal customization_changed(data: Dictionary)
 @export var turn_speed := 12.0
 @export var coyote_duration := 0.14
 @export var jump_buffer_duration := 0.16
+@export var max_stamina := 100.0
 @export var sprint_stamina_cost := 22.0
 @export var stamina_regeneration := 18.0
 var coyote_timer := 0.0
@@ -219,21 +220,18 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, braking * delta)
 		velocity.z = move_toward(velocity.z, 0.0, braking * delta)
 
-	var stamina_before := int(stamina)
 	if sprinting:
-		stamina = maxf(0.0, stamina - sprint_stamina_cost * delta)
+		_set_stamina(stamina - sprint_stamina_cost * delta)
 		if stamina <= 0.01:
 			sprint_recovery_lockout = maxf(sprint_recovery_lockout, 1.0)
 	else:
-		stamina = minf(100.0, stamina + stamina_regeneration * delta)
-	if int(stamina) != stamina_before:
-		stamina_changed.emit(stamina)
+		_set_stamina(stamina + stamina_regeneration * delta)
 
 	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and stamina >= 20.0 and is_on_floor():
 		dodge_direction = direction if has_move_input else -global_transform.basis.z
 		dodge_timer = 0.22
 		dodge_cooldown = 1.15
-		stamina -= 20.0
+		_set_stamina(stamina - 20.0)
 		damage_lock = maxf(damage_lock, 0.35)
 	if dodge_timer > 0.0:
 		velocity.x = dodge_direction.x * 15.0
@@ -264,6 +262,14 @@ func _physics_process(delta: float) -> void:
 			if nearest:
 				vehicle = nearest
 				nearest.enter_vehicle(self)
+
+func _set_stamina(value: float) -> void:
+	var next_value := clampf(value, 0.0, maxf(0.0, max_stamina))
+	if is_equal_approx(stamina, next_value):
+		return
+	stamina = next_value
+	stamina_changed.emit(stamina)
+
 
 func _set_crouch(should_crouch: bool) -> void:
 	if player_collider == null or player_body_mesh == null:
