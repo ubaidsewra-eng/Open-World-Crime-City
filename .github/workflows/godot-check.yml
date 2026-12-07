@@ -54,10 +54,16 @@ jobs:
         run: godot --headless --path . --script res://tests/mission_checkpoint_audit.gd
 
       - name: Audit mission campaign records
-        run: godot --headless --path . --script res://tests/mission_campaign_records_audit.gd
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/mission_campaign_records_audit.gd 2>&1 | tee /tmp/mission-records-audit.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|MISSION CAMPAIGN RECORDS AUDIT FAILED' /tmp/mission-records-audit.log; then exit 1; fi
 
       - name: Audit branching heist gameplay
-        run: godot --headless --path . --script res://tests/mission_heist_branch_audit.gd
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/mission_heist_branch_audit.gd 2>&1 | tee /tmp/mission-heist-audit.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|MISSION HEIST BRANCH AUDIT FAILED' /tmp/mission-heist-audit.log; then exit 1; fi
 
       - name: Audit adaptive mobile performance
         run: godot --headless --path . --script res://tests/mobile_performance_audit.gd
