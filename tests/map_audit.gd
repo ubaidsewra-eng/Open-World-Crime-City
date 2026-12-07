@@ -242,6 +242,18 @@ func _run_audit() -> void:
 	if not is_equal_approx(map_test.zoom_level, 2.0):
 		_fail("World map zoom control did not apply the requested zoom")
 		return
+	map_test.size = Vector2(1000, 700)
+	var shared_area: Rect2 = map_test._get_map_area()
+	if shared_area.position != Vector2(20.0, 60.0) or shared_area.size != Vector2(960.0, 616.0):
+		_fail("World map draw/input viewport rectangle is not consistent")
+		return
+	var probe_world := Vector2(-735.0, 428.0)
+	var probe_scale := 0.37
+	var probe_screen: Vector2 = map_test._world_to_map(probe_world, shared_area, probe_scale)
+	var recovered_world: Vector2 = map_test._screen_to_world_map(probe_screen, shared_area, probe_scale)
+	if recovered_world.distance_to(probe_world) > 0.01:
+		_fail("World map click-to-world coordinate conversion is not reversible")
+		return
 	var test_area := Rect2(Vector2(20, 68), Vector2(960, 608))
 	var center_pixel: Vector2 = map_test._world_to_map(Vector2(100, 200), test_area, 0.25 * map_test.zoom_level)
 	if center_pixel.distance_to(test_area.get_center()) > 0.01:
