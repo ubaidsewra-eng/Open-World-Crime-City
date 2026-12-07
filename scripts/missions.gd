@@ -1318,7 +1318,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_choose_heist_route("STEALTH" if event.keycode == KEY_1 else "LOUD")
 		get_viewport().set_input_as_handled()
 		return
-	if not dialogue_active and not failed and _objective_type() == "HEIST" and event.keycode == KEY_E:
+	if not dialogue_active and not failed and _objective_type() == "HEIST" and event.keycode == KEY_G:
 		_interact_with_heist()
 		get_viewport().set_input_as_handled()
 		return
@@ -1381,7 +1381,7 @@ func _progress_text() -> String:
 			0:
 				return str(heist["brief"]) + "\nOBJECTIVE: Choose an approach, leave your vehicle and reach the marked entrance on foot."
 			1:
-				return "The entrance is clear. Press E near the marker to secure the ledger or transfer drive."
+				return "The entrance is clear. Press G near the marker to secure the ledger or transfer drive."
 			2:
 				return "The evidence is secured. Return to your car and drive to the extraction marker."
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
