@@ -27,7 +27,7 @@ func _run() -> void:
 		_fail("Spawned vehicles did not join the existing player interaction group")
 		return
 	bike.take_damage(35)
-	if int(bike.health) != 65:
+	if int(bike.get("health")) != 65:
 		_fail("Motorcycle damage did not reduce health")
 		return
 	if not fleet.store_vehicle("street_bike"):
