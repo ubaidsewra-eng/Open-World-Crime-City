@@ -325,9 +325,28 @@ func _update_movement_presentation(delta: float) -> void:
 
 
 func _load_imported_character_model() -> void:
-	imported_character_model = VISUAL_ASSET_LOADER.attach_optional_model(player_body_mesh, "res://assets/characters/player.glb", procedural_character_root, 1.8)
-	if imported_character_model:
-		imported_character_animation = VISUAL_ASSET_LOADER.find_animation_player(imported_character_model)
+	# Imported character meshes must include animation clips. A static rigged mesh
+	# without clips is not allowed to hide the animated procedural fallback.
+	var candidate_paths := [
+		"res://assets/characters/player.glb",
+		"res://assets/characters/Business_Male_01.glb"
+	]
+	for candidate_path in candidate_paths:
+		if not ResourceLoader.exists(candidate_path):
+			continue
+		var candidate := VISUAL_ASSET_LOADER.attach_optional_model(player_body_mesh, candidate_path, null, 1.8)
+		if candidate == null:
+			continue
+		var candidate_animation := VISUAL_ASSET_LOADER.find_animation_player(candidate)
+		if candidate_animation == null or candidate_animation.get_animation_list().is_empty():
+			candidate.queue_free()
+			push_warning("Character GLB has no animation clips; keeping the animated procedural player: " + candidate_path)
+			continue
+		imported_character_model = candidate
+		imported_character_animation = candidate_animation
+		if procedural_character_root:
+			procedural_character_root.visible = false
+		return
 
 
 func _update_imported_character_animation(horizontal_speed: float, grounded: bool) -> void:
