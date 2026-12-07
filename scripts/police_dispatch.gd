@@ -100,7 +100,7 @@ func _deploy_roadblocks() -> void:
 	for index in range(count):
 		var barrier := ROADBLOCK_SCRIPT.new() as CityPoliceRoadblock
 		var distance := 48.0 + float(index) * 34.0
-		barrier.position = target.global_position + forward * distance + right * (7.0 if index == 0 else -7.0)
+		barrier.position = target.global_position + forward * distance
 		barrier.rotation.y = target.rotation.y
 		world.add_child(barrier)
 		roadblocks.append(barrier)
