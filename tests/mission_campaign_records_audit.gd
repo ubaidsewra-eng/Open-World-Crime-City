@@ -9,8 +9,6 @@ func _initialize() -> void:
 func _run_audit() -> void:
 	var manager = MISSION_SCRIPT.new()
 	manager._build_campaign()
-	manager.marker = MeshInstance3D.new()
-	manager.marker.mesh = CylinderMesh.new()
 	manager.mission_elapsed = 42.5
 	manager.mission_attempts = 2
 	manager._advance()
@@ -43,7 +41,6 @@ func _run_audit() -> void:
 		return
 	print("MISSION CAMPAIGN RECORDS AUDIT PASSED")
 	print("Verified: completion history, total attempts, best stars, fastest clear, and save-data restoration.")
-	manager.marker.free()
 	manager.free()
 	restored.free()
 	quit(0)
