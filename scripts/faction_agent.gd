@@ -65,7 +65,9 @@ func _physics_process(delta: float) -> void:
 			velocity.z = direction.z * 3.7
 			rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
 		elif attack_cooldown <= 0.0:
-			if target.has_method("take_damage"):
+			if target is CityFactionAgent:
+				target.take_damage(7, self)
+			elif target.has_method("take_damage"):
 				target.take_damage(7)
 			attack_cooldown = 1.15
 			velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
