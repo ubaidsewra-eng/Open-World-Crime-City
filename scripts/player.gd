@@ -3,6 +3,7 @@ class_name CityPlayer
 
 const MOBILE_CONTROLS_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const CUSTOMIZATION_UI_SCRIPT = preload("res://scripts/player_customization_ui.gd")
+const SKELETON_RIG_SCRIPT = preload("res://scripts/player_skeleton_rig.gd")
 
 signal health_changed(value: int)
 signal player_died
@@ -69,6 +70,7 @@ var camera_home_y := 1.55
 var weapon_home_position := Vector3(0.48, 1.12, -0.48)
 var mobile_controls: CanvasLayer
 var customization_ui: CanvasLayer
+var skeleton_rig: CityPlayerSkeletonRig
 var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
@@ -111,6 +113,8 @@ func _ready() -> void:
 	body_root.position.y = 0.9
 	body_home_y = 0.9
 	add_child(body_root)
+	skeleton_rig = SKELETON_RIG_SCRIPT.new()
+	body_root.add_child(skeleton_rig)
 	_build_character_visuals()
 	_load_character_customization()
 	camera_pivot = Node3D.new()
@@ -341,6 +345,9 @@ func _update_movement_presentation(delta: float) -> void:
 	if dodge_timer > 0.0:
 		limb_swing = -0.65
 	var jump_pose := 0.0 if grounded else clampf(absf(velocity.y) / maxf(jump_velocity, 0.1), 0.0, 1.0)
+	if skeleton_rig:
+		skeleton_rig.apply_locomotion(movement_state, stride, jump_pose, crouching, delta)
+		skeleton_rig.apply_combat(attack_animation_timer / 0.24, shoot_recoil_timer / 0.14, delta)
 	if left_leg_pivot:
 		var leg_target := limb_swing
 		var right_leg_target := -limb_swing
@@ -362,6 +369,12 @@ func _update_movement_presentation(delta: float) -> void:
 		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, right_arm_target, minf(1.0, delta * 18.0))
 		left_arm_pivot.rotation.z = lerpf(left_arm_pivot.rotation.z, 0.12 if not grounded else 0.0, minf(1.0, delta * 10.0))
 		right_arm_pivot.rotation.z = lerpf(right_arm_pivot.rotation.z, -0.12 if not grounded else 0.0, minf(1.0, delta * 10.0))
+		# Keep the visible procedural mesh driven by the same humanoid bone poses.
+		if skeleton_rig:
+			left_leg_pivot.rotation = skeleton_rig.get_bone_rotation("LeftThigh").get_euler()
+			right_leg_pivot.rotation = skeleton_rig.get_bone_rotation("RightThigh").get_euler()
+			left_arm_pivot.rotation = skeleton_rig.get_bone_rotation("LeftUpperArm").get_euler()
+			right_arm_pivot.rotation = skeleton_rig.get_bone_rotation("RightUpperArm").get_euler()
 	if torso_visual:
 		var breathing := sin(movement_animation_time * 2.1) * 0.008 if grounded and horizontal_speed < 0.5 else 0.0
 		torso_visual.scale.y = lerpf(torso_visual.scale.y, 1.0 + breathing, minf(1.0, delta * 5.0))
