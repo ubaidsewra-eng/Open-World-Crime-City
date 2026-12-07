@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name CityPlayer
 
 const MOBILE_CONTROLS_SCRIPT = preload("res://scripts/mobile_controls.gd")
+const VISUAL_ASSET_LOADER = preload("res://scripts/visual_asset_loader.gd")
 
 signal health_changed(value: int)
 signal player_died
@@ -68,6 +69,8 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
+var imported_character_model: Node3D
+var imported_character_animation: AnimationPlayer
 
 func _ready() -> void:
 	name = "Player"
@@ -89,6 +92,7 @@ func _ready() -> void:
 	body_home_y = 0.9
 	add_child(body_root)
 	_build_character_visuals()
+	_load_imported_character_model()
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.55, 0)
@@ -292,6 +296,32 @@ func _update_movement_presentation(delta: float) -> void:
 	if weapon_model:
 		var weapon_bob := bob_amount * 0.65
 		weapon_model.position.y = lerpf(weapon_model.position.y, weapon_home_position.y + weapon_bob, minf(1.0, delta * 12.0))
+	_update_imported_character_animation(horizontal_speed, grounded)
+
+
+func _load_imported_character_model() -> void:
+	imported_character_model = VISUAL_ASSET_LOADER.attach_optional_model(player_body_mesh, "res://assets/characters/player.glb", null, 1.8)
+	if imported_character_model:
+		imported_character_animation = VISUAL_ASSET_LOADER.find_animation_player(imported_character_model)
+
+
+func _update_imported_character_animation(horizontal_speed: float, grounded: bool) -> void:
+	if imported_character_animation == null:
+		return
+	var requested := "idle"
+	if attack_animation_timer > 0.0:
+		requested = "attack"
+	elif shot_recoil_timer > 0.0:
+		requested = "shoot"
+	elif not grounded:
+		requested = "jump"
+	elif crouching:
+		requested = "crouch"
+	elif horizontal_speed > sprint_speed * 0.72:
+		requested = "run"
+	elif horizontal_speed > 0.25:
+		requested = "walk"
+	VISUAL_ASSET_LOADER.play_matching_animation(imported_character_animation, requested, "idle")
 
 
 func _build_character_visuals() -> void:
