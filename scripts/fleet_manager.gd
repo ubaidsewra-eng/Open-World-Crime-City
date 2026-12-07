@@ -24,7 +24,7 @@ func rebuild_registry() -> void:
 func get_available_vehicles() -> Array[CityVehicle]:
 	var result: Array[CityVehicle] = []
 	for vehicle in vehicles:
-		if is_instance_valid(vehicle) and vehicle.is_inside_tree() and vehicle.driver == null:
+		if is_instance_valid(vehicle) and vehicle.driver == null:
 			result.append(vehicle)
 	return result
 
