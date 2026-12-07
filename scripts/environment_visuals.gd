@@ -107,6 +107,7 @@ void fragment() {
 	multi.instance_count = 36
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "RainPuddleBatch"
+	instance.add_to_group("adaptive_visual_batches")
 	instance.multimesh = multi
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.visible = false
