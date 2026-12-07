@@ -36,7 +36,11 @@ const DEFINITIONS: Array[Dictionary] = [
 	{"id":"cash_pickups_10","title":"QUICK GRAB","description":"Collect ten cash pickups","stat":"cash_pickups","goal":10,"reward":200},
 	{"id":"cash_pickups_50","title":"PICKUP PRO","description":"Collect fifty cash pickups","stat":"cash_pickups","goal":50,"reward":650},
 	{"id":"explore_4","title":"SIGHTSEER","description":"Discover four different districts","stat":"districts_seen","goal":4,"reward":300},
-	{"id":"explore_8","title":"MAP MASTER","description":"Discover all eight outer regions","stat":"districts_seen","goal":8,"reward":1000}
+	{"id":"explore_8","title":"MAP MASTER","description":"Discover all eight outer regions","stat":"districts_seen","goal":8,"reward":1000},
+	{"id":"activity_1","title":"LOCAL LEGEND","description":"Complete a regional world event","stat":"world_activities","goal":1,"reward":200},
+	{"id":"activity_10","title":"REGIONAL SPECIALIST","description":"Complete ten regional world events","stat":"world_activities","goal":10,"reward":650},
+	{"id":"activity_24","title":"EIGHT-REGION HERO","description":"Complete all 24 regional event routes","stat":"world_activities","goal":24,"reward":1800},
+	{"id":"activity_regions","title":"COUNTY EXPLORER","description":"Complete an event in all eight outer regions","stat":"activity_regions","goal":8,"reward":1500}
 ]
 
 var stats: Dictionary = {}
