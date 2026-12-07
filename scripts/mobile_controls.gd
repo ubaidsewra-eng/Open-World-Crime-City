@@ -63,6 +63,8 @@ var held_actions: Array[String] = []
 var look_area: Control
 var action_buttons: Dictionary = {}
 var driving_buttons: Array[Button] = []
+var bike_buttons: Array[Button] = []
+var car_buttons: Array[Button] = []
 var driving_mode := false
 
 func _ready() -> void:
@@ -130,6 +132,14 @@ func _build_overlay() -> void:
 	_add_driving_button("AUTO/M", "transmission_toggle", Vector2(-72, -374), Vector2(66, 30))
 	_add_driving_button("PARK", "parking_brake", Vector2(-208, -408), Vector2(64, 30))
 	_add_driving_button("LIMIT", "speed_limiter", Vector2(-140, -408), Vector2(64, 30))
+	_add_bike_button("GAS", "move_forward", Vector2(-204, -224), Vector2(112, 76))
+	_add_bike_button("BRAKE", "move_back", Vector2(-84, -300), Vector2(112, 76))
+	_add_bike_button("LEAN LEFT", "move_left", Vector2(-204, -148), Vector2(104, 66))
+	_add_bike_button("LEAN RIGHT", "move_right", Vector2(-92, -148), Vector2(104, 66))
+	_add_bike_button("REAR BRAKE", "handbrake", Vector2(-204, -72), Vector2(104, 62))
+	_add_bike_button("HORN", "horn", Vector2(-92, -72), Vector2(104, 62))
+	_add_bike_button("LIGHTS", "headlights_toggle", Vector2(-204, -340), Vector2(88, 38))
+	_add_bike_button("EXIT BIKE", "interact", Vector2(-108, -340), Vector2(100, 38))
 	set_driving(false)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
@@ -171,13 +181,35 @@ func _add_driving_button(caption: String, action: String, offset: Vector2, butto
 	overlay.add_child(button)
 	driving_buttons.append(button)
 
-func set_driving(value: bool) -> void:
+func _add_bike_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = button_size
+	button.size = button_size
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.position = offset
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.modulate = Color(0.55, 0.9, 1.0, 0.94)
+	button.button_down.connect(_press_action.bind(action))
+	button.button_up.connect(_release_action.bind(action))
+	overlay.add_child(button)
+	bike_buttons.append(button)
+
+func set_driving(value: bool, vehicle_type: String = "car") -> void:
 	driving_mode = value
+	var is_bike := value and vehicle_type == "motorcycle"
 	for action in action_buttons:
 		var button: Button = action_buttons[action]
 		button.visible = not value or action == "interact"
 	for button in driving_buttons:
-		button.visible = value
+		button.visible = value and not is_bike
+	for button in bike_buttons:
+		button.visible = is_bike
 
 func _on_look_delta(value: Vector2) -> void:
 	look_delta.emit(value)
