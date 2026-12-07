@@ -16,6 +16,8 @@ on:
     branches: [ main ]
     paths:
       - 'scripts/player.gd'
+      - 'scripts/world.gd'
+      - 'scripts/player_shop_interactable.gd'
       - 'scripts/mobile_controls.gd'
       - 'scripts/player_customization_ui.gd'
       - 'tests/player_character_audit.gd'
