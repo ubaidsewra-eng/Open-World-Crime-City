@@ -7,10 +7,9 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	await process_frame
 	var test_world := Node3D.new()
 	test_world.name = "VehiclePhysicsIntegrationWorld"
-	root.call_deferred("add_child", test_world)
-	await process_frame
 	var floor_body := StaticBody3D.new()
 	var floor_shape := CollisionShape3D.new()
 	var floor_box := BoxShape3D.new()
@@ -26,6 +25,8 @@ func _run() -> void:
 	cash = fleet.purchase_vehicle("heavy_truck", cash)
 	var bike = fleet.spawn_vehicle("street_bike", test_world, Vector3(0.0, 0.1, 0.0))
 	var truck = fleet.spawn_vehicle("heavy_truck", test_world, Vector3(12.0, 0.1, 0.0))
+	root.call_deferred("add_child", test_world)
+	await process_frame
 	await process_frame
 	if not is_instance_valid(bike) or not bike is CityMotorcycle:
 		_fail("Motorcycle could not spawn in the physics test world")
