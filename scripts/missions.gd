@@ -1338,12 +1338,12 @@ func _advance() -> void:
 	var optional_complete := _optional_objective_complete()
 	var stars := 3 if mission_attempts == 1 and optional_complete else (2 if mission_attempts <= 2 else 1)
 	var base_payout := 150 + (completed_index + 1) * 35
-	if completed_index < AUTHORED_OPENING_MISSIONS.size():
-		base_payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
-	elif completed_index >= 18 and completed_index < 18 + HEIST_MISSIONS.size():
+	if completed_index >= 18 and completed_index < 18 + HEIST_MISSIONS.size():
 		base_payout = int(HEIST_MISSIONS[completed_index - 18]["reward"])
 		if heist_route == "LOUD":
 			base_payout += 1200
+	elif completed_index < AUTHORED_OPENING_MISSIONS.size():
+		base_payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
 	var bonus := 350 if optional_complete else 0
 	_record_mission_result(completed_index, stars, optional_complete)
 	campaign_stats["completed"] = int(campaign_stats["completed"]) + 1
