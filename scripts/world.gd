@@ -88,6 +88,7 @@ var saved_speed_upgrade := 0
 var saved_handling_upgrade := 0
 var world_environment: Environment
 var sky_material: ProceduralSkyMaterial
+var city_window_material: StandardMaterial3D
 var rain_particles: CPUParticles3D
 var weather_mode := 0
 var weather_label: Label
@@ -410,6 +411,10 @@ func _build_city() -> void:
 		Color(0.34, 0.43, 0.5), Color(0.62, 0.68, 0.67),
 		Color(0.48, 0.39, 0.34), Color(0.42, 0.52, 0.48)
 	]
+	city_window_material = _material(Color(0.92, 0.68, 0.34))
+	city_window_material.emission_enabled = true
+	city_window_material.emission = Color(1.0, 0.48, 0.16)
+	city_window_material.emission_energy_multiplier = 0.08
 	for x in range(-15, 15):
 		for z in range(-15, 15):
 			if _is_special_city_plot(x, z):
@@ -418,12 +423,15 @@ func _build_city() -> void:
 			var h := rng.randf_range(8.0, 34.0)
 			var w := rng.randf_range(10.0, 17.0)
 			var d := rng.randf_range(10.0, 17.0)
-			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), _material(building_colors[rng.randi_range(0, building_colors.size() - 1)]))
+			var facade_material := _material(building_colors[rng.randi_range(0, building_colors.size() - 1)])
+			facade_material.roughness = rng.randf_range(0.48, 0.88)
+			facade_material.metallic = rng.randf_range(0.02, 0.2)
+			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), facade_material)
 			building.name = "CityBuilding"
 			_box(Vector3(w + 0.35, 0.35, d + 0.35), center + Vector3(0, h + 0.18, 0), _material(Color(0.18, 0.2, 0.23)))
 			for floor_i in range(1, int(h / 3.5)):
 				for side in [-1, 1]:
-					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3, 0.62, 0.78)))
+					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), city_window_material)
 	# Extend street lamps along the expanded avenues.
 	for i in range(-15, 16):
 		for side in [-1, 1]:
