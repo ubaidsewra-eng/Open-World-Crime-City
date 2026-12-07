@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+const FLEET_SCRIPT = preload("res://scripts/vehicle_fleet.gd")
 const POLICE_SCRIPT = preload("res://scripts/police.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
@@ -27,6 +28,9 @@ const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
 var car: CityVehicle
+var vehicle_fleet: CityVehicleFleet
+var saved_vehicle_fleet: Dictionary = {}
+var fleet_spawn_positions: Dictionary = {}
 var time_label: Label
 var police: CityPolice
 var police_dispatch: CityPoliceDispatch
@@ -198,7 +202,7 @@ func _process(delta: float) -> void:
 		weather_label.text = ["WEATHER: CLEAR", "WEATHER: FOGGY", "WEATHER: RAIN"][weather_mode]
 	if player and safehouse_hint:
 		safehouse_hint.text = "SAFEHOUSE: T" if player.global_position.distance_to(safehouse_position) < 12.0 else ""
-	if player and fuel_label and player.vehicle is CityVehicle:
+	if player and fuel_label and (player.vehicle is CityVehicle or player.vehicle is CityMotorcycle):
 		fuel_label.text = "FUEL: " + str(int(player.vehicle.fuel)) + "%"
 		if player.vehicle.fuel < 15.0 and not low_fuel_alerted:
 			low_fuel_alerted = true
@@ -263,21 +267,23 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("refuel"):
 		_garage_refuel()
 	if Input.is_action_just_pressed("repair") and cash_total >= 50:
-		var repair_target: CityVehicle = player.vehicle if player and player.vehicle is CityVehicle else car
-		if repair_target and repair_target.health < 100:
+		var repair_target: Node3D = player.vehicle if player and (player.vehicle is CityVehicle or player.vehicle is CityMotorcycle) else car
+		if repair_target and int(repair_target.get("health")) < 100:
 			cash_total -= 50
-			repair_target.repair()
+			repair_target.call("repair")
 		if money_label:
 			money_label.text = "CASH: $" + str(cash_total)
 		_save_game()
 	if player and speed_label:
 		var speed_value := 0.0
-		if player.vehicle is CityVehicle and player.vehicle.driver == player:
+		if (player.vehicle is CityVehicle or player.vehicle is CityMotorcycle) and player.vehicle.driver == player:
 			speed_value = absf(player.vehicle.current_speed) * 3.6
 		speed_label.text = "SPEED: " + str(int(speed_value)) + " km/h"
 	if transmission_label:
 		if player and player.vehicle is CityVehicle and player.vehicle.driver == player:
 			transmission_label.text = "DRIVE: " + player.vehicle.get_driving_status()
+		elif player and player.vehicle is CityMotorcycle and player.vehicle.driver == player:
+			transmission_label.text = "DRIVE: MOTORCYCLE"
 		else:
 			transmission_label.text = "DRIVE: --"
 	if player and stamina_label:
@@ -330,6 +336,7 @@ func _ready() -> void:
 	_build_city_interiors()
 	_build_weather_system()
 	_spawn_vehicle()
+	_initialize_vehicle_fleet()
 	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
 	_spawn_world_pickup(Vector3(-18, 0.8, -58), "ammo")
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
@@ -1581,6 +1588,65 @@ func _build_traffic_lights() -> void:
 	stripe_material.albedo_color = Color(0.82, 0.84, 0.82)
 	crosswalk_node.material_override = stripe_material
 	add_child(crosswalk_node)
+
+func _initialize_vehicle_fleet() -> void:
+	vehicle_fleet = FLEET_SCRIPT.new()
+	vehicle_fleet.name = "PlayerVehicleFleet"
+	add_child(vehicle_fleet)
+	vehicle_fleet.restore_save_data(saved_vehicle_fleet)
+	vehicle_fleet.vehicle_rejected.connect(func(_vehicle_id: String, reason: String) -> void: _notify(reason))
+	vehicle_fleet.vehicle_spawned.connect(_on_fleet_vehicle_spawned)
+	var inventory := vehicle_fleet.get_garage_inventory()
+	for index in range(inventory.size()):
+		var vehicle_id := str(inventory[index].id)
+		var slot := Vector3(-5.0 + float(index % 3) * 5.0, 0.8, -3.0 + float(int(index / 3)) * 5.0)
+		fleet_spawn_positions[vehicle_id] = garage_position + slot
+		var spawned := vehicle_fleet.spawn_vehicle(vehicle_id, self, garage_position + slot)
+		if spawned:
+			_apply_stored_fleet_state(vehicle_id, spawned)
+
+func _apply_stored_fleet_state(vehicle_id: String, vehicle: Node3D) -> void:
+	var state: Dictionary = vehicle_fleet.stored_vehicle_data.get(vehicle_id, {})
+	if state.is_empty():
+		return
+	vehicle.set("health", clampi(int(state.get("health", 100)), 0, 100))
+	vehicle.set("fuel", clampf(float(state.get("fuel", 100.0)), 0.0, 100.0))
+	if vehicle is CityVehicle:
+		vehicle.speed_upgrade_level = clampi(int(state.get("speed_upgrade", 0)), 0, 3)
+		vehicle.handling_upgrade_level = clampi(int(state.get("handling_upgrade", 0)), 0, 3)
+		if state.get("paint") is Color:
+			vehicle.repaint(state.paint)
+
+func _on_fleet_vehicle_spawned(vehicle: Node3D, vehicle_id: String) -> void:
+	if vehicle is CityVehicle:
+		vehicle.vehicle_health_changed.connect(_on_vehicle_health_changed)
+		vehicle.set_weather(weather_mode)
+	if vehicle is CityMotorcycle:
+		vehicle.vehicle_health_changed.connect(_on_vehicle_health_changed)
+		vehicle.set_weather(weather_mode)
+	_apply_stored_fleet_state(vehicle_id, vehicle)
+
+func _purchase_fleet_vehicle(vehicle_id: String) -> void:
+	if player == null or player.global_position.distance_to(garage_position) > 16.0:
+		_notify("GARAGE REQUIRED — WALK TO THE SERVICE PAD")
+		return
+	if vehicle_fleet == null:
+		_notify("GARAGE SYSTEM UNAVAILABLE")
+		return
+	var previous_cash := cash_total
+	cash_total = vehicle_fleet.purchase_vehicle(vehicle_id, cash_total)
+	if cash_total == previous_cash:
+		return
+	var index := vehicle_fleet.owned_vehicle_ids.find(vehicle_id)
+	var slot := Vector3(-5.0 + float(index % 3) * 5.0, 0.8, -3.0 + float(int(index / 3)) * 5.0)
+	var spawn_at := garage_position + slot
+	fleet_spawn_positions[vehicle_id] = spawn_at
+	var spawned := vehicle_fleet.spawn_vehicle(vehicle_id, self, spawn_at)
+	if spawned:
+		_apply_stored_fleet_state(vehicle_id, spawned)
+	_on_cash_collected(0)
+	_save_game()
+	_notify("PURCHASED: " + str(CityVehicleCatalog.get_vehicle(vehicle_id).label))
 
 func _spawn_vehicle() -> void:
 	car = CAR_SCRIPT.new()
@@ -2988,6 +3054,7 @@ func _load_save() -> void:
 		world_clock = float(save.get_value("player", "clock", 0.25))
 		checkpoint_position = save.get_value("player", "checkpoint", checkpoint_position)
 		saved_fuel = clampf(float(save.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
+		saved_vehicle_fleet = save.get_value("vehicle_fleet", "data", {}) as Dictionary
 		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
 		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
 		paint_index = clampi(int(save.get_value("vehicle", "paint_index", 0)), 0, 4)
@@ -3029,6 +3096,8 @@ func _save_game() -> void:
 		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
 		save.set_value("vehicle", "handling_upgrade", car.handling_upgrade_level)
 		save.set_value("vehicle", "paint_index", paint_index)
+	if vehicle_fleet:
+		save.set_value("vehicle_fleet", "data", vehicle_fleet.get_save_data())
 	save.save("user://city_save.cfg")
 
 func _on_ammo_changed(value: int) -> void:
