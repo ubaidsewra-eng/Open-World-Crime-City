@@ -1,9 +1,9 @@
 extends "res://scripts/vehicle.gd"
 class_name CityTruck
 
-var vehicle_kind := "truck"
-
 func _ready() -> void:
+	vehicle_kind = "truck"
+	super._ready()
 	vehicle_label = "HEAVY DELIVERY TRUCK"
 	acceleration = 10.5
 	max_speed = 20.0
@@ -11,7 +11,6 @@ func _ready() -> void:
 	steering_response = 4.8
 	lateral_grip = 7.2
 	brake_strength = 42.0
-	super._ready()
 	var collider := get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if collider and collider.shape is BoxShape3D:
 		(collider.shape as BoxShape3D).size = Vector3(2.8, 1.85, 6.8)
