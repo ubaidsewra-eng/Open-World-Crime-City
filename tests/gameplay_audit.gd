@@ -26,6 +26,13 @@ func _run_audit() -> void:
 		_fail("Owned business could not start a delivery")
 		return
 	manager.purchase(1)
+	if manager.businesses.size() < 18:
+		_fail("Expanded city storefront network was not registered")
+		return
+	manager.purchase(6)
+	if not bool(manager.portfolio["6"]["owned"]):
+		_fail("A newly added city storefront could not be purchased")
+		return
 	manager.purchase_property(0)
 	manager.upgrade_property(0)
 	if not bool(manager.property_portfolio[0]["owned"]) or int(manager.property_portfolio[0]["level"]) != 1:
