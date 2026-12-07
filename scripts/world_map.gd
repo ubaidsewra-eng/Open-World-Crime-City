@@ -303,19 +303,18 @@ func _draw() -> void:
 	if not roads.is_empty():
 		draw_multiline(roads, Color(0.76,0.84,0.78,0.92), 1.5 if zoom_level < 1.8 else 2.0)
 
-	# Faction territories are shown as eight soft, colour-coded rings.
-	if world and world.get("faction_manager") != null:
+	# Keep the overview clean; territory boundaries and reputation appear when zoomed in.
+	if zoom_level >= 1.2 and world and world.get("faction_manager") != null:
 		var faction_data: Array = world.faction_manager.get_map_data()
 		for faction in faction_data:
 			var center_world: Vector3 = faction.center
 			var center_map := _world_to_map(Vector2(center_world.x,center_world.z),area,scale)
 			var faction_color: Color = faction.color
-			var radius := 310.0 * scale
-			draw_arc(center_map,radius,0.0,TAU,48,Color(faction_color.r,faction_color.g,faction_color.b,0.55),2.0)
-			draw_circle(center_map,4.2,faction_color)
-			if zoom_level >= 0.9:
+			var radius := 270.0 * scale
+			draw_arc(center_map,radius,0.0,TAU,40,Color(faction_color.r,faction_color.g,faction_color.b,0.32),1.5)
+			draw_circle(center_map,3.5,faction_color)
+			if zoom_level >= 1.8:
 				draw_string(ThemeDB.fallback_font,center_map + Vector2(7,-8),str(faction.region),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color(0.95,0.97,0.88))
-			if zoom_level >= 1.25:
 				draw_string(ThemeDB.fallback_font,center_map + Vector2(7,7),"%s %d" % [str(faction.rank),int(faction.reputation)],HORIZONTAL_ALIGNMENT_LEFT,-1,8,faction_color)
 
 	# Major city services remain visible at every zoom level.
