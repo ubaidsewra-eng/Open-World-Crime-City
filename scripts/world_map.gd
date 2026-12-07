@@ -217,10 +217,20 @@ func _get_cached_road_lines(area: Rect2, scale: float) -> PackedVector2Array:
 	cached_road_area_size = area.size
 	return cached_road_lines
 
+
+func _get_map_area() -> Rect2:
+	# Drawing, clicking and dragging must use exactly the same viewport rectangle.
+	return Rect2(Vector2(20.0, 60.0), Vector2(maxf(1.0, size.x - 40.0), maxf(1.0, size.y - 84.0)))
+
+func _screen_to_world_map(screen_position: Vector2, area: Rect2, scale: float) -> Vector2:
+	if scale <= 0.0:
+		return map_center
+	return map_center + (screen_position - area.get_center()) / scale
+
 func _gui_input(event: InputEvent) -> void:
 	if not map_open:
 		return
-	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
+	var area := _get_map_area()
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
@@ -278,7 +288,7 @@ func _gui_input(event: InputEvent) -> void:
 func _set_waypoint_from_screen(screen_position: Vector2, area: Rect2, scale: float) -> void:
 	if not area.has_point(screen_position) or world == null or world.gps == null or scale <= 0.0:
 		return
-	var map_point := map_center + (screen_position - area.get_center()) / scale
+	var map_point := _screen_to_world_map(screen_position, area, scale)
 	var waypoint_name := "MAP WAYPOINT %d, %d" % [roundi(map_point.x), roundi(map_point.y)]
 	world.gps.set_custom_target(Vector3(map_point.x, 0.0, map_point.y), waypoint_name)
 	toggle_map()
@@ -288,7 +298,7 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012,0.022,0.035,0.98), true)
 	draw_string(ThemeDB.fallback_font, Vector2(22, 42), "CITY MAP  |  3.2 KM WORLD  |  ZOOM %.1fx" % zoom_level, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.88,0.96,1.0))
-	var area := Rect2(Vector2(20, 60), size - Vector2(40, 84))
+	var area := _get_map_area()
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
 	draw_rect(area, Color(0.12,0.20,0.16), true)
 	draw_rect(area, Color(0.38,0.68,0.68), false, 2.0)
