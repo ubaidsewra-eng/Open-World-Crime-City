@@ -11,3 +11,8 @@ The player loader looks for `res://assets/characters/player.glb`.
 - Keep the model height close to 1.8 metres; runtime loader normalizes the height and preserves a procedural fallback.
 
 No third-party character binary is committed yet. Add only assets whose license permits redistribution in this repository, and record the source/license here.
+
+
+## Current uploaded candidate
+
+`Business_Male_01.glb` was inspected on 2026-12-07. It is a GLB 2.0 file with one skinned mesh, an 80-joint skin and three materials, but no animation clips. The runtime loader recognises this filename but deliberately rejects it as the active player visual until animation clips are added. This prevents the moving player from becoming a static pose while preserving the procedural animated fallback.
