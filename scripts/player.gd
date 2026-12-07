@@ -72,6 +72,12 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
+var torso_visual: MeshInstance3D
+var head_visual: Node3D
+var attack_animation_timer := 0.0
+var shoot_recoil_timer := 0.0
+var hit_flash_timer := 0.0
+var hit_flash_materials: Array[StandardMaterial3D] = []
 var sprint_recovery_lockout := 0.0
 var movement_state := "idle"
 var current_interaction_target: Node
@@ -155,6 +161,10 @@ func _physics_process(delta: float) -> void:
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
+	shoot_recoil_timer = maxf(0.0, shoot_recoil_timer - delta)
+	hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
+	_update_hit_flash()
 	sprint_recovery_lockout = maxf(0.0, sprint_recovery_lockout - delta)
 	if not active:
 		return
@@ -320,11 +330,34 @@ func _update_movement_presentation(delta: float) -> void:
 		limb_swing = -0.18
 	if dodge_timer > 0.0:
 		limb_swing = -0.65
+	var jump_pose := 0.0 if grounded else clampf(absf(velocity.y) / maxf(jump_velocity, 0.1), 0.0, 1.0)
 	if left_leg_pivot:
-		left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, limb_swing, minf(1.0, delta * 14.0))
-		right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, -limb_swing, minf(1.0, delta * 14.0))
-		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -limb_swing * 0.72, minf(1.0, delta * 12.0))
-		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, limb_swing * 0.72, minf(1.0, delta * 12.0))
+		var leg_target := limb_swing
+		var right_leg_target := -limb_swing
+		if not grounded:
+			leg_target = -0.38
+			right_leg_target = -0.18
+		left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, leg_target, minf(1.0, delta * 14.0))
+		right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, right_leg_target, minf(1.0, delta * 14.0))
+		var left_arm_target := -limb_swing * 0.72
+		var right_arm_target := limb_swing * 0.72
+		if not grounded:
+			left_arm_target = -0.9 * jump_pose
+			right_arm_target = -0.75 * jump_pose
+		if attack_animation_timer > 0.0:
+			right_arm_target = -2.0 * (attack_animation_timer / 0.24)
+		elif shoot_recoil_timer > 0.0:
+			right_arm_target = -0.9 - 0.35 * (shoot_recoil_timer / 0.14)
+		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, left_arm_target, minf(1.0, delta * 16.0))
+		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, right_arm_target, minf(1.0, delta * 18.0))
+		left_arm_pivot.rotation.z = lerpf(left_arm_pivot.rotation.z, 0.12 if not grounded else 0.0, minf(1.0, delta * 10.0))
+		right_arm_pivot.rotation.z = lerpf(right_arm_pivot.rotation.z, -0.12 if not grounded else 0.0, minf(1.0, delta * 10.0))
+	if torso_visual:
+		var breathing := sin(movement_animation_time * 2.1) * 0.008 if grounded and horizontal_speed < 0.5 else 0.0
+		torso_visual.scale.y = lerpf(torso_visual.scale.y, 1.0 + breathing, minf(1.0, delta * 5.0))
+	if head_visual:
+		var head_yaw := sin(movement_animation_time * 0.75) * 0.035 if grounded and horizontal_speed < 0.5 else 0.0
+		head_visual.rotation.y = lerpf(head_visual.rotation.y, head_yaw, minf(1.0, delta * 3.0))
 	var camera_bob := bob_amount * 0.45 - landing_bob * 0.35
 	camera_pivot.position.y = lerpf(camera_pivot.position.y, camera_home_y + camera_bob, minf(1.0, delta * 10.0))
 	if weapon_model:
@@ -338,15 +371,17 @@ func _build_character_visuals() -> void:
 	var pants := _character_material(character_customization["pants"], 0.0)
 	var skin := _character_material(character_customization["skin"], 0.0)
 	var shoes := _character_material(character_customization["hair"], 0.15)
+	hit_flash_materials = [jacket, shirt, pants, skin, shoes]
 	character_materials = {"jacket": jacket, "shirt": shirt, "pants": pants, "skin": skin, "hair": shoes}
-	var torso := MeshInstance3D.new()
+	torso_visual = MeshInstance3D.new()
+	torso_visual.name = "Torso"
 	var torso_mesh := CapsuleMesh.new()
 	torso_mesh.radius = 0.27
 	torso_mesh.height = 0.82
-	torso.mesh = torso_mesh
-	torso.position.y = 0.12
-	torso.material_override = jacket
-	player_body_mesh.add_child(torso)
+	torso_visual.mesh = torso_mesh
+	torso_visual.position.y = 0.12
+	torso_visual.material_override = jacket
+	player_body_mesh.add_child(torso_visual)
 
 	var chest := MeshInstance3D.new()
 	var chest_mesh := BoxMesh.new()
@@ -356,28 +391,52 @@ func _build_character_visuals() -> void:
 	chest.material_override = shirt
 	player_body_mesh.add_child(chest)
 
+	head_visual = Node3D.new()
+	head_visual.name = "HeadPivot"
+	head_visual.position.y = 0.68
+	player_body_mesh.add_child(head_visual)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.17
 	head_mesh.height = 0.34
 	head.mesh = head_mesh
-	head.position.y = 0.68
 	head.material_override = skin
-	player_body_mesh.add_child(head)
+	head_visual.add_child(head)
+	var eye_material := _character_material(Color(0.018, 0.022, 0.028), 0.0)
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.023
+		eye_mesh.height = 0.045
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.065, 0.015, -0.153)
+		eye.material_override = eye_material
+		head_visual.add_child(eye)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.026
+	nose_mesh.height = 0.055
+	nose.mesh = nose_mesh
+	nose.scale = Vector3(0.75, 0.8, 0.7)
+	nose.position = Vector3(0.0, -0.035, -0.165)
+	nose.material_override = skin
+	head_visual.add_child(nose)
 
 	var hair := MeshInstance3D.new()
 	var hair_mesh := SphereMesh.new()
 	hair_mesh.radius = 0.176
 	hair_mesh.height = 0.18
 	hair.mesh = hair_mesh
-	hair.position = Vector3(0, 0.79, 0.015)
+	hair.position = Vector3(0, 0.11, 0.015)
 	hair.material_override = shoes
-	player_body_mesh.add_child(hair)
+	head_visual.add_child(hair)
 
 	left_leg_pivot = _make_limb_pivot(Vector3(-0.145, -0.18, 0), 0.115, 0.68, pants)
 	right_leg_pivot = _make_limb_pivot(Vector3(0.145, -0.18, 0), 0.115, 0.68, pants)
 	player_body_mesh.add_child(left_leg_pivot)
 	player_body_mesh.add_child(right_leg_pivot)
+	_add_character_shoe(left_leg_pivot, shoes)
+	_add_character_shoe(right_leg_pivot, shoes)
 	left_arm_pivot = _make_limb_pivot(Vector3(-0.34, 0.38, 0), 0.095, 0.62, jacket)
 	right_arm_pivot = _make_limb_pivot(Vector3(0.34, 0.38, 0), 0.095, 0.62, jacket)
 	player_body_mesh.add_child(left_arm_pivot)
@@ -497,6 +556,26 @@ func _try_interact_with_target() -> bool:
 	return true
 
 
+
+func _add_character_shoe(parent: Node3D, material: Material) -> void:
+	var shoe := MeshInstance3D.new()
+	shoe.name = "Footwear"
+	var shoe_mesh := BoxMesh.new()
+	shoe_mesh.size = Vector3(0.22, 0.12, 0.34)
+	shoe.mesh = shoe_mesh
+	shoe.position = Vector3(0.0, -0.61, -0.045)
+	shoe.material_override = material
+	parent.add_child(shoe)
+
+
+func _update_hit_flash() -> void:
+	var flash := hit_flash_timer > 0.0
+	for material in hit_flash_materials:
+		if is_instance_valid(material):
+			material.emission_enabled = flash
+			material.emission = Color(0.8, 0.035, 0.025) if flash else Color.BLACK
+
+
 func _make_limb_pivot(origin: Vector3, radius: float, length: float, material: Material) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.position = origin
@@ -531,6 +610,8 @@ func take_damage(amount: int) -> void:
 	if damage_lock > 0.0 or health <= 0:
 		return
 	health = maxi(0, health - amount)
+	hit_flash_timer = 0.16
+	_update_hit_flash()
 	damage_lock = 0.7
 	health_changed.emit(health)
 	if health == 0:
@@ -543,6 +624,7 @@ func attack() -> void:
 	if attack_cooldown > 0.0 or not active:
 		return
 	attack_cooldown = 0.55
+	attack_animation_timer = 0.24
 	var start := global_position + Vector3.UP * 1.0
 	var finish := start - global_transform.basis.z * 2.8
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
@@ -557,6 +639,7 @@ func shoot() -> void:
 	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
 		return
 	shoot_cooldown = weapon_fire_delay[weapon_index]
+	shoot_recoil_timer = 0.14
 	ammo -= 1
 	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)

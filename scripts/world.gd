@@ -1,6 +1,7 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 const POLICE_SCRIPT = preload("res://scripts/police.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
@@ -104,6 +105,8 @@ var business_manager
 var business_label: Label
 var business_touch_buttons: Dictionary = {}
 var saved_business_portfolio: Dictionary = {}
+var saved_player_appearance: Dictionary = {}
+var interaction_prompt_label: Label
 var saved_achievement_data: Dictionary = {}
 var achievement_manager: CityAchievementManager
 var achievement_label: Label
@@ -1481,6 +1484,14 @@ func _build_city_shops() -> void:
 		marker.position = at + Vector3(0, 0.08, -3.2)
 		marker.material_override = _material(data.color)
 		add_child(marker)
+		var shop_interactable := Node3D.new()
+		shop_interactable.name = "Interactable_" + str(data.name).replace(" ", "")
+		shop_interactable.set_script(SHOP_INTERACTABLE_SCRIPT)
+		shop_interactable.set("world", self)
+		shop_interactable.set("shop_name", str(data.name))
+		shop_interactable.position = at + Vector3(0, 0, -3.2)
+		shop_interactable.add_to_group("player_interactables")
+		add_child(shop_interactable)
 		city_shops.append({"name": data.name, "kind": data.kind, "position": at + Vector3(0, 0, -3.2)})
 
 func _shop_mesh(size: Vector3, at: Vector3, material: Material) -> void:
@@ -1635,12 +1646,15 @@ func _spawn_player() -> void:
 	player.sprint_speed = 9.0 + float(player_level - 1) * 0.15
 	player.ammo = player.weapon_ammo[player.weapon_index]
 	player.health_changed.connect(_on_health_changed)
+	player.interaction_available.connect(_on_player_interaction_available)
 	player.ammo_changed.connect(_on_ammo_changed)
 	player.weapon_changed.connect(_on_weapon_changed)
 	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
 	if car.has_signal("vehicle_destroyed"):
 		car.vehicle_destroyed.connect(_on_mission_vehicle_destroyed)
 	add_child(player)
+	if not saved_player_appearance.is_empty():
+		player.apply_customization(saved_player_appearance, false)
 
 func _spawn_city_life() -> void:
 	var population_rng := RandomNumberGenerator.new()
@@ -1914,6 +1928,13 @@ func _build_hud() -> void:
 	transmission_label.position = Vector2(18, 328)
 	transmission_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(transmission_label)
+	interaction_prompt_label = Label.new()
+	interaction_prompt_label.name = "PlayerInteractionPrompt"
+	interaction_prompt_label.text = ""
+	interaction_prompt_label.position = Vector2(18, 354)
+	interaction_prompt_label.add_theme_font_size_override("font_size", 17)
+	interaction_prompt_label.visible = false
+	layer.add_child(interaction_prompt_label)
 	stamina_label = Label.new()
 	stamina_label.text = "STAMINA: 100%"
 	stamina_label.position = Vector2(18, 302)
@@ -2951,6 +2972,13 @@ func _on_vehicle_health_changed(value: int) -> void:
 	if vehicle_health_label:
 		vehicle_health_label.text = "CAR: " + str(value)
 
+func _on_player_interaction_available(target: Node, prompt: String) -> void:
+	if interaction_prompt_label == null:
+		return
+	interaction_prompt_label.visible = is_instance_valid(target) and not prompt.is_empty()
+	interaction_prompt_label.text = "E / USE: " + prompt if interaction_prompt_label.visible else ""
+
+
 func _on_health_changed(value: int) -> void:
 	if health_label:
 		health_label.text = "HEALTH: " + str(value)
@@ -2969,6 +2997,7 @@ func _load_save() -> void:
 		saved_activity_career = save.get_value("player", "world_activity_career", {}) as Dictionary
 		saved_faction_data = save.get_value("player", "faction_standings", {}) as Dictionary
 		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
+		saved_player_appearance = save.get_value("player", "appearance", {}) as Dictionary
 		saved_achievement_data = save.get_value("player", "achievements", {}) as Dictionary
 		var loaded_districts: Array = save.get_value("world", "achievement_districts", [])
 		for district in loaded_districts:
@@ -3012,6 +3041,7 @@ func _save_game() -> void:
 	save.set_value("player", "world_activity_career", world_activities.get_save_data() if world_activities else saved_activity_career)
 	save.set_value("player", "faction_standings", faction_manager.get_save_data() if faction_manager else saved_faction_data)
 	save.set_value("player", "business_portfolio", saved_business_portfolio)
+	save.set_value("player", "appearance", player.get_customization_data() if player else saved_player_appearance)
 	if achievement_manager:
 		save.set_value("player", "achievements", achievement_manager.get_save_data())
 	save.set_value("world", "achievement_districts", achievement_districts_seen)

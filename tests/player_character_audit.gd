@@ -1,6 +1,11 @@
 # Department-owned regression coverage for the live player controller and customization UI.
 extends SceneTree
 
+class TestShopWorld extends Node:
+	var purchases := 0
+	func _use_city_shop() -> void:
+		purchases += 1
+
 class TestInteractable extends Node3D:
 	var interacted := false
 
@@ -12,6 +17,7 @@ class TestInteractable extends Node3D:
 
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_audit")
@@ -58,6 +64,20 @@ func _run_audit() -> void:
 	if not player._try_interact_with_target() or not interactable.interacted:
 		_fail("Nearby interactable did not receive the player interaction")
 		return
+	var shop_world := TestShopWorld.new()
+	root.add_child(shop_world)
+	var shop_interactable := SHOP_INTERACTABLE_SCRIPT.new()
+	shop_interactable.world = shop_world
+	shop_interactable.shop_name = "TEST MARKET"
+	root.add_child(shop_interactable)
+	shop_interactable.global_position = Vector3(0.0, 0.0, 2.0)
+	if shop_interactable.get_interaction_prompt() != "BUY AT TEST MARKET":
+		_fail("Shop interaction prompt was not generated")
+		return
+	shop_interactable.interact(player)
+	if shop_world.purchases != 1:
+		_fail("Shop interaction did not call the existing world purchase system")
+		return
 
 	if player.stamina < 0.0 or player.stamina > 100.0:
 		_fail("Initial stamina is outside the supported range")
@@ -88,7 +108,7 @@ func _run_audit() -> void:
 		return
 
 	print("PLAYER CHARACTER AUDIT PASSED")
-	print("Verified: player initialization, visual hierarchy, customization panel open/close, UI preset integration, five appearance presets, custom colour application, profile persistence, invalid-preset rejection, and nearby interaction.")
+	print("Verified: player initialization, detailed procedural face/footwear, animation controllers, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
 func _fail(message: String) -> void:
