@@ -23,6 +23,46 @@ const MISSION_NAMES := [
 	"Pressure Point", "The Last Safe Route", "A New Arrangement"
 ]
 const MISSION_TYPES := ["ENTER_CAR", "DRIVE_DISTANCE", "DRIVE_TO", "ESCAPE_POLICE", "ON_FOOT", "COLLECT_CASH"]
+const HEIST_CAMPAIGN_INDICES := [18, 54, 102]
+const HEIST_MISSIONS := [
+	{"name":"The Dockside Ledger","chapter":"DOCKSIDE DEBTS","target":Vector3(440,0,-440),"escape":Vector3(560,0,-300),"reward":5200,"brief":"A ledger inside the dockside records office can expose Hale's payment network. Choose an approach, reach the office on foot, secure the ledger and escape."},
+	{"name":"The False Exit","chapter":"THE INDUSTRIAL WAR","target":Vector3(760,0,-260),"escape":Vector3(920,0,-80),"reward":6800,"brief":"A contractor is moving evidence before dawn. Break into the depot, recover the transfer drive and reach the extraction point."},
+	{"name":"Hale's Emergency Vault","chapter":"THE CITY UNDER FIRE","target":Vector3(1050,0,1110),"escape":Vector3(1180,0,1180),"reward":9000,"brief":"Hale has moved his emergency accounts into a fortified city vault. Recover the account book and escape before his network can close the route."}
+]
+const CHAPTER_BRIEFINGS := [
+	[
+		{"speaker":"MAYA","line":"The northside freight crews are using the same hidden dispatch channel. Find the person coordinating their routes."},
+		{"speaker":"PLAYER","line":"I'll trace the shipments back to whoever is giving the orders."}
+	],
+	[
+		{"speaker":"MAYA","line":"Hale's contractors have started moving their records. We need proof before the files disappear."},
+		{"speaker":"PLAYER","line":"I'll get the records and find out who is protecting him."}
+	],
+	[
+		{"speaker":"MAYA","line":"The airport is becoming the centre of this operation. Every shipment points to a larger network."},
+		{"speaker":"PLAYER","line":"Then I'll follow the manifests until we reach the people behind it."}
+	],
+	[
+		{"speaker":"MAYA","line":"The waterfront crews are fighting over the same accounts. Use the conflict to find a way inside."},
+		{"speaker":"PLAYER","line":"I'll keep the factions busy while we secure the evidence."}
+	],
+	[
+		{"speaker":"MAYA","line":"Someone is using the stadium events to move money unnoticed. Watch the service entrances."},
+		{"speaker":"PLAYER","line":"I'll follow the money, not the crowd."}
+	],
+	[
+		{"speaker":"MAYA","line":"The university connection looks legitimate on paper. The payments say otherwise."},
+		{"speaker":"PLAYER","line":"I'll find the person signing off on those transfers."}
+	],
+	[
+		{"speaker":"MAYA","line":"The city is under pressure, and Hale is using the confusion to erase his trail."},
+		{"speaker":"PLAYER","line":"We have come too far to let him disappear now."}
+	],
+	[
+		{"speaker":"MAYA","line":"The last pieces point to Hale's inner circle. This is where the loose ends finally meet."},
+		{"speaker":"PLAYER","line":"Let's finish the investigation and bring the whole operation down."}
+	]
+]
 const OPENING_DIALOGUE := [
 	[
 		{"speaker":"MAYA","line":"Ubaid, that meeting was a setup. The street is about to get crowded."},
@@ -115,7 +155,7 @@ const OPENING_DIALOGUE := [
 		{"speaker":"MAYA","line":"Recover the emergency funds from the old market. Then we can expose the whole network."}
 	],
 	[
-		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Midnight Evidence."},
+		{"speaker":"MAYA","line":"The dockside accounts are the key to the next stage. Your lead is DOCKSIDE Midnight Evidence."},
 		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
 		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
@@ -505,7 +545,7 @@ const OPENING_DIALOGUE := [
 		{"speaker":"DR. SEN","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Broken Witness."},
+		{"speaker":"MAYA","line":"The city's emergency contracts are the key to the next stage. Your lead is CIVIC Broken Witness."},
 		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
 		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
@@ -789,6 +829,10 @@ var mission_start_car_health := 100
 var mission_start_player_health := 100
 var mission_player_damaged := false
 var mission_car_damaged := false
+var heist_phase := 0
+var heist_loot_secured := false
+var heist_route := "STEALTH"
+var heist_choice_pending := false
 var mission_last_player_health := 100
 var mission_last_car_health := 100
 var campaign_stats := {
@@ -799,7 +843,9 @@ var campaign_stats := {
 	"best_streak": 0,
 	"stars": 0,
 	"bonus_cash": 0,
-	"attempts": 0
+	"attempts": 0,
+	"mission_records": {},
+	"heist_routes": {"STEALTH": 0, "LOUD": 0}
 }
 var last_result_summary := ""
 
@@ -860,8 +906,18 @@ func _build_campaign() -> void:
 		else:
 			mission_titles.append("%02d. %s — %s" % [i + 1, CHAPTERS[chapter], MISSION_NAMES[chapter_mission]])
 		targets.append(point)
+	for heist_index in range(HEIST_MISSIONS.size()):
+		var campaign_index: int = HEIST_CAMPAIGN_INDICES[heist_index]
+		var heist: Dictionary = HEIST_MISSIONS[heist_index]
+		mission_titles[campaign_index] = "%02d. %s — %s" % [campaign_index + 1, heist["chapter"], heist["name"]]
+		targets[campaign_index] = heist["target"]
+
+func _heist_index_for_mission(index: int) -> int:
+	return HEIST_CAMPAIGN_INDICES.find(index)
 
 func _objective_type() -> String:
+	if _heist_index_for_mission(mission_index) >= 0:
+		return "HEIST"
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		return str(AUTHORED_OPENING_MISSIONS[mission_index]["type"])
 	return MISSION_TYPES[mission_index % MISSION_TYPES.size()]
@@ -918,6 +974,17 @@ func _process(delta: float) -> void:
 			var current_cash := int(world.get("cash_total")) if world else cash_at_start
 			if current_cash >= cash_at_start + 100:
 				_advance()
+		"HEIST":
+			if heist_phase == 0 and car.get("driver") != player and player.global_position.distance_to(targets[mission_index]) < 12.0:
+				heist_phase = 1
+				if marker:
+					marker.position = targets[mission_index] + Vector3.UP * 0.25
+				mission_updated.emit(mission_titles[mission_index], _progress_text())
+				objective_progress_changed.emit(_objective_status_text())
+			elif heist_phase == 2 and car.get("driver") == player and car.global_position.distance_to(_heist_escape_target()) < 18.0:
+				var wanted_now := int(world.get("wanted_level")) if world else 0
+				if wanted_now == 0:
+					_advance()
 
 func fail_current_mission(reason: String = "PLAYER DOWN") -> void:
 	if completed or failed:
@@ -955,9 +1022,17 @@ func _objective_status_text() -> String:
 	var optional_hint := _optional_objective_hint()
 	var career := "CAREER: %d MISSIONS • %d STARS • PERFECT %d • STREAK %d • BEST %d" % [int(campaign_stats["completed"]), int(campaign_stats["stars"]), int(campaign_stats["perfect"]), int(campaign_stats["streak"]), int(campaign_stats["best_streak"])]
 	var result_line := ("\n" + last_result_summary) if not last_result_summary.is_empty() else ""
-	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career + result_line
+	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career + "\n" + _campaign_record_summary() + result_line
 
 func _objective_status_core() -> String:
+	if _objective_type() == "HEIST":
+		match heist_phase:
+			0:
+				return "HEIST: APPROACH THE TARGET ON FOOT"
+			1:
+				return "HEIST: PRESS G TO SECURE THE EVIDENCE"
+			2:
+				return "HEIST: ESCAPE TO THE EXTRACTION MARKER"
 	match _objective_type():
 		"ENTER_CAR":
 			return "STATUS: FIND YOUR VEHICLE"
@@ -977,7 +1052,49 @@ func _objective_status_core() -> String:
 			return "CASH COLLECTED: $%d / $100" % maxi(0, current_cash - cash_at_start)
 	return "FOLLOW THE GREEN MARKER"
 
+func _record_mission_result(completed_index: int, stars: int, optional_complete: bool) -> void:
+	var records: Dictionary = campaign_stats.get("mission_records", {})
+	var key := str(completed_index + 1)
+	var record: Dictionary = records.get(key, {})
+	if _heist_index_for_mission(completed_index) >= 0:
+		record["last_route"] = heist_route
+	record["completions"] = int(record.get("completions", 0)) + 1
+	record["attempts"] = int(record.get("attempts", 0)) + mission_attempts
+	record["best_stars"] = maxi(int(record.get("best_stars", 0)), stars)
+	record["last_stars"] = stars
+	record["last_time"] = mission_elapsed
+	record["optional_completions"] = int(record.get("optional_completions", 0)) + (1 if optional_complete else 0)
+	var previous_best := float(record.get("best_time", 0.0))
+	if previous_best <= 0.0 or mission_elapsed < previous_best:
+		record["best_time"] = mission_elapsed
+	records[key] = record
+	campaign_stats["mission_records"] = records
+
+func get_mission_record(mission_number: int) -> Dictionary:
+	if mission_number < 1 or mission_number > CAMPAIGN_LENGTH:
+		return {}
+	var records: Dictionary = campaign_stats.get("mission_records", {})
+	var record: Variant = records.get(str(mission_number), {})
+	return record.duplicate(true) if record is Dictionary else {}
+
+func _campaign_record_summary() -> String:
+	var records: Dictionary = campaign_stats.get("mission_records", {})
+	var recorded_missions := 0
+	var fastest := 0.0
+	for value in records.values():
+		if not value is Dictionary:
+			continue
+		if int(value.get("completions", 0)) > 0:
+			recorded_missions += 1
+			var best_time := float(value.get("best_time", 0.0))
+			if best_time > 0.0 and (fastest <= 0.0 or best_time < fastest):
+				fastest = best_time
+	var fastest_text := "%0.1fs" % fastest if fastest > 0.0 else "--"
+	return "MISSION RECORDS: %d / %d • FASTEST CLEAR: %s" % [recorded_missions, CAMPAIGN_LENGTH, fastest_text]
+
 func _optional_objective_hint() -> String:
+	if _objective_type() == "HEIST":
+		return "Recover the objective without taking damage; escape within 180 seconds"
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		match str(AUTHORED_OPENING_MISSIONS[mission_index]["type"]):
 			"COLLECT_CASH":
@@ -997,6 +1114,9 @@ func _optional_objective_hint() -> String:
 	return "Complete within 150 seconds on your first attempt for an extra $350"
 
 func _optional_objective_complete() -> bool:
+	if _objective_type() == "HEIST":
+		var wanted := int(world.get("wanted_level")) if world else 0
+		return heist_loot_secured and mission_elapsed <= 180.0 and not mission_player_damaged and wanted == 0
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		var mission_type := str(AUTHORED_OPENING_MISSIONS[mission_index]["type"])
 		match mission_type:
@@ -1019,7 +1139,13 @@ func _optional_objective_complete() -> bool:
 
 func restore_campaign_stats(stats: Dictionary) -> void:
 	for key in campaign_stats.keys():
-		if stats.has(key):
+		if not stats.has(key):
+			continue
+		if key in ["mission_records", "heist_routes"]:
+			var saved_records: Variant = stats[key]
+			if saved_records is Dictionary:
+				campaign_stats[key] = saved_records.duplicate(true)
+		else:
 			campaign_stats[key] = maxi(0, int(stats[key]))
 	campaign_stats["streak"] = mini(int(campaign_stats["streak"]), int(campaign_stats["completed"]))
 
@@ -1091,6 +1217,8 @@ func _restore_mission_checkpoint() -> void:
 
 func _reset_objective_tracking() -> void:
 	drive_distance = 0.0
+	heist_phase = 0
+	heist_loot_secured = false
 	last_position = car.global_position if car else Vector3.ZERO
 	police_was_active = false
 	cash_at_start = int(world.get("cash_total")) if world else 0
@@ -1104,6 +1232,21 @@ func _reset_objective_tracking() -> void:
 	mission_last_car_health = mission_start_car_health
 
 func _begin_opening_dialogue() -> void:
+	var heist_index := _heist_index_for_mission(mission_index)
+	if heist_index >= 0:
+		heist_route = "STEALTH"
+		heist_choice_pending = true
+		dialogue_active = true
+		var heist: Dictionary = HEIST_MISSIONS[heist_index]
+		dialogue_changed.emit("MAYA", "%s. Choose your approach: 1 — QUIET ENTRY (clean escape bonus); 2 — FORCE ENTRY (higher risk, larger payout)." % str(heist["brief"]), true, 1, 1)
+		return
+	if mission_index >= 21 and mission_index % 12 == 0:
+		var chapter_index := clampi(int(mission_index / 12) - 2, 0, CHAPTER_BRIEFINGS.size() - 1)
+		dialogue_lines = CHAPTER_BRIEFINGS[chapter_index]
+		dialogue_cursor = 0
+		dialogue_active = true
+		_emit_current_dialogue()
+		return
 	if mission_index >= OPENING_DIALOGUE.size():
 		dialogue_active = false
 		dialogue_changed.emit("", "", false, 0, 0)
@@ -1127,6 +1270,48 @@ func _emit_current_dialogue() -> void:
 		dialogue_lines.size()
 	)
 
+func _heist_escape_target() -> Vector3:
+	return HEIST_MISSIONS[_heist_index_for_mission(mission_index)]["escape"]
+
+func _choose_heist_route(route: String) -> void:
+	if not heist_choice_pending or route not in ["STEALTH", "LOUD"]:
+		return
+	heist_route = route
+	heist_choice_pending = false
+	var route_counts: Dictionary = campaign_stats.get("heist_routes", {"STEALTH": 0, "LOUD": 0})
+	route_counts[route] = int(route_counts.get(route, 0)) + 1
+	campaign_stats["heist_routes"] = route_counts
+	campaign_stats_changed.emit(campaign_stats.duplicate(true))
+	if route == "STEALTH":
+		dialogue_lines = [
+			{"speaker":"MAYA","line":"Keep your head down. Cameras cover the loading bay; stay out of sight and keep the getaway clean."},
+			{"speaker":"MAYA","line":"Take the evidence, then meet me at the service road. If the sirens stay quiet, we keep the full bonus."}
+		]
+	else:
+		dialogue_lines = [
+			{"speaker":"MAYA","line":"No time for subtlety. Get inside, take the evidence and don't stop for anyone."},
+			{"speaker":"MAYA","line":"Security will call it in. The extraction point is the service road; get there fast and bring the larger cut home."}
+		]
+	dialogue_cursor = 0
+	dialogue_active = true
+	_emit_current_dialogue()
+	mission_updated.emit(mission_titles[mission_index], _progress_text() + "\nAPPROACH: " + route)
+	objective_progress_changed.emit(_objective_status_text())
+
+func _interact_with_heist() -> void:
+	if _objective_type() != "HEIST" or heist_phase != 1 or player == null:
+		return
+	if player.global_position.distance_to(targets[mission_index]) > 14.0:
+		return
+	heist_loot_secured = true
+	heist_phase = 2
+	if heist_route == "LOUD" and world and world.has_method("_start_police_chase"):
+		world.call("_start_police_chase")
+	if marker:
+		marker.position = _heist_escape_target() + Vector3.UP * 0.25
+	mission_updated.emit(mission_titles[mission_index], _progress_text() + "\nLEDGER SECURED — REACH THE EXTRACTION POINT")
+	objective_progress_changed.emit(_objective_status_text())
+
 func advance_dialogue() -> void:
 	if not dialogue_active:
 		return
@@ -1135,6 +1320,14 @@ func advance_dialogue() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if heist_choice_pending and event.keycode in [KEY_1, KEY_2]:
+		_choose_heist_route("STEALTH" if event.keycode == KEY_1 else "LOUD")
+		get_viewport().set_input_as_handled()
+		return
+	if not dialogue_active and not failed and _objective_type() == "HEIST" and event.keycode == KEY_G:
+		_interact_with_heist()
+		get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_R and (not dialogue_active or failed):
 		retry_current_mission()
@@ -1152,9 +1345,15 @@ func _advance() -> void:
 	var optional_complete := _optional_objective_complete()
 	var stars := 3 if mission_attempts == 1 and optional_complete else (2 if mission_attempts <= 2 else 1)
 	var base_payout := 150 + (completed_index + 1) * 35
-	if completed_index < AUTHORED_OPENING_MISSIONS.size():
+	var heist_index := _heist_index_for_mission(completed_index)
+	if heist_index >= 0:
+		base_payout = int(HEIST_MISSIONS[heist_index]["reward"])
+		if heist_route == "LOUD":
+			base_payout += 1200
+	elif completed_index < AUTHORED_OPENING_MISSIONS.size():
 		base_payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
 	var bonus := 350 if optional_complete else 0
+	_record_mission_result(completed_index, stars, optional_complete)
 	campaign_stats["completed"] = int(campaign_stats["completed"]) + 1
 	campaign_stats["streak"] = int(campaign_stats["streak"]) + 1
 	campaign_stats["best_streak"] = maxi(int(campaign_stats["best_streak"]), int(campaign_stats["streak"]))
@@ -1178,12 +1377,22 @@ func _advance() -> void:
 	attempt_count_changed.emit(mission_attempts)
 	_reset_objective_tracking()
 	_capture_mission_checkpoint()
-	marker.position = targets[mission_index] + Vector3.UP * 0.25
+	if marker:
+		marker.position = targets[mission_index] + Vector3.UP * 0.25
 	progress_changed.emit(mission_index, false)
 	mission_updated.emit(mission_titles[mission_index], _progress_text())
 	_begin_opening_dialogue()
 
 func _progress_text() -> String:
+	if _objective_type() == "HEIST":
+		var heist: Dictionary = HEIST_MISSIONS[_heist_index_for_mission(mission_index)]
+		match heist_phase:
+			0:
+				return str(heist["brief"]) + "\nOBJECTIVE: Choose an approach, leave your vehicle and reach the marked entrance on foot."
+			1:
+				return "The entrance is clear. Press G near the marker to secure the ledger or transfer drive."
+			2:
+				return "The evidence is secured. Return to your car and drive to the extraction marker."
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		var authored: Dictionary = AUTHORED_OPENING_MISSIONS[mission_index]
 		var objective := str(authored["progress"])
