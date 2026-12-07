@@ -5,13 +5,16 @@ class_name CityPlayerSkeletonRig
 
 const BONE_NAMES := [
 	"Root", "Pelvis", "Spine", "Chest", "Neck", "Head",
-	"LeftUpperArm", "LeftForearm", "RightUpperArm", "RightForearm",
-	"LeftThigh", "LeftCalf", "RightThigh", "RightCalf"
+	"LeftClavicle", "LeftUpperArm", "LeftForearm", "LeftHand",
+	"RightClavicle", "RightUpperArm", "RightForearm", "RightHand",
+	"LeftThigh", "LeftCalf", "LeftFoot", "LeftToe",
+	"RightThigh", "RightCalf", "RightFoot", "RightToe"
 ]
 
 var skeleton: Skeleton3D
 var animation_state := "idle"
 var animation_time := 0.0
+var bone_attachments: Dictionary = {}
 
 func _ready() -> void:
 	name = "PlayerSkeletonRig"
@@ -27,10 +30,10 @@ func _build_humanoid_skeleton() -> void:
 	var parents := {
 		"Pelvis": "Root", "Spine": "Pelvis", "Chest": "Spine",
 		"Neck": "Chest", "Head": "Neck",
-		"LeftUpperArm": "Chest", "LeftForearm": "LeftUpperArm",
-		"RightUpperArm": "Chest", "RightForearm": "RightUpperArm",
-		"LeftThigh": "Pelvis", "LeftCalf": "LeftThigh",
-		"RightThigh": "Pelvis", "RightCalf": "RightThigh"
+		"LeftClavicle": "Chest", "LeftUpperArm": "LeftClavicle", "LeftForearm": "LeftUpperArm", "LeftHand": "LeftForearm",
+		"RightClavicle": "Chest", "RightUpperArm": "RightClavicle", "RightForearm": "RightUpperArm", "RightHand": "RightForearm",
+		"LeftThigh": "Pelvis", "LeftCalf": "LeftThigh", "LeftFoot": "LeftCalf", "LeftToe": "LeftFoot",
+		"RightThigh": "Pelvis", "RightCalf": "RightThigh", "RightFoot": "RightCalf", "RightToe": "RightFoot"
 	}
 	for bone_name in parents:
 		skeleton.set_bone_parent(skeleton.find_bone(bone_name), skeleton.find_bone(parents[bone_name]))
@@ -40,14 +43,22 @@ func _build_humanoid_skeleton() -> void:
 		"Chest": Transform3D(Basis.IDENTITY, Vector3(0.0, 0.23, 0.0)),
 		"Neck": Transform3D(Basis.IDENTITY, Vector3(0.0, 0.25, 0.0)),
 		"Head": Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 0.0)),
-		"LeftUpperArm": Transform3D(Basis.IDENTITY, Vector3(-0.34, 0.12, 0.0)),
+		"LeftClavicle": Transform3D(Basis.IDENTITY, Vector3(-0.18, 0.10, 0.0)),
+		"LeftUpperArm": Transform3D(Basis.IDENTITY, Vector3(-0.16, 0.0, 0.0)),
 		"LeftForearm": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.29, 0.0)),
-		"RightUpperArm": Transform3D(Basis.IDENTITY, Vector3(0.34, 0.12, 0.0)),
+		"LeftHand": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.27, 0.0)),
+		"RightClavicle": Transform3D(Basis.IDENTITY, Vector3(0.18, 0.10, 0.0)),
+		"RightUpperArm": Transform3D(Basis.IDENTITY, Vector3(0.16, 0.0, 0.0)),
 		"RightForearm": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.29, 0.0)),
+		"RightHand": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.27, 0.0)),
 		"LeftThigh": Transform3D(Basis.IDENTITY, Vector3(-0.145, -0.05, 0.0)),
 		"LeftCalf": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.34, 0.0)),
+		"LeftFoot": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.32, -0.015)),
+		"LeftToe": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.015, -0.13)),
 		"RightThigh": Transform3D(Basis.IDENTITY, Vector3(0.145, -0.05, 0.0)),
-		"RightCalf": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.34, 0.0))
+		"RightCalf": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.34, 0.0)),
+		"RightFoot": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.32, -0.015)),
+		"RightToe": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.015, -0.13))
 	}
 	for bone_name in rests:
 		skeleton.set_bone_rest(skeleton.find_bone(bone_name), rests[bone_name])
@@ -90,6 +101,12 @@ func apply_locomotion(state: String, stride: float, airborne: float, crouched: b
 	_blend_rotation("RightThigh", Vector3(right_leg, 0.0, 0.0), delta)
 	_blend_rotation("LeftCalf", Vector3(maxf(0.0, -left_leg) * 0.55 + airborne_bend, 0.0, 0.0), delta)
 	_blend_rotation("RightCalf", Vector3(maxf(0.0, -right_leg) * 0.55 + airborne_bend, 0.0, 0.0), delta)
+	_blend_rotation("LeftFoot", Vector3(-left_leg * 0.18, 0.0, 0.0), delta)
+	_blend_rotation("RightFoot", Vector3(-right_leg * 0.18, 0.0, 0.0), delta)
+	_blend_rotation("LeftToe", Vector3(0.06 if state == "sprint" else 0.0, 0.0, 0.0), delta)
+	_blend_rotation("RightToe", Vector3(0.06 if state == "sprint" else 0.0, 0.0, 0.0), delta)
+	_blend_rotation("LeftClavicle", Vector3(0.0, 0.0, dodge_roll * 0.35), delta)
+	_blend_rotation("RightClavicle", Vector3(0.0, 0.0, -dodge_roll * 0.35), delta)
 	_blend_rotation("LeftUpperArm", Vector3(left_arm, 0.0, dodge_roll), delta)
 	_blend_rotation("RightUpperArm", Vector3(right_arm, 0.0, -dodge_roll), delta)
 	_blend_rotation("LeftForearm", Vector3(-0.12 * airborne + (0.12 if crouched else 0.0), 0.0, 0.0), delta)
@@ -140,3 +157,35 @@ func has_required_humanoid_bones() -> bool:
 		if skeleton.find_bone(bone_name) < 0:
 			return false
 	return true
+
+
+## Stable attachment sockets for held items, accessories and future imported character equipment.
+func get_attachment_socket(bone_name: String) -> BoneAttachment3D:
+	if skeleton == null or skeleton.find_bone(bone_name) < 0:
+		return null
+	if bone_attachments.has(bone_name) and is_instance_valid(bone_attachments[bone_name]):
+		return bone_attachments[bone_name]
+	var socket := BoneAttachment3D.new()
+	socket.name = bone_name + "Socket"
+	socket.bone_name = bone_name
+	skeleton.add_child(socket)
+	bone_attachments[bone_name] = socket
+	return socket
+
+
+func attach_to_bone(item: Node3D, bone_name: String) -> bool:
+	if not is_instance_valid(item):
+		return false
+	var socket := get_attachment_socket(bone_name)
+	if socket == null:
+		return false
+	var old_transform := item.global_transform if item.is_inside_tree() else Transform3D.IDENTITY
+	if item.get_parent() != null:
+		item.get_parent().remove_child(item)
+	socket.add_child(item)
+	item.transform = socket.global_transform.affine_inverse() * old_transform if old_transform != Transform3D.IDENTITY else Transform3D.IDENTITY
+	return true
+
+
+func get_humanoid_bone_names() -> PackedStringArray:
+	return PackedStringArray(BONE_NAMES)
