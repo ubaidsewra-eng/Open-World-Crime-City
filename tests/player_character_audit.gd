@@ -1,3 +1,4 @@
+# Department-owned regression coverage for the live player controller and customization UI.
 extends SceneTree
 
 class TestInteractable extends Node3D:
