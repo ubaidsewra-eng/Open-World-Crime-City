@@ -340,7 +340,7 @@ func _ready() -> void:
 	_build_city_interiors()
 	_build_weather_system()
 	_spawn_vehicle()
-	_initialize_vehicle_fleet()
+	call_deferred("_initialize_vehicle_fleet")
 	_spawn_world_pickup(Vector3(18, 0.8, -18), "health")
 	_spawn_world_pickup(Vector3(-18, 0.8, -58), "ammo")
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
