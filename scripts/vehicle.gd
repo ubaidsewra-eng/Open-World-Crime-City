@@ -1003,7 +1003,7 @@ func _load_optional_vehicle_model() -> void:
 		asset_path = "res://assets/vehicles/white-sports-car-with-rear-wing.glb"
 		target_height = 1.5
 	else:
-		var asset_name := ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]
+		var asset_name: String = ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]
 		asset_path = "res://assets/vehicles/%s.glb" % asset_name
 	if not ResourceLoader.exists(asset_path):
 		return
