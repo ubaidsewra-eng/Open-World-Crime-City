@@ -54,6 +54,7 @@ var rear_crumple_panel: MeshInstance3D
 var front_damage_ratio := 0.0
 var rear_damage_ratio := 0.0
 var imported_vehicle_model: Node3D
+var imported_vehicle_wheels: Array[Node3D] = []
 var cockpit_steering_wheel: MeshInstance3D
 var cockpit_readout: Label3D
 var door_pivots: Array[Node3D] = []
@@ -773,6 +774,9 @@ func _physics_process(delta: float) -> void:
 		reverse_lamp_right.visible = current_speed < -0.5
 	for wheel in wheel_nodes:
 		wheel.rotate_x(current_speed * delta / 0.43)
+	for imported_wheel in imported_vehicle_wheels:
+		if is_instance_valid(imported_wheel):
+			imported_wheel.rotate_x(current_speed * delta / 0.43)
 	for wheel in front_wheel_nodes:
 		wheel.rotation.y = -steering_input * 0.42
 	if cockpit_steering_wheel:
@@ -975,15 +979,39 @@ func _create_crumple_panel(panel_name: String, panel_size: Vector3, panel_positi
 
 func _load_optional_vehicle_model() -> void:
 	var label_lower := vehicle_label.to_lower()
-	var asset_name := "supercar" if is_supercar else ("motorcycle" if label_lower.contains("motorcycle") or label_lower.contains("bike") else ("truck" if label_lower.contains("truck") else ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]))
-	var asset_path := "res://assets/vehicles/%s.glb" % asset_name
-	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, 1.65)
+	var asset_path := ""
+	var target_height := 1.65
+	if is_supercar:
+		asset_path = "res://assets/vehicles/supercar.glb"
+	elif label_lower.contains("motorcycle") or label_lower.contains("bike"):
+		asset_path = "res://assets/vehicles/street-motorcycle.glb"
+		target_height = 1.35
+	elif label_lower.contains("truck") or label_lower.contains("pickup"):
+		asset_path = "res://assets/vehicles/extended-cab-pickup.glb"
+		target_height = 1.9
+	elif label_lower.contains("sports"):
+		asset_path = "res://assets/vehicles/white-sports-car-with-rear-wing.glb"
+		target_height = 1.5
+	else:
+		var asset_name := ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]
+		asset_path = "res://assets/vehicles/%s.glb" % asset_name
+	if not ResourceLoader.exists(asset_path):
+		return
+	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, target_height)
 	if imported_vehicle_model:
-		# Imported chassis replaces the block body; procedural wheels and controls remain active.
+		# Imported GLBs already contain their own wheel meshes. Keep the existing
+		# raycast suspension for physics, but avoid drawing a second procedural set.
+		for node in imported_vehicle_model.find_children("*", "Node3D", true, false):
+			var node_name := node.name.to_lower()
+			if node_name.contains("wheel") or node_name.contains("tyre"):
+				imported_vehicle_wheels.append(node as Node3D)
 		if body_visual:
 			body_visual.visible = false
 		if cabin_visual:
 			cabin_visual.visible = false
+		if not imported_vehicle_wheels.is_empty():
+			for wheel in wheel_nodes:
+				wheel.visible = false
 
 
 func set_weather(mode: int) -> void:
