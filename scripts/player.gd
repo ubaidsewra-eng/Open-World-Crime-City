@@ -271,6 +271,20 @@ func _update_movement_presentation(delta: float) -> void:
 	movement_animation_time += delta
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var grounded := is_on_floor()
+	var next_state := "idle"
+	if dodge_timer > 0.0:
+		next_state = "dodge"
+	elif not grounded:
+		next_state = "jump" if velocity.y > 0.0 else "fall"
+	elif crouching:
+		next_state = "crouch_move" if horizontal_speed > 0.35 else "crouch_idle"
+	elif horizontal_speed > sprint_speed * 0.82:
+		next_state = "sprint"
+	elif horizontal_speed > 0.35:
+		next_state = "run" if horizontal_speed > walk_speed * 0.82 else "walk"
+	if next_state != movement_state:
+		movement_state = next_state
+		movement_state_changed.emit(movement_state, horizontal_speed)
 	if grounded and not was_on_floor:
 		landing_bob = minf(landing_bob + 0.16 + horizontal_speed * 0.008, 0.28)
 	was_on_floor = grounded
