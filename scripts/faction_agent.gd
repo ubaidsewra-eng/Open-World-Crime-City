@@ -132,9 +132,6 @@ func take_damage(amount: int, attacker: Node3D = null) -> void:
 	health = maxi(0, health - maxi(0, amount))
 	if is_instance_valid(attacker) and attacker != self:
 		target = attacker
-		if attacker.is_in_group("city_faction_agents") and faction_manager and faction_manager.has_method("are_hostile"):
-			if faction_manager.are_hostile(faction_id, str(attacker.get("faction_id"))):
-				pass
 	if health <= 0:
 		is_dead = true
 		if faction_manager and faction_manager.has_method("report_agent_defeated"):
