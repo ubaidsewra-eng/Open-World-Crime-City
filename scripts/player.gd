@@ -743,3 +743,16 @@ func _show_shot_tracer(start_point: Vector3, end_point: Vector3) -> void:
 	tracer.material_override = glow
 	add_child(tracer)
 	get_tree().create_timer(0.07).timeout.connect(tracer.queue_free)
+
+
+## Public character-equipment API. Equipment follows the live humanoid skeleton.
+func attach_character_equipment(item: Node3D, bone_name: String = "RightHand") -> bool:
+	if skeleton_rig == null:
+		return false
+	return skeleton_rig.attach_to_bone(item, bone_name)
+
+
+func get_character_bone_names() -> PackedStringArray:
+	if skeleton_rig == null:
+		return PackedStringArray()
+	return skeleton_rig.get_humanoid_bone_names()
