@@ -23,6 +23,7 @@ const WORLD_MAP_SCRIPT = preload("res://scripts/world_map.gd")
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const WORLD_ACTIVITIES_SCRIPT = preload("res://scripts/world_activities.gd")
 const FACTION_SCRIPT = preload("res://scripts/faction_manager.gd")
+const ENVIRONMENT_VISUALS_SCRIPT = preload("res://scripts/environment_visuals.gd")
 const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
@@ -340,6 +341,10 @@ func _ready() -> void:
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
 	_spawn_world_pickup(Vector3(-78, 0.8, 78), "ammo")
 	_spawn_player()
+	var environment_visuals := ENVIRONMENT_VISUALS_SCRIPT.new()
+	environment_visuals.name = "EnvironmentVisuals"
+	add_child(environment_visuals)
+	environment_visuals.configure(self)
 	_start_businesses()
 	_spawn_city_life()
 	_spawn_traffic_and_cash()
@@ -377,6 +382,7 @@ func _build_environment() -> void:
 	sun.light_energy = 1.15
 	add_child(sun)
 	var ground := MeshInstance3D.new()
+	ground.name = "WorldGround"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3200, 3200)
 	ground.mesh = plane
@@ -395,7 +401,7 @@ func _build_environment() -> void:
 	add_child(ground_body)
 
 func _build_city() -> void:
-	var road_mat := _material(Color(0.075, 0.085, 0.095))
+	var road_mat := ENVIRONMENT_VISUALS_SCRIPT.make_asphalt_material()
 	var line_mat := _material(Color(0.92, 0.82, 0.35))
 	# Expand the playable road grid from 9x9 to 15x15 intersections.
 	for i in range(-15, 16):
