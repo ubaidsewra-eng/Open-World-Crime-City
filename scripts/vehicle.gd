@@ -936,6 +936,8 @@ func take_damage(amount: int) -> void:
 			exit_vehicle()
 			global_position += Vector3(0, 0.5, 0)
 		health = 100
+		front_damage_ratio = 0.0
+		rear_damage_ratio = 0.0
 		_update_damage_deformation()
 		vehicle_health_changed.emit(health)
 
@@ -970,7 +972,8 @@ func _create_crumple_panel(panel_name: String, panel_size: Vector3, panel_positi
 
 
 func _load_optional_vehicle_model() -> void:
-	var asset_name := "supercar" if is_supercar else ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]
+	var label_lower := vehicle_label.to_lower()
+	var asset_name := "supercar" if is_supercar else ("motorcycle" if label_lower.contains("motorcycle") or label_lower.contains("bike") else ("truck" if label_lower.contains("truck") else ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]))
 	var asset_path := "res://assets/vehicles/%s.glb" % asset_name
 	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, 1.65)
 	if imported_vehicle_model:
