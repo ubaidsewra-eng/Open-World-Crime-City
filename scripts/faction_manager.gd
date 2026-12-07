@@ -28,8 +28,10 @@ var last_region_id := -1
 var spawn_agents := true
 var conflict_clock := 24.0
 var agents_per_faction := 2
+var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	rng.randomize()
 	for faction in FACTIONS:
 		var id := str(faction.id)
 		reputation[id] = 0
@@ -232,12 +234,18 @@ func _war_key(first_id: String, second_id: String) -> String:
 	return "%s|%s" % ([first_id,second_id] if first_id < second_id else [second_id,first_id])
 
 func _simulate_regional_conflicts() -> void:
-	for rivalry in DEFAULT_RIVALRIES:
-		var first_id := str(rivalry[0])
-		var second_id := str(rivalry[1])
+	for war in active_wars.duplicate():
+		var pair: PackedStringArray = str(war).split("|")
+		if pair.size() != 2:
+			continue
+		var first_id := str(pair[0])
+		var second_id := str(pair[1])
 		if not are_hostile(first_id, second_id):
 			continue
-		var winner := first_id if int(territory_control.get(first_id, 50)) <= int(territory_control.get(second_id, 50)) else second_id
+		var first_control := int(territory_control.get(first_id, 50))
+		var second_control := int(territory_control.get(second_id, 50))
+		var first_win_chance := 0.65 if first_control >= second_control else 0.35
+		var winner := first_id if rng.randf() < first_win_chance else second_id
 		var loser := second_id if winner == first_id else first_id
 		report_agent_defeated(winner, loser)
 		conflict_event.emit("REGIONAL SKIRMISH: %s pushed back %s" % [winner.to_upper(),loser.to_upper()])
