@@ -90,6 +90,8 @@ var saved_handling_upgrade := 0
 var world_environment: Environment
 var sky_material: ProceduralSkyMaterial
 var city_window_material: StandardMaterial3D
+var asphalt_material: ShaderMaterial
+var asphalt_weather_cache := -1
 var rain_particles: CPUParticles3D
 var weather_mode := 0
 var weather_label: Label
@@ -132,6 +134,9 @@ var regional_road_collision: StaticBody3D
 
 func _process(delta: float) -> void:
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
+	if asphalt_material and asphalt_weather_cache != weather_mode:
+		asphalt_weather_cache = weather_mode
+		asphalt_material.set_shader_parameter("wetness", [0.0, 0.16, 0.82][clampi(weather_mode, 0, 2)])
 	save_timer += delta
 	if save_timer >= 30.0:
 		save_timer = 0.0
@@ -401,7 +406,8 @@ func _build_environment() -> void:
 	add_child(ground_body)
 
 func _build_city() -> void:
-	var road_mat := ENVIRONMENT_VISUALS_SCRIPT.make_asphalt_material()
+	asphalt_material = ENVIRONMENT_VISUALS_SCRIPT.make_asphalt_material()
+	var road_mat := asphalt_material
 	var line_mat := _material(Color(0.92, 0.82, 0.35))
 	# Expand the playable road grid from 9x9 to 15x15 intersections.
 	for i in range(-15, 16):
