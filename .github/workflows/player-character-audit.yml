@@ -7,13 +7,6 @@ on:
       - 'scripts/player.gd'
       - 'tests/player_character_audit.gd'
       - '.github/workflows/player-character-audit.yml'
-  push:
-    branches:
-      - 'feature/player-character-department'
-    paths:
-      - 'scripts/player.gd'
-      - 'tests/player_character_audit.gd'
-      - '.github/workflows/player-character-audit.yml'
 
 jobs:
   player-character:

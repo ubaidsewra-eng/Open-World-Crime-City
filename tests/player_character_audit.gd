@@ -46,10 +46,11 @@ func _run_audit() -> void:
 		_fail("Saved character appearance did not load for a new player instance")
 		return
 
+	player.global_position = Vector3.ZERO
 	var interactable := TestInteractable.new()
-	interactable.position = Vector3(0.0, 0.0, 1.0)
-	interactable.add_to_group("player_interactables")
 	root.add_child(interactable)
+	interactable.global_position = Vector3(0.0, 0.0, 1.0)
+	interactable.add_to_group("player_interactables")
 	if player._find_nearest_interactable() != interactable:
 		_fail("Nearby interactable was not detected")
 		return
