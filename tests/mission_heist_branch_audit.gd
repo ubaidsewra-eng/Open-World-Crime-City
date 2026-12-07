@@ -37,7 +37,6 @@ func _run_audit() -> void:
 	root.add_child(world)
 
 	var manager = MISSION_SCRIPT.new()
-	var manager = MISSION_SCRIPT.new()
 	root.add_child(manager)
 	manager.player = player
 	manager.car = car
