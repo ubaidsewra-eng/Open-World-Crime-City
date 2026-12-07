@@ -55,3 +55,9 @@ jobs:
 
       - name: Audit adaptive mobile performance
         run: godot --headless --path . --script res://tests/mobile_performance_audit.gd
+
+      - name: Audit vehicle fleet ownership, storage and repairs
+        run: godot --headless --path . --script res://tests/vehicle_fleet_audit.gd
+
+      - name: Audit vehicle fleet integration inside the city
+        run: godot --headless --path . --script res://tests/vehicle_world_integration_audit.gd
