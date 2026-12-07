@@ -30,6 +30,10 @@ func _run_audit() -> void:
 		_fail("A later business transaction discarded the active delivery save data")
 		return
 
+	manager.trigger_market_event(0, 1.5, 20.0, "TEST MARKET SURGE")
+	if int(manager.market_event_index) != 0 or not is_equal_approx(float(manager.market_event_multiplier), 1.5):
+		_fail("Business market event did not activate with the requested target and multiplier")
+		return
 	var before_income := int(manager.portfolio["0"]["collected"])
 	manager._process(1.0)
 	if int(manager.portfolio["0"]["collected"]) <= before_income:
@@ -54,9 +58,13 @@ func _run_audit() -> void:
 	if int(restored.portfolio["0"]["collected"]) != int(latest_portfolio["0"]["collected"]):
 		_fail("Collected business income changed during save restoration")
 		return
+	if int(restored.market_event_index) != 0 or not is_equal_approx(float(restored.market_event_multiplier), 1.5):
+		_fail("Active market event did not survive portfolio restoration")
+	if not restored.portfolio["0"].has("reputation") or float(restored.portfolio["0"]["reputation"]) <= 50.0:
+		_fail("Business reputation was not persisted after a successful delivery")
 
 	print("GAMEPLAY AUDIT PASSED")
-	print("Verified: purchase, active delivery persistence, passive income autosave, and portfolio restoration.")
+	print("Verified: purchase, active delivery persistence, market-event activation and restoration, reputation persistence, passive income autosave, and portfolio restoration.")
 	quit(0)
 
 func _on_portfolio_changed(data: Dictionary) -> void:
