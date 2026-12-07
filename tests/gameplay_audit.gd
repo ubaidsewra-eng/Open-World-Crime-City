@@ -35,6 +35,10 @@ func _run_audit() -> void:
 		return
 	manager.purchase_property(0)
 	manager.upgrade_property(0)
+	manager.upgrade(0)
+	if not latest_portfolio.has("_property_portfolio") or not latest_portfolio.has("_active_delivery"):
+		_fail("A business upgrade discarded property or active-delivery save data")
+		return
 	if not bool(manager.property_portfolio[0]["owned"]) or int(manager.property_portfolio[0]["level"]) != 1:
 		_fail("Property purchase and improvement did not update ownership state")
 		return
