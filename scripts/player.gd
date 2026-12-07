@@ -56,6 +56,8 @@ var player_collider: CollisionShape3D
 var player_body_mesh: Node3D
 var crouching := false
 var movement_animation_time := 0.0
+var attack_animation_timer := 0.0
+var shot_recoil_timer := 0.0
 var landing_bob := 0.0
 var was_on_floor := true
 var body_home_y := 0.9
@@ -126,6 +128,8 @@ func _physics_process(delta: float) -> void:
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
+	shot_recoil_timer = maxf(0.0, shot_recoil_timer - delta)
 	if not active:
 		return
 
@@ -270,8 +274,19 @@ func _update_movement_presentation(delta: float) -> void:
 	if left_leg_pivot:
 		left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, limb_swing, minf(1.0, delta * 14.0))
 		right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, -limb_swing, minf(1.0, delta * 14.0))
-		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -limb_swing * 0.72, minf(1.0, delta * 12.0))
-		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, limb_swing * 0.72, minf(1.0, delta * 12.0))
+		var left_arm_target := -limb_swing * 0.72
+		var right_arm_target := limb_swing * 0.72
+		if attack_animation_timer > 0.0:
+			var attack_phase := 1.0 - attack_animation_timer / 0.34
+			var punch_arc := sin(clampf(attack_phase, 0.0, 1.0) * PI)
+			right_arm_target += punch_arc * 1.45
+			left_arm_target -= punch_arc * 0.32
+		elif shot_recoil_timer > 0.0:
+			var recoil_strength := shot_recoil_timer / 0.13
+			right_arm_target += recoil_strength * 0.38
+			left_arm_target -= recoil_strength * 0.08
+		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, left_arm_target, minf(1.0, delta * 18.0))
+		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, right_arm_target, minf(1.0, delta * 20.0))
 	var camera_bob := bob_amount * 0.45 - landing_bob * 0.35
 	camera_pivot.position.y = lerpf(camera_pivot.position.y, camera_home_y + camera_bob, minf(1.0, delta * 10.0))
 	if weapon_model:
@@ -391,6 +406,7 @@ func attack() -> void:
 	if attack_cooldown > 0.0 or not active:
 		return
 	attack_cooldown = 0.55
+	attack_animation_timer = 0.34
 	var start := global_position + Vector3.UP * 1.0
 	var finish := start - global_transform.basis.z * 2.8
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
@@ -405,6 +421,7 @@ func shoot() -> void:
 	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
 		return
 	shoot_cooldown = weapon_fire_delay[weapon_index]
+	shot_recoil_timer = 0.13
 	ammo -= 1
 	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)
