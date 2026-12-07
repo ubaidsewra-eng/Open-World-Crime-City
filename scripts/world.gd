@@ -1647,6 +1647,7 @@ func _spawn_player() -> void:
 	player.ammo = player.weapon_ammo[player.weapon_index]
 	player.health_changed.connect(_on_health_changed)
 	player.interaction_available.connect(_on_player_interaction_available)
+	player.customization_changed.connect(_on_player_customization_changed)
 	player.ammo_changed.connect(_on_ammo_changed)
 	player.weapon_changed.connect(_on_weapon_changed)
 	car.vehicle_health_changed.connect(_on_vehicle_health_changed)
@@ -2971,6 +2972,11 @@ func _district_name(pos: Vector3) -> String:
 func _on_vehicle_health_changed(value: int) -> void:
 	if vehicle_health_label:
 		vehicle_health_label.text = "CAR: " + str(value)
+
+func _on_player_customization_changed(data: Dictionary) -> void:
+	saved_player_appearance = data.duplicate(true)
+	_save_game()
+
 
 func _on_player_interaction_available(target: Node, prompt: String) -> void:
 	if interaction_prompt_label == null:

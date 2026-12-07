@@ -88,6 +88,12 @@ func _run_audit() -> void:
 	if player.player_body_mesh == null or player.camera_pivot == null:
 		_fail("Player visual or camera hierarchy failed to initialize")
 		return
+	if player.torso_visual == null or player.head_visual == null or player.left_leg_pivot == null or player.right_leg_pivot == null:
+		_fail("Procedural character animation rig is incomplete")
+		return
+	if player.hit_flash_materials.size() < 5:
+		_fail("Player damage feedback materials were not registered")
+		return
 	if player.customization_ui == null:
 		_fail("In-game character customization panel was not initialized")
 		return
