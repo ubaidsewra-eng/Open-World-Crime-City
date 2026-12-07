@@ -47,23 +47,25 @@ func spawn_vehicle(vehicle_id: String, parent: Node, at: Vector3) -> Node3D:
 		return null
 	var vehicle: Node3D
 	if str(definition.kind) == "motorcycle":
-		vehicle = MOTORCYCLE_SCRIPT.new()
-		vehicle.vehicle_id = vehicle_id
-		vehicle.vehicle_label = str(definition.label)
-		vehicle.paint_color = definition.color
-		vehicle.acceleration = float(definition.acceleration)
-		vehicle.max_speed = float(definition.speed)
-		vehicle.fuel = float(stored_vehicle_data[vehicle_id].fuel)
+		var motorcycle: CityMotorcycle = MOTORCYCLE_SCRIPT.new()
+		motorcycle.vehicle_id = vehicle_id
+		motorcycle.vehicle_label = str(definition.label)
+		motorcycle.paint_color = definition.color
+		motorcycle.acceleration = float(definition.acceleration)
+		motorcycle.max_speed = float(definition.speed)
+		motorcycle.fuel = float(stored_vehicle_data[vehicle_id].fuel)
+		vehicle = motorcycle
 	else:
-		vehicle = CAR_SCRIPT.new()
-		vehicle.vehicle_label = str(definition.label)
-		vehicle.handling_profile = int(definition.profile)
-		vehicle.paint_color = definition.color
-		vehicle.acceleration = float(definition.acceleration)
-		vehicle.max_speed = float(definition.speed)
-		vehicle.fuel = float(stored_vehicle_data[vehicle_id].fuel)
+		var car: CityVehicle = CAR_SCRIPT.new()
+		car.vehicle_label = str(definition.label)
+		car.handling_profile = int(definition.profile)
+		car.paint_color = definition.color
+		car.acceleration = float(definition.acceleration)
+		car.max_speed = float(definition.speed)
+		car.fuel = float(stored_vehicle_data[vehicle_id].fuel)
 		if str(definition.kind) == "truck":
-			_add_truck_cargo_visual(vehicle, definition.color)
+			_add_truck_cargo_visual(car, definition.color)
+		vehicle = car
 	vehicle.position = at
 	parent.add_child(vehicle)
 	active_vehicles[vehicle_id] = vehicle
