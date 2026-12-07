@@ -8,16 +8,16 @@ var blue_beacon: OmniLight3D
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(7.2, 1.15, 0.65)
+	shape.size = Vector3(9.6, 1.15, 0.65)
 	collision.shape = shape
 	collision.position.y = 0.65
 	add_child(collision)
 	for i in range(8):
 		var panel := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.88, 1.0, 0.55)
+		mesh.size = Vector3(1.18, 1.0, 0.55)
 		panel.mesh = mesh
-		panel.position = Vector3(-3.08 + float(i) * 0.88, 0.65, 0.0)
+		panel.position = Vector3(-4.13 + float(i) * 1.18, 0.65, 0.0)
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.95, 0.78, 0.08) if i % 2 == 0 else Color(0.08, 0.1, 0.13)
 		mat.metallic = 0.2

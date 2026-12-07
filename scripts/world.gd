@@ -87,6 +87,15 @@ var garage_hint: Label
 var fuel_label: Label
 var nitro_label: Label
 var wanted_decay_timer := 0.0
+var wanted_visual_lost_time := 0.0
+var wanted_escalation_timer := 0.0
+var jail_timer := 0.0
+var jail_escape_progress := 0.0
+var player_in_jail := false
+var handcuff_visual: Node3D
+var police_radio_text := ""
+var police_radio_timer := 0.0
+var jail_cell_position := Vector3(1480.0, 0.2, 1480.0)
 var saved_fuel := 100.0
 var saved_speed_upgrade := 0
 var saved_handling_upgrade := 0
@@ -293,31 +302,15 @@ func _process(delta: float) -> void:
 		stamina_label.text = "STAMINA: " + str(int(player.stamina)) + "%"
 	if player and district_label:
 		district_label.text = _district_name(player.global_position)
-	if wanted_level > 0 and police and is_instance_valid(police) and police.target != null:
-		var target_position: Vector3 = police.target.global_position
-		var distance := police.global_position.distance_to(target_position)
-		if distance > 60.0:
-			escape_time += delta
-		else:
-			escape_time = 0.0
-		if escape_time >= 12.0:
-			if achievement_manager:
-				achievement_manager.record("police_escapes")
-			wanted_level = 0
-			escape_time = 0.0
-			if police_dispatch:
-				police_dispatch.clear_response(player.global_position)
-			elif police and is_instance_valid(police):
-				police.begin_search(player.global_position)
-			if wanted_label:
-				wanted_label.text = "WANTED: CLEAR — YOU ESCAPED"
-		if wanted_label and wanted_level > 0:
-			wanted_label.text = "WANTED: " + "★".repeat(wanted_level) + "   ESCAPE: " + str(int(maxf(0.0, 12.0 - escape_time))) + "s"
+	_update_police_pursuit(delta)
+	_update_jail_state(delta)
+	_update_police_radio(delta)
 
 func _ready() -> void:
 	_load_save()
 	_build_environment()
 	_build_city()
+	_build_police_jail()
 	_build_city_business_frontages()
 	_build_road_markings()
 	_build_city_bounds()
@@ -1695,10 +1688,12 @@ func _spawn_city_life() -> void:
 	police.position = Vector3(0, 0.2, -28)
 	police.target = null
 	add_child(police)
+	police.arrest_requested.connect(_on_police_arrest_requested)
 	police_dispatch = POLICE_DISPATCH_SCRIPT.new() as CityPoliceDispatch
 	police_dispatch.name = "PoliceDispatch"
 	add_child(police_dispatch)
 	police_dispatch.configure(self, police)
+	police_dispatch.radio_message.connect(_on_police_radio_message)
 
 func _spawn_traffic_and_cash() -> void:
 	# Populate all fifteen north/south avenues, not only the original central streets.
@@ -1826,8 +1821,202 @@ func _on_mission_reward(amount: int) -> void:
 		money_label.text = "CASH: $" + str(cash_total)
 	_save_game()
 
-func _start_police_chase() -> void:
+
+func _build_police_jail() -> void:
+	# Remote holding block is kept outside the playable city grid.
+	var floor_mat := _material(Color(0.22, 0.24, 0.26))
+	var wall_mat := _material(Color(0.36, 0.39, 0.42))
+	var trim_mat := _material(Color(0.12, 0.15, 0.18))
+	var center := jail_cell_position
+	_box(Vector3(24, 0.35, 20), center + Vector3(0, -0.18, 0), floor_mat)
+	_box(Vector3(24, 7, 0.5), center + Vector3(0, 3.5, -10), wall_mat)
+	_box(Vector3(24, 7, 0.5), center + Vector3(0, 3.5, 10), wall_mat)
+	_box(Vector3(0.5, 7, 20), center + Vector3(-12, 3.5, 0), wall_mat)
+	_box(Vector3(0.5, 7, 20), center + Vector3(12, 3.5, 0), wall_mat)
+	_box(Vector3(24, 0.5, 20), center + Vector3(0, 7.0, 0), trim_mat)
+	# Barred front wall with a clear doorway in the centre.
+	for x_offset in [-10.5, -8.5, -6.5, -4.5, 4.5, 6.5, 8.5, 10.5]:
+		_box(Vector3(0.22, 5.6, 0.22), center + Vector3(x_offset, 2.8, -9.65), trim_mat)
+	_box(Vector3(7.0, 0.22, 0.22), center + Vector3(-8.5, 5.7, -9.65), trim_mat)
+	_box(Vector3(7.0, 0.22, 0.22), center + Vector3(8.5, 5.7, -9.65), trim_mat)
+	var sign := Label3D.new()
+	sign.text = "CITY POLICE — TEMPORARY HOLDING"
+	sign.font_size = 28
+	sign.outline_size = 6
+	sign.position = center + Vector3(0, 5.8, -9.2)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(sign)
+	var bed := _box(Vector3(3.0, 0.45, 1.2), center + Vector3(-7.0, 0.55, 5.5), trim_mat)
+	bed.name = "HoldingCellBench"
+
+func _on_police_radio_message(message: String) -> void:
+	police_radio_text = message
+	police_radio_timer = 3.5
+	if mission_label:
+		mission_label.text = message
+
+func _update_police_radio(delta: float) -> void:
+	if police_radio_timer <= 0.0:
+		return
+	police_radio_timer = maxf(0.0, police_radio_timer - delta)
+	if wanted_label:
+		wanted_label.text = "POLICE RADIO: " + police_radio_text
+
+
+func _apply_handcuffs() -> void:
+	_remove_handcuffs()
+	handcuff_visual = Node3D.new()
+	handcuff_visual.name = "PoliceHandcuffs"
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.55, 0.62, 0.68)
+	metal.metallic = 0.92
+	metal.roughness = 0.22
+	for side in [-1.0, 1.0]:
+		var cuff := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.055
+		ring.outer_radius = 0.09
+		cuff.mesh = ring
+		cuff.position = Vector3(side * 0.27, 0.72, 0.14)
+		cuff.rotation.x = deg_to_rad(90.0)
+		cuff.scale = Vector3(0.85, 0.85, 0.85)
+		cuff.material_override = metal
+		handcuff_visual.add_child(cuff)
+	var chain := MeshInstance3D.new()
+	var chain_mesh := BoxMesh.new()
+	chain_mesh.size = Vector3(0.28, 0.045, 0.045)
+	chain.mesh = chain_mesh
+	chain.position = Vector3(0.0, 0.72, 0.14)
+	chain.material_override = metal
+	handcuff_visual.add_child(chain)
+	player.add_child(handcuff_visual)
+
+func _remove_handcuffs() -> void:
+	if handcuff_visual and is_instance_valid(handcuff_visual):
+		handcuff_visual.queue_free()
+	handcuff_visual = null
+
+
+func _on_police_arrest_requested(suspect: Node3D) -> void:
+	if player_in_jail or wanted_level <= 0 or suspect != player:
+		return
 	if player == null or not is_instance_valid(player):
+		return
+	if player.vehicle is CityVehicle and player.vehicle.driver == player:
+		player.vehicle.exit_vehicle()
+	player_in_jail = true
+	jail_timer = 20.0
+	jail_escape_progress = 0.0
+	player.velocity = Vector3.ZERO
+	player.active = false
+	player.set_physics_process(false)
+	player.global_position = jail_cell_position + Vector3(0, 0.1, 0)
+	player.rotation = Vector3.ZERO
+	player.health = maxi(45, player.health)
+	_apply_handcuffs()
+	wanted_level = 0
+	escape_time = 0.0
+	wanted_visual_lost_time = 0.0
+	wanted_escalation_timer = 0.0
+	if cash_total > 0:
+		cash_total = maxi(0, cash_total - 150)
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	if police_dispatch:
+		police_dispatch.clear_response(jail_cell_position)
+	if police and is_instance_valid(police):
+		police.begin_search(police.global_position, 1.0)
+	if wanted_label:
+		wanted_label.text = "ARRESTED — HOLDING 20s | INTERACT TO ESCAPE"
+	if mission_label:
+		mission_label.text = "POLICE ARREST: $150 FINE — WAIT OR ESCAPE"
+	_save_game()
+
+func _update_jail_state(delta: float) -> void:
+	if not player_in_jail:
+		return
+	jail_timer = maxf(0.0, jail_timer - delta)
+	if Input.is_action_pressed("interact"):
+		jail_escape_progress = minf(5.0, jail_escape_progress + delta)
+	else:
+		jail_escape_progress = maxf(0.0, jail_escape_progress - delta * 0.65)
+	if wanted_label:
+		wanted_label.text = "HOLDING: %ds | ESCAPE: %d%% (HOLD E)" % [int(ceil(jail_timer)), int(jail_escape_progress / 5.0 * 100.0)]
+	if jail_escape_progress >= 5.0:
+		_release_from_jail(true)
+	elif jail_timer <= 0.0:
+		_release_from_jail(false)
+
+func _release_from_jail(escaped: bool) -> void:
+	player_in_jail = false
+	_remove_handcuffs()
+	jail_timer = 0.0
+	jail_escape_progress = 0.0
+	player.global_position = checkpoint_position + Vector3(0, 0.2, 0)
+	player.velocity = Vector3.ZERO
+	player.active = true
+	player.set_physics_process(true)
+	player.health = maxi(55, player.health)
+	if escaped:
+		wanted_level = 1
+		if police_dispatch:
+			var chase_target: Node3D = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
+			police_dispatch.raise_wanted(wanted_level, chase_target)
+		if wanted_label:
+			wanted_label.text = "JAILBREAK — WANTED LEVEL 1"
+		if mission_label:
+			mission_label.text = "YOU ESCAPED HOLDING — POLICE ARE SEARCHING"
+	else:
+		wanted_level = 0
+		if wanted_label:
+			wanted_label.text = "RELEASED — WANTED LEVEL CLEARED"
+		if mission_label:
+			mission_label.text = "RELEASED FROM POLICE HOLDING"
+	_save_game()
+
+func _update_police_pursuit(delta: float) -> void:
+	if player_in_jail or wanted_level <= 0 or player == null or not is_instance_valid(player):
+		return
+	var chase_target: Node3D = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
+	if police_dispatch:
+		if police_dispatch.target != chase_target:
+			police_dispatch.update_target(chase_target)
+		if police and is_instance_valid(police) and police.target == null and police.has_method("_has_line_of_sight") and police.call("_has_line_of_sight", chase_target):
+			police_dispatch.reacquire_target(chase_target)
+	var visual := false
+	if police and is_instance_valid(police) and police.target != null:
+		visual = bool(police.get("visual_contact"))
+	if visual:
+		wanted_visual_lost_time = 0.0
+		wanted_escalation_timer += delta
+	else:
+		wanted_visual_lost_time += delta
+		wanted_escalation_timer = 0.0
+	if wanted_escalation_timer >= 20.0 and wanted_level < 5:
+		wanted_escalation_timer = 0.0
+		wanted_level += 1
+		if police_dispatch:
+			police_dispatch.escalate(wanted_level)
+	if wanted_visual_lost_time >= 22.0:
+		if achievement_manager:
+			achievement_manager.record("police_escapes")
+		wanted_level = 0
+		wanted_visual_lost_time = 0.0
+		wanted_escalation_timer = 0.0
+		escape_time = 0.0
+		if police_dispatch:
+			police_dispatch.clear_response(player.global_position)
+		if wanted_label:
+			wanted_label.text = "WANTED: CLEAR — YOU LOST THE SEARCH TEAMS"
+		if mission_label:
+			mission_label.text = "POLICE SEARCH ENDED — YOU ESCAPED"
+		_save_game()
+	if wanted_label and wanted_level > 0:
+		wanted_label.text = "WANTED: " + "★".repeat(wanted_level) + " | " + ("VISUAL CONTACT" if visual else "SEARCHING") + " | ESCAPE %ds" % int(maxf(0.0, 22.0 - wanted_visual_lost_time))
+
+
+func _start_police_chase() -> void:
+	if player_in_jail or player == null or not is_instance_valid(player):
 		return
 	wanted_level = mini(5, wanted_level + 1)
 	escape_time = 0.0

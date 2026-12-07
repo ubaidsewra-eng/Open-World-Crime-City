@@ -12,6 +12,9 @@ var blue_light: MeshInstance3D
 var engine_health := 180
 var siren_active := false
 var response_slot := 0
+var search_position := Vector3.ZERO
+var search_phase := 0.0
+var search_mode := false
 
 func _ready() -> void:
 	add_to_group("police_vehicles")
@@ -65,14 +68,36 @@ func _physics_process(delta: float) -> void:
 	if blue_light:
 		blue_light.visible = sin(siren_time * 14.0) <= 0.0
 	if target == null or not is_instance_valid(target):
-		siren_active = false
-		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+		siren_active = search_mode
+		if search_mode:
+			search_phase += delta * 0.32
+			var search_point := search_position + Vector3(cos(search_phase) * 12.0, 0.0, sin(search_phase) * 12.0)
+			var search_direction := search_point - global_position
+			search_direction.y = 0.0
+			if search_direction.length() > 3.0:
+				var direction := search_direction.normalized()
+				rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 1.5)
+				var forward_search := -global_transform.basis.z
+				velocity.x = move_toward(velocity.x, forward_search.x * 7.0, 10.0 * delta)
+				velocity.z = move_toward(velocity.z, forward_search.z * 7.0, 10.0 * delta)
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
+				velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
 	else:
+		search_mode = false
 		siren_active = true
 		var offset := target.global_position - global_position
 		var flat := Vector3(offset.x, 0.0, offset.z)
-		var pursuit_point := target.global_position
+		# Aim slightly ahead of moving targets so cruisers intercept instead of
+		# steering forever toward the player's previous position.
+		var target_velocity := Vector3.ZERO
+		if target is CharacterBody3D:
+			target_velocity = (target as CharacterBody3D).velocity
+		var lead_time := clampf(flat.length() / maxf(speed + float(wanted_level), 1.0), 0.25, 1.15)
+		var pursuit_point := target.global_position + Vector3(target_velocity.x, 0.0, target_velocity.z) * lead_time
 		if flat.length() > 14.0 and response_slot > 0:
 			var target_right := target.global_transform.basis.x
 			var target_forward := -target.global_transform.basis.z
@@ -87,7 +112,8 @@ func _physics_process(delta: float) -> void:
 			var desired_yaw := atan2(-direction.x, -direction.z)
 			rotation.y = lerp_angle(rotation.y, desired_yaw, delta * (1.7 + wanted_level * 0.12))
 			var forward := -global_transform.basis.z
-			var chase_speed := speed + float(wanted_level) * 1.5
+			var distance_factor := clampf(flat.length() / 18.0, 0.48, 1.0)
+			var chase_speed := (speed + float(wanted_level) * 1.5) * distance_factor
 			velocity.x = move_toward(velocity.x, forward.x * chase_speed, 22.0 * delta)
 			velocity.z = move_toward(velocity.z, forward.z * chase_speed, 22.0 * delta)
 		elif attack_timer <= 0.0 and target.has_method("take_damage"):
