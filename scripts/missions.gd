@@ -799,7 +799,8 @@ var campaign_stats := {
 	"best_streak": 0,
 	"stars": 0,
 	"bonus_cash": 0,
-	"attempts": 0
+	"attempts": 0,
+	"mission_records": {}
 }
 var last_result_summary := ""
 
@@ -955,7 +956,7 @@ func _objective_status_text() -> String:
 	var optional_hint := _optional_objective_hint()
 	var career := "CAREER: %d MISSIONS • %d STARS • PERFECT %d • STREAK %d • BEST %d" % [int(campaign_stats["completed"]), int(campaign_stats["stars"]), int(campaign_stats["perfect"]), int(campaign_stats["streak"]), int(campaign_stats["best_streak"])]
 	var result_line := ("\n" + last_result_summary) if not last_result_summary.is_empty() else ""
-	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career + result_line
+	return core + "\nBONUS OBJECTIVE: " + optional_hint + "\n" + career + "\n" + _campaign_record_summary() + result_line
 
 func _objective_status_core() -> String:
 	match _objective_type():
@@ -976,6 +977,44 @@ func _objective_status_core() -> String:
 			var current_cash := int(world.get("cash_total")) if world else cash_at_start
 			return "CASH COLLECTED: $%d / $100" % maxi(0, current_cash - cash_at_start)
 	return "FOLLOW THE GREEN MARKER"
+
+func _record_mission_result(completed_index: int, stars: int, optional_complete: bool) -> void:
+	var records: Dictionary = campaign_stats.get("mission_records", {})
+	var key := str(completed_index + 1)
+	var record: Dictionary = records.get(key, {})
+	record["completions"] = int(record.get("completions", 0)) + 1
+	record["attempts"] = int(record.get("attempts", 0)) + mission_attempts
+	record["best_stars"] = maxi(int(record.get("best_stars", 0)), stars)
+	record["last_stars"] = stars
+	record["last_time"] = mission_elapsed
+	record["optional_completions"] = int(record.get("optional_completions", 0)) + (1 if optional_complete else 0)
+	var previous_best := float(record.get("best_time", 0.0))
+	if previous_best <= 0.0 or mission_elapsed < previous_best:
+		record["best_time"] = mission_elapsed
+	records[key] = record
+	campaign_stats["mission_records"] = records
+
+func get_mission_record(mission_number: int) -> Dictionary:
+	if mission_number < 1 or mission_number > CAMPAIGN_LENGTH:
+		return {}
+	var records: Dictionary = campaign_stats.get("mission_records", {})
+	var record: Variant = records.get(str(mission_number), {})
+	return record.duplicate(true) if record is Dictionary else {}
+
+func _campaign_record_summary() -> String:
+	var records: Dictionary = campaign_stats.get("mission_records", {})
+	var recorded_missions := 0
+	var fastest := 0.0
+	for value in records.values():
+		if not value is Dictionary:
+			continue
+		if int(value.get("completions", 0)) > 0:
+			recorded_missions += 1
+			var best_time := float(value.get("best_time", 0.0))
+			if best_time > 0.0 and (fastest <= 0.0 or best_time < fastest):
+				fastest = best_time
+	var fastest_text := "%0.1fs" % fastest if fastest > 0.0 else "--"
+	return "MISSION RECORDS: %d / %d • FASTEST CLEAR: %s" % [recorded_missions, CAMPAIGN_LENGTH, fastest_text]
 
 func _optional_objective_hint() -> String:
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
@@ -1019,7 +1058,13 @@ func _optional_objective_complete() -> bool:
 
 func restore_campaign_stats(stats: Dictionary) -> void:
 	for key in campaign_stats.keys():
-		if stats.has(key):
+		if not stats.has(key):
+			continue
+		if key == "mission_records":
+			var saved_records: Variant = stats[key]
+			if saved_records is Dictionary:
+				campaign_stats[key] = saved_records.duplicate(true)
+		else:
 			campaign_stats[key] = maxi(0, int(stats[key]))
 	campaign_stats["streak"] = mini(int(campaign_stats["streak"]), int(campaign_stats["completed"]))
 
@@ -1155,6 +1200,7 @@ func _advance() -> void:
 	if completed_index < AUTHORED_OPENING_MISSIONS.size():
 		base_payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
 	var bonus := 350 if optional_complete else 0
+	_record_mission_result(completed_index, stars, optional_complete)
 	campaign_stats["completed"] = int(campaign_stats["completed"]) + 1
 	campaign_stats["streak"] = int(campaign_stats["streak"]) + 1
 	campaign_stats["best_streak"] = maxi(int(campaign_stats["best_streak"]), int(campaign_stats["streak"]))
