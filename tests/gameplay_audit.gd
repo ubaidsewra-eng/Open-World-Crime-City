@@ -50,6 +50,11 @@ func _run_audit() -> void:
 	if int(manager.property_portfolio[0]["rent_collected"]) != 0:
 		_fail("Property rent collection did not clear the stored rent")
 		return
+	player.global_position = manager.properties[0]["position"]
+	manager._process(0.1)
+	if manager.nearby_property_index != 0:
+		_fail("Property interaction range did not detect the nearest property")
+		return
 	if not latest_portfolio.has("_active_delivery") or latest_portfolio["_active_delivery"].is_empty():
 		_fail("A later business transaction discarded the active delivery save data")
 		return
@@ -101,7 +106,7 @@ func _run_audit() -> void:
 		_fail("Business reputation was not persisted after a successful delivery")
 
 	print("GAMEPLAY AUDIT PASSED")
-	print("Verified: purchase, active delivery persistence, market-event activation and restoration, reputation persistence, passive income autosave, and portfolio restoration.")
+	print("Verified: 18-business network, storefront purchase, property ownership/upgrades/rent/proximity/persistence, business save snapshots, delivery reputation, market events, passive income, and portfolio restoration.")
 	quit(0)
 
 func _on_portfolio_changed(data: Dictionary) -> void:
