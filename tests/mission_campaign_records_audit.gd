@@ -1,6 +1,7 @@
 extends SceneTree
 
 const MISSION_SCRIPT = preload("res://scripts/missions.gd")
+var audit_failed := false
 
 func _initialize() -> void:
 	call_deferred("_run_audit")
@@ -34,12 +35,18 @@ func _run_audit() -> void:
 	_expect(restored_record == replay_record, "Mission records did not survive campaign-stat restoration")
 	_expect(restored._campaign_record_summary().contains("1 / 120"), "Career summary did not count recorded missions")
 
+	if audit_failed:
+		print("MISSION CAMPAIGN RECORDS AUDIT FAILED")
+		quit(1)
+		return
 	print("MISSION CAMPAIGN RECORDS AUDIT PASSED")
 	print("Verified: completion history, total attempts, best stars, fastest clear, and save-data restoration.")
+	manager.queue_free()
+	restored.free()
 	quit(0)
 
 func _expect(condition: bool, message: String) -> void:
 	if condition:
 		return
+	audit_failed = true
 	push_error("MISSION CAMPAIGN RECORDS AUDIT FAILED: " + message)
-	quit(1)
