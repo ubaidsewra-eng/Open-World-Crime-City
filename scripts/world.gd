@@ -258,6 +258,10 @@ func _process(delta: float) -> void:
 		_use_garage()
 	if Input.is_action_just_pressed("garage_select"):
 		_garage_select_next()
+	if Input.is_action_just_pressed("buy_bike"):
+		_purchase_fleet_vehicle("street_bike")
+	if Input.is_action_just_pressed("buy_truck"):
+		_purchase_fleet_vehicle("heavy_truck")
 	if Input.is_action_just_pressed("upgrade_speed"):
 		_garage_upgrade("speed")
 	if Input.is_action_just_pressed("upgrade_handling"):
@@ -2129,7 +2133,9 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "AMMO $50", "buy_ammo")
 	_add_touch_button(mobile, "HORN", "horn")
 	_add_touch_button(mobile, "GARAGE", "garage")
-	_add_touch_button(mobile, "NEXT CAR", "garage_select")
+	_add_touch_button(mobile, "NEXT VEHICLE", "garage_select")
+	_add_touch_button(mobile, "BUY STREET BIKE $8.5K", "buy_bike")
+	_add_touch_button(mobile, "BUY HEAVY TRUCK $26K", "buy_truck")
 	_add_touch_button(mobile, "BRAKE", "handbrake")
 	_add_touch_button(mobile, "REFUEL", "refuel")
 	_add_touch_button(mobile, "SPEED UP", "upgrade_speed")
@@ -2266,36 +2272,39 @@ func _garage_select_next() -> void:
 	if player == null or player.global_position.distance_to(garage_position) > 16.0:
 		_notify("GARAGE REQUIRED — WALK TO THE SERVICE PAD")
 		return
-	if player.vehicle is CityVehicle and player.vehicle.driver == player:
+	if (player.vehicle is CityVehicle or player.vehicle is CityMotorcycle) and player.vehicle.driver == player:
 		_notify("EXIT YOUR CURRENT VEHICLE FIRST")
 		return
-	var candidates: Array[CityVehicle] = []
+	var candidates: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group("drivable_vehicles"):
-		if node is CityVehicle and node.driver == null:
+		if (node is CityVehicle or node is CityMotorcycle) and node.get("driver") == null:
 			candidates.append(node)
 	if candidates.is_empty():
-		_notify("NO AVAILABLE VEHICLES")
+		_notify("NO AVAILABLE VEHICLES — BUY A BIKE OR TRUCK AT THE GARAGE")
 		return
-	var current_index := candidates.find(player.vehicle) if player.vehicle is CityVehicle else -1
+	var current_index := candidates.find(player.vehicle)
 	var next_index := (current_index + 1) % candidates.size()
-	var selected: CityVehicle = candidates[next_index]
-	selected.current_speed = 0.0
-	selected.lateral_velocity = Vector3.ZERO
+	var selected: Node3D = candidates[next_index]
+	selected.set("current_speed", 0.0)
+	selected.set("velocity", Vector3.ZERO)
+	if selected is CityVehicle:
+		selected.lateral_velocity = Vector3.ZERO
 	var display_slot := Vector3(-5.0 + float(next_index % 3) * 5.0, 0.8, -3.0 + float(int(next_index / 3)) * 5.0)
 	selected.global_position = garage_position + display_slot
 	selected.global_rotation = Vector3.ZERO
-	selected.repair()
+	selected.call("repair")
 	player.vehicle = selected
-	_notify("GARAGE SLOT %d/6: %s — APPROACH AND PRESS ENTER" % [next_index + 1, selected.vehicle_label])
+	var label := str(selected.get("vehicle_label")) if selected.get("vehicle_label") != null else str(selected.get("vehicle_label"))
+	_notify("GARAGE SLOT %d/%d: %s — APPROACH AND PRESS ENTER" % [next_index + 1, candidates.size(), label])
 
 func _use_garage() -> void:
 	if player == null or player.global_position.distance_to(garage_position) > 16.0:
 		_notify("DRIVE TO THE GARAGE FIRST")
 		return
-	_notify("GARAGE: 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL")
+	_notify("GARAGE: 0 SELECT | BUY BIKE $8,500 | BUY TRUCK $26,000 | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL")
 
-func _garage_vehicle() -> CityVehicle:
-	if player and player.vehicle is CityVehicle:
+func _garage_vehicle() -> Node3D:
+	if player and (player.vehicle is CityVehicle or player.vehicle is CityMotorcycle):
 		return player.vehicle
 	return car
 
@@ -2304,6 +2313,9 @@ func _garage_upgrade(kind: String) -> void:
 		_notify("GARAGE REQUIRED")
 		return
 	var target := _garage_vehicle()
+	if not target is CityVehicle:
+		_notify("PERFORMANCE UPGRADES ARE AVAILABLE FOR CARS AND TRUCKS")
+		return
 	if kind == "speed":
 		if target.speed_upgrade_level >= 3 or cash_total < 250:
 			_notify("SPEED UPGRADE: $250 — MAX 3")
@@ -2328,8 +2340,12 @@ func _garage_paint() -> void:
 	if cash_total < 100:
 		_notify("PAINT COSTS $100")
 		return
+	var target := _garage_vehicle()
+	if not target is CityVehicle:
+		_notify("MOTORCYCLE PAINT CUSTOMIZATION IS NOT AVAILABLE YET")
+		return
 	paint_index = (paint_index + 1) % paint_colors.size()
-	_garage_vehicle().repaint(paint_colors[paint_index])
+	target.repaint(paint_colors[paint_index])
 	cash_total -= 100
 	_on_cash_collected(0)
 	_notify("VEHICLE REPAINTED")
@@ -2339,12 +2355,18 @@ func _garage_refuel() -> void:
 		_notify("GARAGE REQUIRED")
 		return
 	var target := _garage_vehicle()
-	if target.fuel >= 99.0 or cash_total < 75:
+	if float(target.get("fuel")) >= 99.0 or cash_total < 75:
 		_notify("REFUEL: $75")
 		return
 	cash_total -= 75
-	target.refuel()
-	saved_fuel = target.fuel
+	target.set("fuel", 100.0)
+	if target is CityVehicle:
+		target.refuel()
+	saved_fuel = float(target.get("fuel"))
+	if vehicle_fleet:
+		for vehicle_id in vehicle_fleet.active_vehicles:
+			if vehicle_fleet.active_vehicles[vehicle_id] == target:
+				vehicle_fleet.stored_vehicle_data[vehicle_id].fuel = saved_fuel
 	_on_cash_collected(0)
 	_notify("FUEL TANK FULL")
 
