@@ -770,6 +770,19 @@ var checkpoint_player_transform := Transform3D.IDENTITY
 var checkpoint_car_transform := Transform3D.IDENTITY
 var checkpoint_valid := false
 var checkpoint_player_was_driving := false
+# A retry restores the complete mission-start gameplay state, not just transforms.
+var checkpoint_player_health := 100
+var checkpoint_player_stamina := 100.0
+var checkpoint_player_ammo := 12
+var checkpoint_player_weapon_index := 0
+var checkpoint_player_weapon_ammo: Array[int] = [12, 60, 8]
+var checkpoint_player_weapon_reserve: Array[int] = [48, 180, 24]
+var checkpoint_car_health := 100
+var checkpoint_car_fuel := 100.0
+var checkpoint_car_nitro := 100.0
+var checkpoint_car_tyre_condition := 100.0
+var checkpoint_car_engine_temperature := 35.0
+var checkpoint_wanted_level := 0
 var mission_elapsed := 0.0
 var mission_peak_wanted := 0
 var mission_start_car_health := 100
@@ -1017,6 +1030,17 @@ func _capture_mission_checkpoint() -> void:
 	checkpoint_player_transform = player.global_transform
 	checkpoint_car_transform = car.global_transform
 	checkpoint_player_was_driving = car.get("driver") == player
+	checkpoint_player_health = int(player.get("health"))
+	checkpoint_player_stamina = float(player.get("stamina"))
+	checkpoint_player_ammo = player.get("weapon_ammo").duplicate()
+	checkpoint_player_weapon_index = int(player.get("weapon_index"))
+	checkpoint_player_weapon_reserve = player.get("weapon_reserve").duplicate()
+	checkpoint_car_health = int(car.get("health"))
+	checkpoint_car_fuel = float(car.get("fuel"))
+	checkpoint_car_nitro = float(car.get("nitro"))
+	checkpoint_car_tyre_condition = float(car.get("tyre_condition"))
+	checkpoint_car_engine_temperature = float(car.get("engine_temperature"))
+	checkpoint_wanted_level = int(world.get("wanted_level")) if world else 0
 	checkpoint_valid = true
 
 func _restore_mission_checkpoint() -> void:
@@ -1028,7 +1052,38 @@ func _restore_mission_checkpoint() -> void:
 	if checkpoint_player_was_driving and car.get("driver") != player:
 		car.call("enter_vehicle", player)
 	player.global_transform = checkpoint_player_transform
+	# Restore health, weapon inventory and vehicle condition for fair retries.
+	player.set("health", mini(checkpoint_player_health, int(player.get("max_health"))))
+	player.set("stamina", checkpoint_player_stamina)
+	player.set("weapon_ammo", checkpoint_player_weapon_ammo.duplicate())
+	player.set("weapon_reserve", checkpoint_player_weapon_reserve.duplicate())
+	player.set("weapon_index", checkpoint_player_weapon_index)
+	player.set("ammo", checkpoint_player_ammo)
+	if player.has_signal("health_changed"):
+		player.emit_signal("health_changed", int(player.get("health")))
+	if player.has_signal("ammo_changed"):
+		player.emit_signal("ammo_changed", int(player.get("ammo")))
+	if player.has_signal("weapon_changed"):
+		var weapon_names: Array = player.get("weapon_names")
+		var weapon_capacity: Array = player.get("weapon_capacity")
+		var weapon_name := str(weapon_names[checkpoint_player_weapon_index]) if checkpoint_player_weapon_index < weapon_names.size() else "WEAPON"
+		var weapon_limit := int(weapon_capacity[checkpoint_player_weapon_index]) if checkpoint_player_weapon_index < weapon_capacity.size() else 0
+		player.emit_signal("weapon_changed", weapon_name, int(player.get("ammo")), weapon_limit)
+	car.set("health", checkpoint_car_health)
+	car.set("fuel", checkpoint_car_fuel)
+	car.set("nitro", checkpoint_car_nitro)
+	car.set("tyre_condition", checkpoint_car_tyre_condition)
+	car.set("engine_temperature", checkpoint_car_engine_temperature)
+	car.set("overheating", checkpoint_car_engine_temperature >= 100.0)
+	car.set("engine_on", checkpoint_car_fuel > 0.0 and checkpoint_car_health > 0)
+	car.set("current_speed", 0.0)
 	car.set("velocity", Vector3.ZERO)
+	if car.has_method("_update_damage_deformation"):
+		car.call("_update_damage_deformation")
+	if car.has_signal("vehicle_health_changed"):
+		car.emit_signal("vehicle_health_changed", checkpoint_car_health)
+	if world:
+		world.set("wanted_level", checkpoint_wanted_level)
 	player.set("velocity", Vector3.ZERO)
 	if player.has_method("reset_motion_state"):
 		player.call("reset_motion_state")
