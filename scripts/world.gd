@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 		var xp_goal := player_level * 500
 		progression_label.text = "LEVEL %d | XP %d / %d" % [player_level, player_xp, xp_goal]
 	if business_label and business_manager:
-		business_label.text = business_manager.get_summary() + " | B BUY / U UPGRADE / C COLLECT / H STAFF / O STOCK / K DELIVERY"
+		business_label.text = business_manager.get_summary() + " | B BUY / U UPGRADE / C COLLECT / H STAFF / O STOCK / K DELIVERY / P PROPERTY / R RENT / V IMPROVE"
 		_update_business_touch_buttons()
 	if side_job_label:
 		if side_jobs and side_jobs.active:
@@ -2079,6 +2079,9 @@ func _build_hud() -> void:
 	_add_business_touch_button(mobile, "HIRE STAFF", "staff")
 	_add_business_touch_button(mobile, "RESTOCK BUSINESS", "stock")
 	_add_business_touch_button(mobile, "START DELIVERY", "delivery")
+	_add_business_touch_button(mobile, "BUY PROPERTY", "property_buy")
+	_add_business_touch_button(mobile, "COLLECT RENT", "property_rent")
+	_add_business_touch_button(mobile, "IMPROVE PROPERTY", "property_upgrade")
 
 func _add_business_touch_button(parent: Node, caption: String, action: String) -> void:
 	var button := Button.new()
@@ -2092,9 +2095,17 @@ func _add_business_touch_button(parent: Node, caption: String, action: String) -
 
 func _update_business_touch_buttons() -> void:
 	var nearby: bool = business_manager != null and business_manager.nearby_index >= 0
+	var nearby_property: bool = business_manager != null and business_manager.nearby_property_index >= 0
 	for action in business_touch_buttons:
 		var button: Button = business_touch_buttons[action]
-		button.visible = nearby
+		button.visible = nearby_property if action.begins_with("property_") else nearby
+	if nearby_property:
+		var property_item: Dictionary = business_manager.property_portfolio[business_manager.nearby_property_index]
+		if business_touch_buttons.has("property_buy"):
+			business_touch_buttons["property_buy"].visible = not bool(property_item.get("owned", false))
+		for action in ["property_rent", "property_upgrade"]:
+			if business_touch_buttons.has(action):
+				business_touch_buttons[action].visible = bool(property_item.get("owned", false))
 	if not nearby:
 		return
 	var item: Dictionary = business_manager.portfolio[str(business_manager.nearby_index)]
@@ -2105,7 +2116,21 @@ func _update_business_touch_buttons() -> void:
 			business_touch_buttons[action].visible = bool(item.get("owned", false))
 
 func _on_business_touch_action(action: String) -> void:
-	if business_manager == null or business_manager.nearby_index < 0:
+	if business_manager == null:
+		return
+	if action.begins_with("property_"):
+		if business_manager.nearby_property_index < 0:
+			return
+		var property_index: int = business_manager.nearby_property_index
+		match action:
+			"property_buy":
+				business_manager.purchase_property(property_index)
+			"property_rent":
+				business_manager.collect_property_rent(property_index)
+			"property_upgrade":
+				business_manager.upgrade_property(property_index)
+		return
+	if business_manager.nearby_index < 0:
 		return
 	var index: int = business_manager.nearby_index
 	match action:
