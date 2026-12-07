@@ -108,6 +108,20 @@ func _run_audit() -> void:
 	if player.torso_visual == null or player.head_visual == null or player.left_leg_pivot == null or player.right_leg_pivot == null:
 		_fail("Procedural character animation rig is incomplete")
 		return
+	if player.skeleton_rig == null or player.skeleton_rig.skeleton == null:
+		_fail("Humanoid Skeleton3D animation rig did not initialize")
+		return
+	if not player.skeleton_rig.has_required_humanoid_bones():
+		_fail("Humanoid skeleton is missing required body bones")
+		return
+	player.skeleton_rig.apply_locomotion("sprint", 0.8, 0.0, false, 1.0 / 60.0)
+	player.skeleton_rig.apply_combat(1.0, 0.0, 1.0 / 60.0)
+	if player.skeleton_rig.animation_state != "sprint":
+		_fail("Humanoid skeleton did not accept locomotion animation state")
+		return
+	if player.skeleton_rig.skeleton.get_bone_pose_rotation(player.skeleton_rig.skeleton.find_bone("RightUpperArm")) == Quaternion.IDENTITY:
+		_fail("Humanoid skeleton combat pose did not animate the arm bone")
+		return
 	if player.hit_flash_materials.size() < 5:
 		_fail("Player damage feedback materials were not registered")
 		return
@@ -131,7 +145,7 @@ func _run_audit() -> void:
 		return
 
 	print("PLAYER CHARACTER AUDIT PASSED")
-	print("Verified: player initialization, detailed procedural face/footwear, animation controllers, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
+	print("Verified: player initialization, humanoid Skeleton3D bones and combat pose, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
 func _fail(message: String) -> void:
