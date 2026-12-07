@@ -254,6 +254,12 @@ func _run_audit() -> void:
 	if recovered_world.distance_to(probe_world) > 0.01:
 		_fail("World map click-to-world coordinate conversion is not reversible")
 		return
+	if map_test._format_route_distance(850.0) != "850 m" or map_test._format_route_distance(1250.0) != "1.3 km" or map_test._format_route_distance(-1.0) != "NO ROAD ROUTE":
+		_fail("World map GPS distance summary formatting is incorrect")
+		return
+	if not map_test._get_route_summary().begins_with("GPS: NO DESTINATION"):
+		_fail("World map does not show a safe no-destination GPS state")
+		return
 	var test_area := Rect2(Vector2(20, 68), Vector2(960, 608))
 	var center_pixel: Vector2 = map_test._world_to_map(Vector2(100, 200), test_area, 0.25 * map_test.zoom_level)
 	if center_pixel.distance_to(test_area.get_center()) > 0.01:

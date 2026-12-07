@@ -12,6 +12,8 @@ var map_center := Vector2.ZERO
 var zoom_in_button: Button
 var zoom_out_button: Button
 var recenter_button: Button
+var clear_route_button: Button
+var route_status_label: Label
 var last_drag_position := Vector2.ZERO
 var map_press_position := Vector2.ZERO
 var map_pointer_down := false
@@ -100,6 +102,20 @@ func _ready() -> void:
 	recenter_button.visible = false
 	recenter_button.pressed.connect(_recenter_map)
 	add_child(recenter_button)
+	clear_route_button = Button.new()
+	clear_route_button.text = "CLEAR GPS"
+	clear_route_button.size = Vector2(104, 42)
+	clear_route_button.visible = false
+	clear_route_button.pressed.connect(_clear_gps_route)
+	add_child(clear_route_button)
+	route_status_label = Label.new()
+	route_status_label.name = "GPSRouteStatus"
+	route_status_label.position = Vector2(22, 48)
+	route_status_label.size = Vector2(360, 44)
+	route_status_label.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0))
+	route_status_label.add_theme_font_size_override("font_size", 13)
+	route_status_label.visible = false
+	add_child(route_status_label)
 	set_process(true)
 
 func toggle_map() -> void:
@@ -111,6 +127,8 @@ func toggle_map() -> void:
 	zoom_in_button.visible = map_open
 	zoom_out_button.visible = map_open
 	recenter_button.visible = map_open
+	clear_route_button.visible = map_open
+	route_status_label.visible = map_open
 	if map_open:
 		if world and is_instance_valid(world.player):
 			map_center = Vector2(world.player.global_position.x, world.player.global_position.z)
@@ -131,6 +149,10 @@ func _process(delta: float) -> void:
 		zoom_in_button.position = Vector2(22.0, size.y - 112.0)
 		zoom_out_button.position = Vector2(70.0, size.y - 112.0)
 		recenter_button.position = Vector2(118.0, size.y - 112.0)
+		clear_route_button.position = Vector2(212.0, size.y - 112.0)
+		route_status_label.position = Vector2(22.0, 46.0)
+		route_status_label.size = Vector2(minf(440.0, size.x - 44.0), 48.0)
+		route_status_label.text = _get_route_summary()
 		redraw_timer += delta
 		if redraw_timer >= 0.1:
 			redraw_timer = 0.0
@@ -148,6 +170,28 @@ func _zoom_in() -> void:
 func _zoom_out() -> void:
 	_set_zoom(zoom_level / 1.35)
 
+
+func _clear_gps_route() -> void:
+	if world and world.gps:
+		world.gps.clear_target()
+		route_status_label.text = _get_route_summary()
+		queue_redraw()
+
+func _format_route_distance(distance_metres: float) -> String:
+	if distance_metres < 0.0:
+		return "NO ROAD ROUTE"
+	if distance_metres >= 1000.0:
+		return "%.1f km" % (roundf(distance_metres / 100.0) / 10.0)
+	return "%d m" % roundi(distance_metres)
+
+func _get_route_summary() -> String:
+	if world == null or world.gps == null or not world.gps.has_target():
+		return "GPS: NO DESTINATION  |  TAP THE MAP OR SEARCH FOR A PLACE"
+	var gps = world.gps
+	var distance_text := _format_route_distance(gps.get_distance())
+	var instruction: String = str(gps.get_next_instruction())
+	var eta: int = int(gps.get_eta_seconds())
+	return "GPS: %s  |  %s  |  %s  |  ETA %s" % [gps.target_name, distance_text, instruction, "%dm" % eta if eta > 0 else "--"]
 
 func _recenter_map() -> void:
 	if world and is_instance_valid(world.player):
@@ -406,7 +450,7 @@ func _draw() -> void:
 
 	_draw_map_compass()
 	_draw_map_scale_bar(area,scale)
-	draw_string(ThemeDB.fallback_font,Vector2(22,size.y-12),"GREEN YOU  •  CYAN GPS  •  RED DESTINATION  •  ORANGE EVENT  •  COLOURED RINGS FACTION TERRITORY  •  TAP TO SET GPS",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color(0.86,0.93,0.92))
+	draw_string(ThemeDB.fallback_font,Vector2(22,size.y-12),"GREEN YOU  •  CYAN GPS ROUTE  •  RED DESTINATION  •  ORANGE EVENT  •  TAP TO SET GPS",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color(0.86,0.93,0.92))
 
 func _draw_map_compass() -> void:
 	# World-map north is negative Z, which is the top of the map canvas.
