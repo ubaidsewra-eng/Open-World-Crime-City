@@ -48,6 +48,7 @@ var wheel_ground_rays: Array[RayCast3D] = []
 var front_wheel_nodes: Array[MeshInstance3D] = []
 var body_visual: MeshInstance3D
 var cabin_visual: MeshInstance3D
+var paint_surface_material: StandardMaterial3D
 var front_crumple_panel: MeshInstance3D
 var rear_crumple_panel: MeshInstance3D
 var front_damage_ratio := 0.0
@@ -146,6 +147,7 @@ func _ready() -> void:
 	body_visual = car_mesh
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
+	paint_surface_material = paint
 	paint.metallic = 0.55
 	paint.roughness = 0.28
 	car_mesh.material_override = paint
@@ -986,6 +988,9 @@ func _load_optional_vehicle_model() -> void:
 
 func set_weather(mode: int) -> void:
 	weather_mode = clampi(mode, 0, 2)
+	if paint_surface_material:
+		paint_surface_material.roughness = [0.28, 0.38, 0.16][weather_mode]
+		paint_surface_material.metallic = 0.55 if weather_mode != 2 else 0.68
 
 func set_headlights(enabled: bool) -> void:
 	if headlight_left:
@@ -1017,7 +1022,13 @@ func repaint(color: Color) -> void:
 	if body:
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = color
+		paint_surface_material = paint
 		paint.metallic = 0.55
+		paint.roughness = [0.28, 0.38, 0.16][weather_mode]
+		if front_crumple_panel:
+			front_crumple_panel.material_override = paint
+		if rear_crumple_panel:
+			rear_crumple_panel.material_override = paint
 		paint.roughness = 0.28
 		body.material_override = paint
 
