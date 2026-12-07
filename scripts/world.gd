@@ -22,6 +22,7 @@ const CITY_DECOR_SCRIPT = preload("res://scripts/city_decor.gd")
 const WORLD_MAP_SCRIPT = preload("res://scripts/world_map.gd")
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const WORLD_ACTIVITIES_SCRIPT = preload("res://scripts/world_activities.gd")
+const FACTION_SCRIPT = preload("res://scripts/faction_manager.gd")
 const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
@@ -46,7 +47,10 @@ var saved_mission_attempts := 1
 var saved_campaign_stats: Dictionary = {}
 var saved_side_job_stats: Dictionary = {}
 var saved_activity_career: Dictionary = {}
+var saved_faction_data: Dictionary = {}
 var world_activities: CityWorldActivities
+var faction_manager: CityFactionManager
+var faction_label: Label
 var saved_ammo := 12
 var player_xp := 0
 var player_level := 1
@@ -173,6 +177,8 @@ func _process(delta: float) -> void:
 			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	if activity_label and world_activities:
 		activity_label.text = world_activities.get_summary()
+	if faction_label and faction_manager and player:
+		faction_label.text = faction_manager.get_current_summary(player.global_position)
 	if gps_label:
 		if gps and gps.has_target():
 			var gps_distance_text := "NO ROAD ROUTE" if gps.route_points.is_empty() else "%dm" % int(gps.get_distance())
@@ -335,6 +341,8 @@ func _ready() -> void:
 	_spawn_hidden_packages()
 	_build_hud()
 	_start_achievements()
+	_start_faction_system()
+	_spawn_regional_faction_population()
 	_build_world_map()
 	_start_missions()
 	_start_side_jobs()
@@ -1793,6 +1801,8 @@ func _start_police_chase() -> void:
 		return
 	wanted_level = mini(5, wanted_level + 1)
 	escape_time = 0.0
+	if faction_manager:
+		faction_manager.record_crime(player.global_position, 15)
 	var chase_target: Node3D = player.vehicle if player.vehicle is CityVehicle and player.vehicle.driver == player else player
 	if police_dispatch:
 		police_dispatch.raise_wanted(wanted_level, chase_target)
@@ -1978,6 +1988,11 @@ func _build_hud() -> void:
 	activity_label.position = Vector2(340, 598)
 	activity_label.add_theme_font_size_override("font_size", 13)
 	layer.add_child(activity_label)
+	faction_label = Label.new()
+	faction_label.text = "FACTION: INDEPENDENT"
+	faction_label.position = Vector2(340, 624)
+	faction_label.add_theme_font_size_override("font_size", 13)
+	layer.add_child(faction_label)
 	gps_label = Label.new()
 	gps_label.text = "GPS: P TO SELECT DESTINATION"
 	gps_label.position = Vector2(340, 364)
@@ -2581,6 +2596,32 @@ func _on_side_job_stats_changed(stats: Dictionary) -> void:
 		achievement_manager.set_stat("side_jobs", int(stats.get("completed", stats.get("completed_jobs", 0))))
 	_save_game()
 
+func _start_faction_system() -> void:
+	faction_manager = FACTION_SCRIPT.new() as CityFactionManager
+	faction_manager.name = "RegionalFactionManager"
+	faction_manager.status_changed.connect(_notify)
+	faction_manager.standing_changed.connect(_on_faction_standing_changed)
+	add_child(faction_manager)
+	faction_manager.restore_save_data(saved_faction_data)
+
+func _on_faction_standing_changed(_region: String, _faction: String, _reputation: int, _rank: String) -> void:
+	if faction_manager:
+		saved_faction_data = faction_manager.get_save_data()
+	_save_game()
+
+func _spawn_regional_faction_population() -> void:
+	if faction_manager == null:
+		return
+	for faction in faction_manager.get_map_data():
+		var center: Vector3 = faction.center
+		for resident_index in range(2):
+			var resident := PEDESTRIAN_SCRIPT.new() as CityPedestrian
+			resident.faction_name = str(faction.name)
+			resident.faction_color = faction.color
+			resident.position = center + Vector3(-12.0 + float(resident_index) * 24.0, 0.2, 14.0 if resident_index == 0 else -14.0)
+			resident.cash_dropped.connect(_spawn_cash_drop)
+			add_child(resident)
+
 func _start_world_activities() -> void:
 	world_activities = WORLD_ACTIVITIES_SCRIPT.new() as CityWorldActivities
 	world_activities.name = "RegionalWorldActivities"
@@ -2595,8 +2636,9 @@ func _start_world_activities() -> void:
 func _on_world_activity_status(message: String) -> void:
 	_notify(message)
 
-func _on_world_activity_reward(cash: int, xp: int, title: String) -> void:
-	cash_total += cash
+func _on_world_activity_reward(cash: int, xp: int, title: String, region: String) -> void:
+	var faction_bonus := faction_manager.record_activity(region, cash) if faction_manager else 0
+	cash_total += cash + faction_bonus
 	if achievement_manager:
 		achievement_manager.record("cash_earned", cash)
 		achievement_manager.record("world_activities", 1)
@@ -2605,7 +2647,7 @@ func _on_world_activity_reward(cash: int, xp: int, title: String) -> void:
 		business_manager.set_cash_balance(cash_total)
 	if money_label:
 		money_label.text = "CASH: $" + str(cash_total)
-	_notify("%s COMPLETE — +$%d / +%d XP" % [title,cash,xp])
+	_notify("%s COMPLETE — +$%d / +%d XP%s" % [title,cash,xp," | FACTION BONUS +$%d" % faction_bonus if faction_bonus > 0 else ""])
 	_save_game()
 
 func _on_world_activity_heat(level: int) -> void:
@@ -2925,6 +2967,7 @@ func _load_save() -> void:
 		saved_campaign_stats = save.get_value("player", "campaign_stats", {}) as Dictionary
 		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
 		saved_activity_career = save.get_value("player", "world_activity_career", {}) as Dictionary
+		saved_faction_data = save.get_value("player", "faction_standings", {}) as Dictionary
 		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
 		saved_achievement_data = save.get_value("player", "achievements", {}) as Dictionary
 		var loaded_districts: Array = save.get_value("world", "achievement_districts", [])
@@ -2967,6 +3010,7 @@ func _save_game() -> void:
 	save.set_value("player", "campaign_stats", saved_campaign_stats)
 	save.set_value("player", "side_job_stats", saved_side_job_stats)
 	save.set_value("player", "world_activity_career", world_activities.get_save_data() if world_activities else saved_activity_career)
+	save.set_value("player", "faction_standings", faction_manager.get_save_data() if faction_manager else saved_faction_data)
 	save.set_value("player", "business_portfolio", saved_business_portfolio)
 	if achievement_manager:
 		save.set_value("player", "achievements", achievement_manager.get_save_data())
