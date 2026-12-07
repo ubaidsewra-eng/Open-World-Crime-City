@@ -37,6 +37,7 @@ const REQUIRED_AUDIT_FILES := [
 
 var checked_scenes := 0
 var checked_resource_references := 0
+var audit_failed := false
 
 func _initialize() -> void:
 	call_deferred("_run_audit")
@@ -67,6 +68,8 @@ func _run_audit() -> void:
 		return
 
 	_scan_project_directory("res://")
+	if audit_failed:
+		return
 	print("INTEGRATION RELEASE AUDIT PASSED")
 	print("Core files checked: " + str(REQUIRED_CORE_FILES.size()))
 	print("Required input actions checked: " + str(REQUIRED_INPUT_ACTIONS.size()))
@@ -89,18 +92,18 @@ func _scan_project_directory(directory_path: String) -> void:
 		var full_path := directory_path.path_join(entry)
 		if directory.current_is_dir():
 			_scan_project_directory(full_path)
-			if not _is_running():
+			if audit_failed:
 				return
 		elif entry.ends_with(".tscn") or entry.ends_with(".tres"):
 			_check_scene_resource(full_path)
-			if not _is_running():
+			if audit_failed:
 				return
 		entry = directory.get_next()
 	directory.list_dir_end()
 
 func _check_scene_resource(path: String) -> void:
 	var source := FileAccess.get_file_as_string(path)
-	if source.is_empty() and FileAccess.get_error() != OK:
+	if not FileAccess.file_exists(path):
 		_fail("Could not read scene/resource file: " + path)
 		return
 	var reference_pattern := RegEx.new()
@@ -120,9 +123,7 @@ func _check_scene_resource(path: String) -> void:
 			return
 		checked_scenes += 1
 
-func _is_running() -> bool:
-	return not get_root().is_queued_for_deletion()
-
 func _fail(message: String) -> void:
+	audit_failed = true
 	push_error("INTEGRATION RELEASE AUDIT FAILED: " + message)
 	quit(1)
