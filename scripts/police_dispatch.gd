@@ -14,10 +14,16 @@ var roadblocks: Array[Node3D] = []
 var helicopter: Node3D
 var dispatch_cooldown := 0.0
 var last_dispatch_position := Vector3.ZERO
+var last_known_position := Vector3.ZERO
+var radio_sequence := 0
+
+signal radio_message(message: String)
 
 func configure(world_node: Node3D, patrol_officer: CityPolice) -> void:
 	world = world_node
 	officer = patrol_officer
+	if officer and not officer.suspect_lost.is_connected(_on_suspect_lost):
+		officer.suspect_lost.connect(_on_suspect_lost)
 
 func raise_wanted(level: int, chase_target: Node3D) -> void:
 	if world == null or chase_target == null:
@@ -26,6 +32,8 @@ func raise_wanted(level: int, chase_target: Node3D) -> void:
 	target = chase_target
 	dispatch_cooldown = 0.0
 	last_dispatch_position = target.global_position
+	last_known_position = target.global_position
+	_emit_radio("DISPATCH: %d-STAR RESPONSE AUTHORIZED" % wanted_level)
 	if officer and is_instance_valid(officer):
 		officer.speed = 10.5 + float(wanted_level) * 1.2
 		officer.target = target
@@ -41,7 +49,9 @@ func _process(delta: float) -> void:
 		return
 	if target.global_position.distance_to(last_dispatch_position) > 35.0 and dispatch_cooldown <= 0.0:
 		last_dispatch_position = target.global_position
+		last_known_position = target.global_position
 		dispatch_cooldown = 8.0
+		_emit_radio("UNITS: UPDATE PURSUIT ROUTE")
 		_update_response_units()
 		if helicopter and is_instance_valid(helicopter):
 			helicopter.set("target", target)
@@ -66,6 +76,7 @@ func _update_response_units() -> void:
 		var unit: Node3D = response_units[index]
 		if is_instance_valid(unit):
 			unit.set("target", target)
+			unit.set("search_mode", false)
 			unit.set("wanted_level", wanted_level)
 			unit.set("response_slot", index)
 
@@ -102,6 +113,48 @@ func update_target(new_target: Node3D) -> void:
 		officer.target = target
 	_update_response_units()
 	_update_air_response()
+
+
+func _on_suspect_lost(position: Vector3) -> void:
+	last_known_position = position
+	_emit_radio("DISPATCH: VISUAL LOST — SEARCH LAST KNOWN POSITION")
+	for unit in response_units:
+		if is_instance_valid(unit):
+			unit.set("target", null)
+			unit.set("search_position", position)
+			unit.set("search_mode", true)
+	if helicopter and is_instance_valid(helicopter):
+		helicopter.set("target", null)
+		helicopter.set("search_position", position)
+
+func reacquire_target(new_target: Node3D) -> void:
+	if new_target == null or not is_instance_valid(new_target):
+		return
+	target = new_target
+	last_known_position = new_target.global_position
+	if officer and is_instance_valid(officer):
+		officer.target = new_target
+	_update_response_units()
+	_update_air_response()
+	_emit_radio("DISPATCH: SUSPECT VISUAL REACQUIRED")
+
+func escalate(level: int) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var next_level := clampi(level, wanted_level, 5)
+	if next_level == wanted_level:
+		return
+	wanted_level = next_level
+	_dispatch_units()
+	_update_response_units()
+	_update_air_response()
+	if wanted_level >= 4:
+		_deploy_roadblocks()
+	_emit_radio("DISPATCH: ESCALATING TO %d-STAR RESPONSE" % wanted_level)
+
+func _emit_radio(message: String) -> void:
+	radio_sequence += 1
+	radio_message.emit(message)
 
 func clear_response(search_position: Vector3 = Vector3.ZERO) -> void:
 	if officer and is_instance_valid(officer):
