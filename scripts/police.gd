@@ -62,7 +62,7 @@ func _physics_process(delta: float) -> void:
 func _pursue_target(delta: float) -> void:
 	var offset := target.global_position - global_position
 	var flat_offset := Vector3(offset.x, 0.0, offset.z)
-	var player_on_foot := target is CityPlayer and (target as CityPlayer).vehicle == null
+	var player_on_foot := target is CityPlayer and not ((target as CityPlayer).vehicle is CityVehicle and (target as CityPlayer).vehicle.driver == target)
 	var can_see := _has_line_of_sight(target)
 	visual_contact = can_see
 	if can_see:
