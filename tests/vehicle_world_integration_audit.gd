@@ -32,7 +32,6 @@ func _run() -> void:
 		_fail("Heavy truck collision dimensions are not larger than standard car dimensions")
 		return
 	var player: CityPlayer = PLAYER_SCRIPT.new()
-	root.add_child(player)
 	player.vehicle = bike
 	bike.enter_vehicle(player)
 	if bike.driver != player or player.active:
