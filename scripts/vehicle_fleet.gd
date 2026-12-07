@@ -58,6 +58,7 @@ func spawn_vehicle(vehicle_id: String, parent: Node, at: Vector3) -> Node3D:
 	else:
 		var car: CityVehicle = CAR_SCRIPT.new()
 		car.vehicle_label = str(definition.label)
+		car.is_heavy_truck = str(definition.kind) == "truck"
 		car.handling_profile = int(definition.profile)
 		car.paint_color = definition.color
 		car.acceleration = float(definition.acceleration)
@@ -107,7 +108,21 @@ func repair_vehicle(vehicle_id: String, cash: int, repair_cost := 150) -> int:
 	return cash - repair_cost
 
 func get_save_data() -> Dictionary:
-	return {"owned": owned_vehicle_ids.duplicate(), "stored": stored_vehicle_data.duplicate(true)}
+	var snapshot := stored_vehicle_data.duplicate(true)
+	for vehicle_id in active_vehicles:
+		var vehicle = active_vehicles[vehicle_id]
+		if not is_instance_valid(vehicle):
+			continue
+		var definition := CATALOG.get_vehicle(vehicle_id)
+		var state: Dictionary = snapshot.get(vehicle_id, _default_vehicle_state(definition))
+		state.health = int(vehicle.get("health"))
+		state.fuel = clampf(float(vehicle.get("fuel")), 0.0, 100.0)
+		if vehicle is CityVehicle:
+			state.speed_upgrade = vehicle.speed_upgrade_level
+			state.handling_upgrade = vehicle.handling_upgrade_level
+			state.paint = vehicle.paint_color
+		snapshot[vehicle_id] = state
+	return {"owned": owned_vehicle_ids.duplicate(), "stored": snapshot}
 
 func restore_save_data(data: Dictionary) -> void:
 	owned_vehicle_ids.clear()
