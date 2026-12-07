@@ -2033,6 +2033,7 @@ func _build_hud() -> void:
 	mobile_scroll.add_child(mobile)
 	get_viewport().size_changed.connect(_layout_mobile_scroll.bind(mobile_scroll, mobile))
 	_layout_mobile_scroll(mobile_scroll, mobile)
+	call_deferred("_layout_mobile_scroll", mobile_scroll, mobile)
 	_add_touch_button(mobile, "▲  FORWARD", "move_forward")
 	var row := HBoxContainer.new()
 	mobile.add_child(row)
