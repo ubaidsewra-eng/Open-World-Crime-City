@@ -24,7 +24,19 @@ var businesses: Array[Dictionary] = [
 	{"name":"RIVERSIDE CAFE","kind":"FOOD","position":Vector3(-120,0,180),"price":9000,"income":65,"upgrade":4500},
 	{"name":"EASTGATE STORAGE","kind":"WAREHOUSE","position":Vector3(300,0,220),"price":18000,"income":125,"upgrade":9000},
 	{"name":"SUNSET HOTEL","kind":"HOSPITALITY","position":Vector3(-280,0,-180),"price":42000,"income":290,"upgrade":21000},
-	{"name":"NORTHLINE DEPOT","kind":"LOGISTICS","position":Vector3(0,0,-300),"price":30000,"income":210,"upgrade":15000}
+	{"name":"NORTHLINE DEPOT","kind":"LOGISTICS","position":Vector3(0,0,-300),"price":30000,"income":210,"upgrade":15000},
+	{"name":"NORTHGATE PHARMACY","kind":"PHARMACY","position":Vector3(-580,0,-580),"price":14500,"income":92,"upgrade":7200},
+	{"name":"CROSSROADS BAKERY","kind":"BAKERY","position":Vector3(-180,0,-580),"price":11000,"income":74,"upgrade":5600},
+	{"name":"METRO ELECTRONICS","kind":"ELECTRONICS","position":Vector3(220,0,-580),"price":19500,"income":132,"upgrade":9800},
+	{"name":"HARBOR CLOTHING","kind":"RETAIL","position":Vector3(580,0,-580),"price":16500,"income":108,"upgrade":8200},
+	{"name":"WEST END BARBER","kind":"SERVICE","position":Vector3(-580,0,-180),"price":8500,"income":58,"upgrade":4200},
+	{"name":"EASTSIDE BOOKSHOP","kind":"RETAIL","position":Vector3(580,0,-180),"price":12500,"income":81,"upgrade":6100},
+	{"name":"WESTWARD HARDWARE","kind":"HARDWARE","position":Vector3(-580,0,220),"price":18000,"income":120,"upgrade":9000},
+	{"name":"EASTGATE LAUNDROMAT","kind":"SERVICE","position":Vector3(580,0,220),"price":13500,"income":88,"upgrade":6700},
+	{"name":"SOUTHPORT SEAFOOD","kind":"RESTAURANT","position":Vector3(-580,0,580),"price":22000,"income":148,"upgrade":11000},
+	{"name":"SOUTHERN GROCERS","kind":"GROCERY","position":Vector3(-180,0,580),"price":16000,"income":106,"upgrade":7900},
+	{"name":"SUNRISE COFFEE HOUSE","kind":"CAFE","position":Vector3(220,0,580),"price":10500,"income":70,"upgrade":5200},
+	{"name":"SOUTHLINE AUTO PARTS","kind":"AUTO SERVICE","position":Vector3(580,0,580),"price":20500,"income":138,"upgrade":10200}
 ]
 var portfolio: Dictionary = {}
 var pending_income := 0.0
