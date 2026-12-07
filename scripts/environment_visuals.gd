@@ -90,7 +90,7 @@ void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-	float edge = smoothstep(1.0, 0.12, length(UV - vec2(0.5)) * 1.7);
+	float edge = 1.0 - smoothstep(0.12, 1.0, length(UV - vec2(0.5)) * 1.7);
 	float ripple = 0.5 + 0.5 * sin(world_position.x * 3.0 + world_position.y * 4.0 + TIME * 1.8);
 	ALBEDO = vec3(0.035, 0.085, 0.11) + vec3(0.035, 0.055, 0.065) * ripple;
 	ROUGHNESS = 0.16;
