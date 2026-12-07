@@ -264,11 +264,15 @@ func _physics_process(delta: float) -> void:
 				nearest.enter_vehicle(self)
 
 func _set_stamina(value: float) -> void:
+	var previous_stamina := stamina
 	var next_value := clampf(value, 0.0, maxf(0.0, max_stamina))
-	if is_equal_approx(stamina, next_value):
+	if is_equal_approx(previous_stamina, next_value):
 		return
 	stamina = next_value
-	stamina_changed.emit(stamina)
+	# Keep the existing HUD update cadence: emit on visible whole-point changes,
+	# including the immediate cost of a dodge, without flooding UI listeners.
+	if int(previous_stamina) != int(stamina):
+		stamina_changed.emit(stamina)
 
 
 func _set_crouch(should_crouch: bool) -> void:
