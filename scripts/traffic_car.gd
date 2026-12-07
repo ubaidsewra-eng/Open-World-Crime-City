@@ -363,7 +363,7 @@ func _update_intersection_turn(delta: float) -> void:
 		rotation.y = atan2(-travel_axis.x, -travel_axis.z)
 
 func _on_near_miss_body_entered(body: Node3D) -> void:
-	if near_miss_cooldown > 0.0 or not (body is CityVehicle):
+	if near_miss_cooldown > 0.0 or not (body is CityVehicle or body is CityMotorcycle):
 		return
 	if body.driver != null and absf(body.current_speed) > 18.0 and global_position.distance_to(body.global_position) > 3.0:
 		near_miss.emit(15)
@@ -375,7 +375,7 @@ func _on_traffic_body_entered(body: Node3D) -> void:
 	if body is CityPlayer:
 		body.take_damage(12)
 		impact_cooldown = 1.0
-	elif body is CityVehicle:
+	elif body is CityVehicle or body is CityMotorcycle:
 		body.take_damage(18)
 		body.current_speed *= 0.7
 		impact_cooldown = 1.0
