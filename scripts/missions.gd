@@ -1032,7 +1032,8 @@ func _capture_mission_checkpoint() -> void:
 	checkpoint_player_was_driving = car.get("driver") == player
 	checkpoint_player_health = int(player.get("health"))
 	checkpoint_player_stamina = float(player.get("stamina"))
-	checkpoint_player_ammo = player.get("weapon_ammo").duplicate()
+	checkpoint_player_ammo = int(player.get("ammo"))
+	checkpoint_player_weapon_ammo = player.get("weapon_ammo").duplicate()
 	checkpoint_player_weapon_index = int(player.get("weapon_index"))
 	checkpoint_player_weapon_reserve = player.get("weapon_reserve").duplicate()
 	checkpoint_car_health = int(car.get("health"))
