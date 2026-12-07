@@ -41,7 +41,7 @@ func _run_audit() -> void:
 	# Single-destination delivery must pay out and update career records.
 	manager._start_job(0)
 	_expect(manager.active, "Single-destination delivery did not start")
-	var first_job_index := manager.job_index
+	var first_job_index: int = int(manager.job_index)
 	manager._start_job(2)
 	_expect(manager.job_index == first_job_index, "Starting another job replaced an active contract")
 	vehicle.global_position = manager.target_position
@@ -71,7 +71,7 @@ func _run_audit() -> void:
 	_expect(int(manager.career_stats["failed"]) == 1, "Expired contract failure was not recorded")
 	_expect(int(manager.career_stats["streak"]) == 0, "Failure did not reset the active streak")
 
-	var saved := manager.career_stats.duplicate(true)
+	var saved: Dictionary = manager.career_stats.duplicate(true)
 	var restored = SIDE_JOBS_SCRIPT.new()
 	root.add_child(restored)
 	restored.restore_career_stats(saved)
