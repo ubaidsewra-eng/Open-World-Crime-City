@@ -2,6 +2,7 @@ extends Node3D
 class_name CityPoliceHelicopter
 
 var target: Node3D
+var search_position := Vector3.ZERO
 var wanted_level := 3
 var orbit_angle := 0.0
 var rotor: MeshInstance3D
@@ -86,14 +87,17 @@ func _process(delta: float) -> void:
 		beacon_red.visible = sin(Time.get_ticks_msec() * 0.012) > 0.0
 	if beacon_blue:
 		beacon_blue.visible = not beacon_red.visible
-	if target == null or not is_instance_valid(target):
+	var focus := search_position
+	if target != null and is_instance_valid(target):
+		focus = target.global_position
+	elif search_position == Vector3.ZERO:
 		searchlight.visible = false
 		return
 	searchlight.visible = true
 	var radius := 13.0 + float(wanted_level) * 1.2
-	var desired := target.global_position + Vector3(cos(orbit_angle) * radius, 24.0, sin(orbit_angle) * radius)
+	var desired := focus + Vector3(cos(orbit_angle) * radius, 24.0, sin(orbit_angle) * radius)
 	global_position = global_position.lerp(desired, clampf(delta * 1.8, 0.0, 1.0))
-	var look_point := target.global_position + Vector3.UP * 0.8
+	var look_point := focus + Vector3.UP * 0.8
 	var flat_direction := Vector3(look_point.x - global_position.x, 0.0, look_point.z - global_position.z)
 	if flat_direction.length_squared() > 0.01:
 		rotation.y = lerp_angle(rotation.y, atan2(-flat_direction.x, -flat_direction.z), delta * 2.0)
