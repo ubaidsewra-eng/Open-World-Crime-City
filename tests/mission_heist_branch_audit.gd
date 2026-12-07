@@ -4,14 +4,26 @@ const MISSION_SCRIPT = preload("res://scripts/missions.gd")
 
 class AuditPlayer extends Node3D:
 	var health := 100
+	var max_health := 100
+	var stamina := 100.0
+	var ammo := 12
+	var weapon_index := 0
+	var weapon_ammo: Array[int] = [12, 60, 8]
+	var weapon_reserve: Array[int] = [48, 180, 24]
 
 class AuditCar extends Node3D:
 	var health := 100
+	var fuel := 100.0
+	var nitro := 100.0
+	var tyre_condition := 100.0
+	var engine_temperature := 35.0
 	var driver: Node3D
 
 class AuditWorld extends Node:
 	var wanted_level := 0
 	var cash_total := 0
+	func _start_police_chase() -> void:
+		wanted_level = 2
 
 func _initialize() -> void:
 	call_deferred("_run_audit")
@@ -25,10 +37,11 @@ func _run_audit() -> void:
 	root.add_child(world)
 
 	var manager = MISSION_SCRIPT.new()
+	var manager = MISSION_SCRIPT.new()
+	root.add_child(manager)
 	manager.player = player
 	manager.car = car
 	manager.world = world
-	root.add_child(manager)
 	var payouts: Array[int] = []
 	manager.reward_earned.connect(func(amount: int) -> void: payouts.append(amount))
 
@@ -50,11 +63,15 @@ func _run_audit() -> void:
 	manager._interact_with_heist()
 	_expect(manager.heist_loot_secured, "Evidence interaction did not secure the objective")
 	_expect(manager.heist_phase == 2, "Securing evidence did not activate the escape phase")
+	_expect(world.wanted_level == 2, "Force entry did not call the existing police response")
 
 	car.driver = player
 	car.global_position = manager._heist_escape_target()
 	manager._process(0.1)
-	_expect(int(manager.campaign_stats["completed"]) == 1, "Reaching extraction did not complete the heist")
+	_expect(int(manager.campaign_stats["completed"]) == 0, "Loud-route heist completed before the police pursuit was cleared")
+	world.wanted_level = 0
+	manager._process(0.1)
+	_expect(int(manager.campaign_stats["completed"]) == 1, "Reaching extraction after clearing the pursuit did not complete the heist")
 	_expect(int(manager.campaign_stats["heist_routes"]["LOUD"]) == 1, "Chosen route was not counted")
 	_expect(manager.get_mission_record(19).get("last_route", "") == "LOUD", "Completed heist record did not retain the chosen route")
 	_expect(not payouts.is_empty() and payouts[0] >= 6750, "Loud-route payout was not applied")
