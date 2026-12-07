@@ -58,6 +58,10 @@ var player_body_mesh: Node3D
 var crouching := false
 var movement_animation_time := 0.0
 var attack_animation_timer := 0.0
+var hit_reaction_timer := 0.0
+var combo_window_timer := 0.0
+var combo_step := 0
+var procedural_character_root: Node3D
 var shot_recoil_timer := 0.0
 var landing_bob := 0.0
 var was_on_floor := true
@@ -133,6 +137,10 @@ func _physics_process(delta: float) -> void:
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
+	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
+	combo_window_timer = maxf(0.0, combo_window_timer - delta)
+	if combo_window_timer <= 0.0:
+		combo_step = 0
 	shot_recoil_timer = maxf(0.0, shot_recoil_timer - delta)
 	if not active:
 		return
@@ -270,6 +278,12 @@ func _update_movement_presentation(delta: float) -> void:
 	if grounded and horizontal_speed > 0.5:
 		lean_target = -clampf(horizontal_speed / sprint_speed, 0.0, 1.0) * 0.07
 	player_body_mesh.rotation.z = lerp_angle(player_body_mesh.rotation.z, lean_target, minf(1.0, delta * 9.0))
+	var body_pitch := 0.0
+	if attack_animation_timer > 0.0:
+		body_pitch = -sin(clampf(1.0 - attack_animation_timer / 0.42, 0.0, 1.0) * PI) * 0.10
+	if hit_reaction_timer > 0.0:
+		body_pitch = maxf(body_pitch, (hit_reaction_timer / 0.28) * 0.16)
+	player_body_mesh.rotation.x = lerpf(player_body_mesh.rotation.x, body_pitch, minf(1.0, delta * 15.0))
 	var limb_swing := stride * movement_ratio * (0.48 if not crouching else 0.18)
 	if not grounded:
 		limb_swing = -0.18
@@ -281,10 +295,21 @@ func _update_movement_presentation(delta: float) -> void:
 		var left_arm_target := -limb_swing * 0.72
 		var right_arm_target := limb_swing * 0.72
 		if attack_animation_timer > 0.0:
-			var attack_phase := 1.0 - attack_animation_timer / 0.34
+			var attack_phase := 1.0 - attack_animation_timer / 0.42
 			var punch_arc := sin(clampf(attack_phase, 0.0, 1.0) * PI)
-			right_arm_target += punch_arc * 1.45
-			left_arm_target -= punch_arc * 0.32
+			if combo_step == 1:
+				left_arm_target += punch_arc * 1.4
+				right_arm_target -= punch_arc * 0.25
+			elif combo_step == 2:
+				right_arm_target += punch_arc * 1.25
+				left_arm_target -= punch_arc * 0.9
+			else:
+				right_arm_target += punch_arc * 1.45
+				left_arm_target -= punch_arc * 0.32
+		if hit_reaction_timer > 0.0:
+			var hit_pose := hit_reaction_timer / 0.28
+			left_arm_target -= hit_pose * 0.48
+			right_arm_target -= hit_pose * 0.48
 		elif shot_recoil_timer > 0.0:
 			var recoil_strength := shot_recoil_timer / 0.13
 			right_arm_target += recoil_strength * 0.38
@@ -300,7 +325,7 @@ func _update_movement_presentation(delta: float) -> void:
 
 
 func _load_imported_character_model() -> void:
-	imported_character_model = VISUAL_ASSET_LOADER.attach_optional_model(player_body_mesh, "res://assets/characters/player.glb", null, 1.8)
+	imported_character_model = VISUAL_ASSET_LOADER.attach_optional_model(player_body_mesh, "res://assets/characters/player.glb", procedural_character_root, 1.8)
 	if imported_character_model:
 		imported_character_animation = VISUAL_ASSET_LOADER.find_animation_player(imported_character_model)
 
@@ -309,7 +334,9 @@ func _update_imported_character_animation(horizontal_speed: float, grounded: boo
 	if imported_character_animation == null:
 		return
 	var requested := "idle"
-	if attack_animation_timer > 0.0:
+	if hit_reaction_timer > 0.0:
+		requested = "hit"
+	elif attack_animation_timer > 0.0:
 		requested = "attack"
 	elif shot_recoil_timer > 0.0:
 		requested = "shoot"
@@ -325,6 +352,9 @@ func _update_imported_character_animation(horizontal_speed: float, grounded: boo
 
 
 func _build_character_visuals() -> void:
+	procedural_character_root = Node3D.new()
+	procedural_character_root.name = "ProceduralCharacterFallback"
+	procedural_character_root.add_child(procedural_character_root)
 	var jacket := _character_material(Color(0.055, 0.12, 0.24), 0.05)
 	var shirt := _character_material(Color(0.12, 0.34, 0.72), 0.0)
 	var pants := _character_material(Color(0.075, 0.09, 0.12), 0.0)
@@ -425,6 +455,7 @@ func take_damage(amount: int) -> void:
 		return
 	health = maxi(0, health - amount)
 	damage_lock = 0.7
+	hit_reaction_timer = 0.28
 	health_changed.emit(health)
 	if health == 0:
 		player_died.emit()
@@ -437,6 +468,12 @@ func attack() -> void:
 		return
 	attack_cooldown = 0.55
 	attack_animation_timer = 0.34
+	if combo_window_timer <= 0.0:
+		combo_step = 0
+	else:
+		combo_step = (combo_step + 1) % 3
+	combo_window_timer = 0.82
+	attack_animation_timer = 0.42
 	var start := global_position + Vector3.UP * 1.0
 	var finish := start - global_transform.basis.z * 2.8
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
