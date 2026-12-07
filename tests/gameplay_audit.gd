@@ -35,6 +35,8 @@ func _run_audit() -> void:
 	if float(manager.portfolio["0"].get("reputation", 0.0)) <= 50.0:
 		_fail("Successful business delivery did not improve reputation")
 		return
+	manager.start_delivery(0)
+	player.global_position = Vector3.ZERO
 	manager.trigger_market_event(0, 1.5, 20.0, "TEST MARKET SURGE")
 	if int(manager.market_event_index) != 0 or not is_equal_approx(float(manager.market_event_multiplier), 1.5):
 		_fail("Business market event did not activate with the requested target and multiplier")
