@@ -895,8 +895,8 @@ func _apply_imported_character_customization() -> void:
 		if mesh_instance == null or mesh_instance.mesh == null:
 			continue
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
-			var surface_name := mesh_instance.mesh.surface_get_name(surface_index).to_lower()
-			var match_text := (mesh_instance.name + " " + surface_name).to_lower()
+			var surface_name: String = mesh_instance.mesh.surface_get_name(surface_index).to_lower()
+			var match_text: String = (mesh_instance.name + " " + surface_name).to_lower()
 			for part in part_tokens:
 				var matched := false
 				for token in part_tokens[part]:
