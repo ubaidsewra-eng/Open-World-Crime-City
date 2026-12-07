@@ -161,6 +161,7 @@ static func make_asphalt_material() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
+uniform float wetness = 0.0;
 varying vec3 world_position;
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -174,9 +175,9 @@ void fragment() {
 	float aggregate = hash21(floor(world_position.xz * 5.5));
 	float wear = hash21(floor(world_position.xz * 0.22));
 	vec3 asphalt = vec3(0.052, 0.061, 0.071);
-	ALBEDO = asphalt * (0.78 + aggregate * 0.27 + wear * 0.12);
-	ROUGHNESS = 0.91;
-	METALLIC = 0.015;
+	ALBEDO = asphalt * (0.78 + aggregate * 0.27 + wear * 0.12) * mix(1.0, 0.76, wetness);
+	ROUGHNESS = mix(0.91, 0.43, wetness);
+	METALLIC = mix(0.015, 0.10, wetness);
 }
 """
 	var material := ShaderMaterial.new()
