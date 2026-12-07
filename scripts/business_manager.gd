@@ -24,19 +24,7 @@ var businesses: Array[Dictionary] = [
 	{"name":"RIVERSIDE CAFE","kind":"FOOD","position":Vector3(-120,0,180),"price":9000,"income":65,"upgrade":4500},
 	{"name":"EASTGATE STORAGE","kind":"WAREHOUSE","position":Vector3(300,0,220),"price":18000,"income":125,"upgrade":9000},
 	{"name":"SUNSET HOTEL","kind":"HOSPITALITY","position":Vector3(-280,0,-180),"price":42000,"income":290,"upgrade":21000},
-	{"name":"NORTHLINE DEPOT","kind":"LOGISTICS","position":Vector3(0,0,-300),"price":30000,"income":210,"upgrade":15000},
-	{"name":"NORTHGATE PHARMACY","kind":"PHARMACY","position":Vector3(-580,0,-580),"price":14500,"income":92,"upgrade":7200},
-	{"name":"CROSSROADS BAKERY","kind":"BAKERY","position":Vector3(-180,0,-580),"price":11000,"income":74,"upgrade":5600},
-	{"name":"METRO ELECTRONICS","kind":"ELECTRONICS","position":Vector3(220,0,-580),"price":19500,"income":132,"upgrade":9800},
-	{"name":"HARBOR CLOTHING","kind":"RETAIL","position":Vector3(580,0,-580),"price":16500,"income":108,"upgrade":8200},
-	{"name":"WEST END BARBER","kind":"SERVICE","position":Vector3(-580,0,-180),"price":8500,"income":58,"upgrade":4200},
-	{"name":"EASTSIDE BOOKSHOP","kind":"RETAIL","position":Vector3(580,0,-180),"price":12500,"income":81,"upgrade":6100},
-	{"name":"WESTWARD HARDWARE","kind":"HARDWARE","position":Vector3(-580,0,220),"price":18000,"income":120,"upgrade":9000},
-	{"name":"EASTGATE LAUNDROMAT","kind":"SERVICE","position":Vector3(580,0,220),"price":13500,"income":88,"upgrade":6700},
-	{"name":"SOUTHPORT SEAFOOD","kind":"RESTAURANT","position":Vector3(-580,0,580),"price":22000,"income":148,"upgrade":11000},
-	{"name":"SOUTHERN GROCERS","kind":"GROCERY","position":Vector3(-180,0,580),"price":16000,"income":106,"upgrade":7900},
-	{"name":"SUNRISE COFFEE HOUSE","kind":"CAFE","position":Vector3(220,0,580),"price":10500,"income":70,"upgrade":5200},
-	{"name":"SOUTHLINE AUTO PARTS","kind":"AUTO SERVICE","position":Vector3(580,0,580),"price":20500,"income":138,"upgrade":10200}
+	{"name":"NORTHLINE DEPOT","kind":"LOGISTICS","position":Vector3(0,0,-300),"price":30000,"income":210,"upgrade":15000}
 ]
 var portfolio: Dictionary = {}
 var pending_income := 0.0
@@ -53,10 +41,29 @@ var market_event_multiplier := 1.0
 var market_event_title := ""
 var market_event_serial := 0
 
+func _register_city_frontages() -> void:
+	# The city already builds 900 named storefront facades on this 30 x 30 block grid.
+	# Register those existing locations as businesses without spawning extra scene nodes.
+	var business_types := ["GROCERY","PHARMACY","CAFE","RESTAURANT","REPAIR GARAGE","BARBER","HARDWARE","ELECTRONICS","CLOTHING","BAKERY","LAUNDROMAT","BOOKSHOP"]
+	var business_names := ["CORNERSTONE","NORTHSTAR","RIVERSIDE","CENTRAL","GOLDEN GATE","PARKSIDE","METRO","HARBOR","SUNRISE","OAK AND IRON","BLUEBIRD","CROSSROADS","MARKET HOUSE","CITYLINE","GRAND AVENUE","EAST END","WESTWARD","HIGHLAND","FOUNDERS","STATION"]
+	for x in range(-15, 15):
+		for z in range(-15, 15):
+			var index := (x + 15) * 30 + (z + 15)
+			var type_index := index % business_types.size()
+			var name_index := int(index / business_types.size()) % business_names.size()
+			var center := Vector3(float(x) * 40.0 + 20.0, 0.0, float(z) * 40.0 + 20.0)
+			var business_name: String = business_names[name_index] + " " + business_types[type_index] + " " + str(index + 1)
+			var price := 7500 + type_index * 900 + (index % 5) * 650
+			var income := 38 + type_index * 7 + (index % 4) * 6
+			businesses.append({"name": business_name, "kind": business_types[type_index], "position": center + Vector3(0, 0, -8.7), "price": price, "income": income, "upgrade": maxi(3500, int(price * 0.48))})
+
 func _ready() -> void:
+	_register_city_frontages()
 	for i in range(businesses.size()):
 		if not portfolio.has(str(i)):
 			portfolio[str(i)] = {"owned": false, "level": 0, "collected": 0, "staff": 0, "stock": 100.0, "reputation": 50.0, "demand": 1.0}
+		if i >= 6:
+			continue
 		var marker := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 1.8
