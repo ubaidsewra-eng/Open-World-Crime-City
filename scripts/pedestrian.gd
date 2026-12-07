@@ -26,6 +26,8 @@ var body_visual: MeshInstance3D
 var panic_cooldown := 0.0
 var traffic_director: Node
 var hit_reaction_timer := 0.0
+var faction_name := ""
+var faction_color := Color(0.55,0.7,0.75)
 
 signal cash_dropped(drop_position: Vector3, amount: int)
 
@@ -43,7 +45,7 @@ func _ready() -> void:
 	body_visual = body
 	body.position.y = 0.82
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9))
+	mat.albedo_color = faction_color if not faction_name.is_empty() else Color(rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9))
 	body.material_override = mat
 	add_child(body)
 	var collision := CollisionShape3D.new()
