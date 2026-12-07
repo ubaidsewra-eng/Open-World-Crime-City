@@ -114,6 +114,20 @@ func _run_audit() -> void:
 	if not player.skeleton_rig.has_required_humanoid_bones():
 		_fail("Humanoid skeleton is missing required body bones")
 		return
+	if player.skeleton_rig.skeleton.get_bone_count() < 22:
+		_fail("Expanded humanoid skeleton is missing hand, foot, clavicle or toe bones")
+		return
+	for socket_bone in ["RightHand", "LeftHand", "Head", "LeftFoot", "RightFoot"]:
+		if player.skeleton_rig.get_attachment_socket(socket_bone) == null:
+			_fail("Humanoid equipment socket could not be created for " + socket_bone)
+			return
+	var test_equipment := Node3D.new()
+	if not player.attach_character_equipment(test_equipment, "RightHand"):
+		_fail("Player equipment API could not attach an item to the right hand")
+		return
+	if test_equipment.get_parent() != player.skeleton_rig.get_attachment_socket("RightHand"):
+		_fail("Attached equipment is not parented to its requested bone socket")
+		return
 	player.skeleton_rig.apply_locomotion("sprint", 0.8, 0.0, false, 1.0 / 60.0)
 	player.skeleton_rig.apply_combat(1.0, 0.0, 1.0 / 60.0)
 	if player.skeleton_rig.animation_state != "sprint":
@@ -170,7 +184,7 @@ func _run_audit() -> void:
 		return
 
 	print("PLAYER CHARACTER AUDIT PASSED")
-	print("Verified: player initialization, humanoid Skeleton3D bones, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
+	print("Verified: player initialization, expanded 22-bone humanoid Skeleton3D, hand/head/foot equipment sockets, player equipment API, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
 func _fail(message: String) -> void:
