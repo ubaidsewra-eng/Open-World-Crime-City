@@ -9,6 +9,9 @@ var road_buckets: Dictionary = {}
 const ROAD_CELL_SIZE := 160.0
 const MAP_SCALE := 0.38
 
+func _ready() -> void:
+	clip_contents = true
+
 func set_road_network(network: CityRoadNetwork) -> void:
 	road_buckets.clear()
 	if network == null:
@@ -25,6 +28,12 @@ func set_road_network(network: CityRoadNetwork) -> void:
 			if not road_buckets.has(bucket):
 				road_buckets[bucket] = []
 			road_buckets[bucket].append(PackedVector2Array([start, finish]))
+
+func get_indexed_road_segment_count() -> int:
+	var total := 0
+	for bucket in road_buckets.values():
+		total += (bucket as Array).size()
+	return total
 
 func _process(_delta: float) -> void:
 	queue_redraw()
