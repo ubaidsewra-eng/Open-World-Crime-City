@@ -2,7 +2,7 @@ extends Node3D
 class_name CityWorldActivities
 
 signal status_changed(message: String)
-signal reward_earned(cash: int, xp: int, title: String)
+signal reward_earned(cash: int, xp: int, title: String, region: String)
 signal heat_requested(level: int)
 signal career_changed(data: Dictionary)
 
@@ -177,7 +177,7 @@ func _complete_activity() -> void:
 	if not regions.has(str(activity.region)):
 		regions.append(str(activity.region))
 	career["regions_completed"] = regions
-	reward_earned.emit(int(activity.reward),int(activity.xp),str(activity.name))
+	reward_earned.emit(int(activity.reward),int(activity.xp),str(activity.name),str(activity.region))
 	career_changed.emit(get_save_data())
 	status_changed.emit("REGIONAL EVENT COMPLETE: %s | +$%d | +%d XP" % [activity.name,int(activity.reward),int(activity.xp)])
 	_advance_activity()

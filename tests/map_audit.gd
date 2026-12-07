@@ -2,6 +2,7 @@ extends SceneTree
 
 const ROAD_NETWORK_SCRIPT = preload("res://scripts/road_network.gd")
 const GPS_SCRIPT = preload("res://scripts/gps_navigation.gd")
+const MINIMAP_SCRIPT = preload("res://scripts/minimap.gd")
 const WORLD_HALF_EXTENT := 1600.0
 
 func _initialize() -> void:
@@ -42,6 +43,22 @@ func _run_audit() -> void:
 		if absf(position.x) > WORLD_HALF_EXTENT or absf(position.y) > WORLD_HALF_EXTENT:
 			_fail("Navigation point outside 3.2 km map: id=" + str(point_id) + " position=" + str(position))
 			return
+
+	var minimap_test = MINIMAP_SCRIPT.new()
+	minimap_test.size = Vector2(165, 165)
+	root.add_child(minimap_test)
+	minimap_test.set_road_network(network)
+	var expected_segment_count := 0
+	for point_id in ids:
+		for connected_id in graph.get_point_connections(point_id):
+			if int(point_id) < int(connected_id):
+				expected_segment_count += 1
+	if minimap_test.get_indexed_road_segment_count() != expected_segment_count:
+		_fail("Minimap road index dropped segments: expected " + str(expected_segment_count) + ", got " + str(minimap_test.get_indexed_road_segment_count()))
+		return
+	minimap_test.gps = GPS_SCRIPT.new()
+	minimap_test.queue_redraw()
+	minimap_test.queue_free()
 
 	# A single breadth-first traversal verifies every GPS node belongs to the
 	# same drivable network, rather than checking only a handful of sample routes.

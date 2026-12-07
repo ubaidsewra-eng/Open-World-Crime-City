@@ -286,352 +286,117 @@ func _set_waypoint_from_screen(screen_position: Vector2, area: Rect2, scale: flo
 func _draw() -> void:
 	if not map_open:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.022, 0.035, 0.97), true)
-	draw_string(ThemeDB.fallback_font, Vector2(22, 48), "OPEN WORLD MAP  •  3.2 KM × 3.2 KM  •  ZOOM %.1fx" % zoom_level, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.8, 0.94, 1.0))
-	var area := Rect2(Vector2(20, 68), size - Vector2(40, 92))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012,0.022,0.035,0.98), true)
+	draw_string(ThemeDB.fallback_font, Vector2(22, 42), "CITY MAP  |  3.2 KM WORLD  |  ZOOM %.1fx" % zoom_level, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.88,0.96,1.0))
+	var area := Rect2(Vector2(20, 60), size - Vector2(40, 84))
 	var scale := minf(area.size.x, area.size.y) / (WORLD_HALF * 2.0) * zoom_level
-	draw_rect(area, Color(0.12, 0.19, 0.16), true)
-	draw_rect(area, Color(0.35, 0.65, 0.68), false, 2.0)
+	draw_rect(area, Color(0.12,0.20,0.16), true)
+	draw_rect(area, Color(0.38,0.68,0.68), false, 2.0)
 
-	# Central city road grid and the cross-country highway network.
-	# The central-city streets stop at the real city boundary (±600 m).
-	for road in range(-15, 16):
-		var offset := float(road) * 40.0 * scale
-		var cx := area.get_center().x + offset
-		var cy := area.get_center().y + offset
-		var city_top := _world_to_map(Vector2(0,-600),area,scale).y
-		var city_bottom := _world_to_map(Vector2(0,600),area,scale).y
-		var city_left := _world_to_map(Vector2(-600,0),area,scale).x
-		var city_right := _world_to_map(Vector2(600,0),area,scale).x
-		draw_line(Vector2(cx,city_top),Vector2(cx,city_bottom),Color(0.42,0.48,0.5,0.8),1.0)
-		draw_line(Vector2(city_left,cy),Vector2(city_right,cy),Color(0.42,0.48,0.5,0.8),1.0)
-	var center := area.get_center()
-	draw_line(Vector2(center.x, area.position.y), Vector2(center.x, area.end.y), Color(0.93, 0.77, 0.32), 3.0)
-	draw_line(Vector2(area.position.x, center.y), Vector2(area.end.x, center.y), Color(0.93, 0.77, 0.32), 3.0)
-	for side in [-1.0, 1.0]:
-		var p1 := _world_to_map(Vector2(side * 1000.0, -1000.0), area, scale)
-		var p2 := _world_to_map(Vector2(side * 1000.0, 1000.0), area, scale)
-		var p3 := _world_to_map(Vector2(-1000.0, side * 1000.0), area, scale)
-		var p4 := _world_to_map(Vector2(1000.0, side * 1000.0), area, scale)
-		draw_line(p1, p2, Color(0.75, 0.78, 0.72), 2.0)
-		draw_line(p3, p4, Color(0.75, 0.78, 0.72), 2.0)
-	# All 100 named city sites.
-	var grid := [-14, -12, -9, -7, -4, -2, 1, 3, 8, 13]
-	for x in grid:
-		for z in grid:
-			var point := _world_to_map(Vector2(float(x) * 40.0 + 20.0, float(z) * 40.0 + 20.0), area, scale)
-			draw_circle(point, 2.4, Color(0.34, 0.86, 1.0))
-	# Draw each settlement's access road to its nearest regional hub.
-	for settlement in SETTLEMENT_POINTS:
-		var settlement_pos: Vector2 = _world_to_map(settlement.pos, area, scale)
-		var nearest_region: Vector2 = REGION_POINTS[0].pos
-		var nearest_distance: float = settlement.pos.distance_to(nearest_region)
-		for region in REGION_POINTS:
-			var region_position: Vector2 = region.pos
-			var region_distance: float = settlement.pos.distance_to(region_position)
-			if region_distance < nearest_distance:
-				nearest_region = region_position
-				nearest_distance = region_distance
-		var hub_pos: Vector2 = _world_to_map(nearest_region, area, scale)
-		draw_line(settlement_pos, hub_pos, Color(0.65, 0.72, 0.68, 0.8), 1.5)
-		draw_circle(settlement_pos, 3.8, Color(0.3, 1.0, 0.78))
+	# Central city footprint and the real GPS road graph are the map's base layer.
+	var city_top_left := _world_to_map(Vector2(-600,-600), area, scale)
+	var city_bottom_right := _world_to_map(Vector2(600,600), area, scale)
+	var city_rect := Rect2(city_top_left, city_bottom_right - city_top_left)
+	draw_rect(city_rect, Color(0.20,0.27,0.29,0.30), true)
+	draw_rect(city_rect, Color(0.68,0.76,0.70,0.7), false, 1.4)
+	var roads := _get_cached_road_lines(area, scale)
+	if not roads.is_empty():
+		draw_multiline(roads, Color(0.76,0.84,0.78,0.92), 1.5 if zoom_level < 1.8 else 2.0)
 
-	# Eight regional distributor loops and their four hub access roads.
-	for region in REGION_POINTS:
-		var hub: Vector2 = region.pos
-		var ring: Array[Vector2] = []
-		for point_index in range(16):
-			var angle := float(point_index) * TAU / 16.0
-			ring.append(hub + Vector2(cos(angle),sin(angle)) * 270.0)
-		for point_index in range(16):
-			var a := _world_to_map(ring[point_index], area, scale)
-			var b := _world_to_map(ring[(point_index + 1) % 16], area, scale)
-			draw_line(a,b,Color(0.82,0.88,0.78,0.95),1.7)
-		for point_index in [0,4,8,12]:
-			draw_line(_world_to_map(hub,area,scale),_world_to_map(ring[point_index],area,scale),Color(0.82,0.88,0.78,0.95),1.5)
-		for point_index in [0,4,8,12]:
-			draw_circle(_world_to_map(ring[point_index],area,scale),2.2,Color(0.98,0.83,0.42))
+	# Keep the overview clean; territory boundaries and reputation appear when zoomed in.
+	if zoom_level >= 1.2 and world and world.get("faction_manager") != null:
+		var faction_data: Array = world.faction_manager.get_map_data()
+		for faction in faction_data:
+			var center_world: Vector3 = faction.center
+			var center_map := _world_to_map(Vector2(center_world.x,center_world.z),area,scale)
+			var faction_color: Color = faction.color
+			var radius := 270.0 * scale
+			draw_arc(center_map,radius,0.0,TAU,40,Color(faction_color.r,faction_color.g,faction_color.b,0.32),1.5)
+			draw_circle(center_map,3.5,faction_color)
+			if zoom_level >= 1.8:
+				draw_string(ThemeDB.fallback_font,center_map + Vector2(7,-8),str(faction.region),HORIZONTAL_ALIGNMENT_LEFT,-1,9,Color(0.95,0.97,0.88))
+				draw_string(ThemeDB.fallback_font,center_map + Vector2(7,7),"%s %d" % [str(faction.rank),int(faction.reputation)],HORIZONTAL_ALIGNMENT_LEFT,-1,8,faction_color)
 
-	# Regional service compounds and their physical access roads.
-	for service in SERVICE_POINTS:
-		var service_pos: Vector2 = service.pos
-		var nearest_region: Vector2 = REGION_POINTS[0].pos
-		var nearest_distance: float = service_pos.distance_to(nearest_region)
-		for region in REGION_POINTS:
-			var region_position: Vector2 = region.pos
-			var region_distance: float = service_pos.distance_to(region_position)
-			if region_distance < nearest_distance:
-				nearest_region = region_position
-				nearest_distance = region_distance
-		draw_line(_world_to_map(nearest_region, area, scale), _world_to_map(service_pos, area, scale), Color(0.93,0.73,0.34,0.95), 1.8)
-		var marker := _world_to_map(service_pos, area, scale)
-		draw_rect(Rect2(marker - Vector2(3.2,3.2), Vector2(6.4,6.4)), Color(1.0,0.77,0.3), true)
-	# Draw the two existing local streets inside each of the 16 settlements.
-	for settlement in SETTLEMENT_POINTS:
-		var town: Vector2 = settlement.pos
-		var town_center := _world_to_map(town, area, scale)
-		var north := _world_to_map(town + Vector2(0, -70), area, scale)
-		var south := _world_to_map(town + Vector2(0, 70), area, scale)
-		var west := _world_to_map(town + Vector2(-43, 0), area, scale)
-		var east := _world_to_map(town + Vector2(43, 0), area, scale)
-		draw_line(north, south, Color(0.62, 0.68, 0.66, 0.9), 1.1)
-		draw_line(west, east, Color(0.62, 0.68, 0.66, 0.9), 1.1)
-		draw_circle(town_center, 2.0, Color(0.82, 0.9, 0.85))
-
-	# New perimeter loops and four feeder links for all 16 settlements.
-	for settlement in SETTLEMENT_POINTS:
-		var town: Vector2 = settlement.pos
-		var ring := [
-			town + Vector2(0, -95), town + Vector2(70, -95),
-			town + Vector2(70, 0), town + Vector2(70, 95),
-			town + Vector2(0, 95), town + Vector2(-70, 95),
-			town + Vector2(-70, 0), town + Vector2(-70, -95)
-		]
-		for ring_index in range(ring.size()):
-			var ring_start := _world_to_map(ring[ring_index], area, scale)
-			var ring_end := _world_to_map(ring[(ring_index + 1) % ring.size()], area, scale)
-			draw_line(ring_start, ring_end, Color(0.76, 0.82, 0.77, 0.95), 1.15)
-		var feeders := [
-			[town + Vector2(0, -75), town + Vector2(0, -95)],
-			[town + Vector2(0, 75), town + Vector2(0, 95)],
-			[town + Vector2(-46, 0), town + Vector2(-70, 0)],
-			[town + Vector2(46, 0), town + Vector2(70, 0)]
-		]
-		for feeder in feeders:
-			draw_line(
-				_world_to_map(feeder[0], area, scale),
-				_world_to_map(feeder[1], area, scale),
-				Color(0.76, 0.82, 0.77, 0.95), 1.0
-			)
-	# The airfield and harbour now have physical roads to their nearest regional hubs.
-	var facility_roads := [
-		[Vector2(-1250, -225), Vector2(-1250, 0)],
-		[Vector2(-1000, 1275), Vector2(-1120, 1120)]
+	# Major city services remain visible at every zoom level.
+	var city_landmarks := [
+		{"name":"AIRPORT","pos":Vector2(180,-220),"color":Color(0.96,0.84,0.36)},
+		{"name":"INDUSTRIAL","pos":Vector2(-220,-220),"color":Color(0.96,0.58,0.32)},
+		{"name":"PARK","pos":Vector2(180,180),"color":Color(0.35,0.92,0.52)},
+		{"name":"WATERFRONT","pos":Vector2(-220,180),"color":Color(0.30,0.78,0.98)},
+		{"name":"STADIUM","pos":Vector2(220,220),"color":Color(0.98,0.68,0.30)},
+		{"name":"HOSPITAL","pos":Vector2(220,20),"color":Color(0.98,0.42,0.48)},
+		{"name":"UNIVERSITY","pos":Vector2(-220,220),"color":Color(0.75,0.72,0.98)},
+		{"name":"FIRE","pos":Vector2(-220,20),"color":Color(0.98,0.46,0.28)},
+		{"name":"GARAGE","pos":Vector2(0,40),"color":Color(0.20,0.88,0.96)},
+		{"name":"SAFEHOUSE","pos":Vector2(-40,40),"color":Color(0.28,0.94,0.52)},
+		{"name":"BANK","pos":Vector2(40,40),"color":Color(0.32,0.68,1.0)}
 	]
-	for facility_road in facility_roads:
-		var road_start: Vector2 = _world_to_map(facility_road[0], area, scale)
-		var road_end: Vector2 = _world_to_map(facility_road[1], area, scale)
-		draw_line(road_start, road_end, Color(0.9, 0.78, 0.48, 0.95), 1.8)
-	# One hundred new regional discovery locations.
-	for discovery in REGIONAL_DISCOVERIES_SCRIPT.get_points():
-		var discovery_position: Vector3 = discovery.position
-		var marker := _world_to_map(Vector2(discovery_position.x, discovery_position.z), area, scale)
-		var region_center: Vector2 = REGIONAL_DISCOVERIES_SCRIPT.REGIONS[int(discovery.region)].center
-		var inward := (region_center - Vector2(discovery_position.x, discovery_position.z)).normalized()
-		var road_end := _world_to_map(region_center - inward * 18.0, area, scale)
-		draw_line(marker, road_end, Color(0.82, 0.76, 0.58, 0.85), 1.2)
-		draw_circle(marker, 2.8, Color(0.98, 0.78, 0.3))
-	# Regional civic and industrial destinations, with matching physical access spurs.
-	var district_types := ["CLINIC","FREIGHT","CIVIC","EQUIPMENT"]
-	for region_index in range(REGION_POINTS.size()):
-		var hub: Vector2 = REGION_POINTS[region_index].pos
-		for point_index in [1,3,5,7]:
-			var angle := float(point_index) * TAU / 16.0
-			var direction := Vector2(cos(angle),sin(angle))
-			var junction := hub + direction * 270.0
-			var site := hub + direction * 370.0
-			draw_line(_world_to_map(junction,area,scale),_world_to_map(site,area,scale),Color(0.92,0.78,0.48,0.95),1.6)
-			var marker := _world_to_map(site,area,scale)
-			draw_rect(Rect2(marker - Vector2(2.7,2.7),Vector2(5.4,5.4)),Color(0.48,0.88,0.98),true)
-			draw_string(ThemeDB.fallback_font,marker + Vector2(4,-3),district_types[int((point_index - 1) / 2)],HORIZONTAL_ALIGNMENT_LEFT,-1,7,Color(0.88,0.95,0.96))
-	# Outer region markers and names.
+	for landmark in city_landmarks:
+		var point := _world_to_map(landmark.pos,area,scale)
+		draw_circle(point,4.0,landmark.color)
+		if zoom_level >= 1.7:
+			draw_string(ThemeDB.fallback_font,point + Vector2(5,-5),str(landmark.name),HORIZONTAL_ALIGNMENT_LEFT,-1,8,Color(0.94,0.96,0.94))
+
+	# Eight outer-region hubs are always easy to identify.
 	for region in REGION_POINTS:
-		var point: Vector2 = _world_to_map(region.pos, area, scale)
-		draw_circle(point, 5.0, Color(1.0, 0.69, 0.24))
-		draw_string(ThemeDB.fallback_font, point + Vector2(7, -7), region.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.9, 0.7))
-	# The eight short radial connectors shown here match the physical regional access roads.
-	for region in REGION_POINTS:
-		var hub: Vector2 = region.pos
-		var radial := hub.normalized()
-		var spoke_start := _world_to_map(hub - radial * 180.0, area, scale)
-		var spoke_end := _world_to_map(hub + radial * 180.0, area, scale)
-		draw_line(spoke_start, spoke_end, Color(0.86, 0.78, 0.55, 0.9), 2.0)
-	# New regional transport facilities.
-	for facility in FACILITY_POINTS:
-		var facility_pos: Vector2 = _world_to_map(facility.pos, area, scale)
-		draw_circle(facility_pos, 5.5, facility.color)
-		draw_string(ThemeDB.fallback_font, facility_pos + Vector2(7, 13), facility.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.95, 1.0))
-	# 1000 city business and civic destinations, matching physical premises and GPS graph.
-	var business_index := 0
-	for x in range(-15,15):
-		for z in range(-15,15):
-			if business_index >= 900:
-				break
-			var business_pos := _world_to_map(Vector2(float(x) * 40.0 + 20.0,float(z) * 40.0 + 20.0),area,scale)
-			draw_rect(Rect2(business_pos - Vector2(1.3,1.3),Vector2(2.6,2.6)),Color(0.25,0.82,0.91),true)
-			business_index += 1
-		if business_index >= 900:
-			break
-	for index in range(100):
-		var row := int(index / 10)
-		var column := index % 10
-		var side := -1.0 if row % 2 == 0 else 1.0
-		var civic_pos := _world_to_map(Vector2(-560.0 + float(column) * 124.0,side * (690.0 + float(row) * 42.0)),area,scale)
-		draw_rect(Rect2(civic_pos - Vector2(2.0,2.0),Vector2(4.0,4.0)),Color(1.0,0.72,0.28),true)
-	# Eight new regional trade towns, their complete street grids and highway access roads.
-	var trade_district_names := ["PINEWOOD TRADE","MIRROR LAKE TRADE","REDSTONE TRADE","GRAND CANYON TRADE","SUNCOAST TRADE","SILVERMIST TRADE","DUSTLAND TRADE","GREENHAVEN TRADE"]
-	for region_index in range(8):
-		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
-		var trade_center_map := Vector2(cos(angle),sin(angle)) * 850.0
-		var top_left := _world_to_map(trade_center_map - Vector2(144,132),area,scale)
-		var bottom_right := _world_to_map(trade_center_map + Vector2(144,132),area,scale)
-		var district_rect := Rect2(top_left,bottom_right - top_left)
-		draw_rect(district_rect,Color(0.16,0.48,0.55,0.24),true)
-		draw_rect(district_rect,Color(0.35,0.83,0.9,0.95),false,1.4)
-		for grid_x in range(13):
-			var x_offset := -144.0 + float(grid_x) * 24.0
-			var a := _world_to_map(trade_center_map + Vector2(x_offset,-132),area,scale)
-			var b := _world_to_map(trade_center_map + Vector2(x_offset,132),area,scale)
-			draw_line(a,b,Color(0.55,0.68,0.7,0.72),0.7)
-		for grid_z in range(12):
-			var z_offset := -132.0 + float(grid_z) * 24.0
-			var a := _world_to_map(trade_center_map + Vector2(-144,z_offset),area,scale)
-			var b := _world_to_map(trade_center_map + Vector2(144,z_offset),area,scale)
-			draw_line(a,b,Color(0.55,0.68,0.7,0.72),0.7)
-		var access_start: Vector2
-		var access_end: Vector2
-		if absf(trade_center_map.x) > absf(trade_center_map.y):
-			var side_x := signf(trade_center_map.x)
-			access_start = trade_center_map + Vector2(side_x * 144.0,0)
-			access_end = Vector2(side_x * 1000.0,trade_center_map.y)
-		else:
-			var side_z := signf(trade_center_map.y)
-			access_start = trade_center_map + Vector2(0,side_z * 132.0)
-			access_end = Vector2(trade_center_map.x,side_z * 1000.0)
-		draw_line(_world_to_map(access_start,area,scale),_world_to_map(access_end,area,scale),Color(1.0,0.72,0.28,0.95),1.8)
-		var title_position := _world_to_map(trade_center_map,area,scale) + Vector2(4,-5)
-		draw_string(ThemeDB.fallback_font,title_position,trade_district_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,8,Color(0.78,0.96,1.0))
-		# Plot markers correspond to the 125 physical premises in this district.
-		for site_index in range(125):
-			var column := site_index % 12
-			var row := int(site_index / 12)
-			var site := trade_center_map + Vector2(-132.0 + float(column) * 24.0,-120.0 + float(row) * 24.0)
-			draw_circle(_world_to_map(site,area,scale),0.8,Color(0.94,0.78,0.42))
-	# Eight residential estates with 1,000 homes, local streets and highway links.
-	var estate_names := ["PINEWOOD HEIGHTS","MIRROR SHORE","REDSTONE VILLAGE","CANYON VIEW","SUNCOAST GARDENS","SILVERMIST MEADOWS","DUSTLAND TERRACES","GREENHAVEN PARK"]
-	for region_index in range(8):
-		var angle := -PI * 0.5 + float(region_index) * PI / 4.0 + PI / 8.0
-		var estate_center := Vector2(cos(angle),sin(angle)) * 1250.0
-		var top_left := _world_to_map(estate_center - Vector2(130,110),area,scale)
-		var bottom_right := _world_to_map(estate_center + Vector2(130,110),area,scale)
-		var estate_rect := Rect2(top_left,bottom_right - top_left)
-		draw_rect(estate_rect,Color(0.24,0.48,0.31,0.28),true)
-		draw_rect(estate_rect,Color(0.55,0.86,0.57,0.95),false,1.3)
-		for grid_x in range(7):
-			var x_offset := -120.0 + float(grid_x) * 40.0
-			var a := _world_to_map(estate_center + Vector2(x_offset,-100),area,scale)
-			var b := _world_to_map(estate_center + Vector2(x_offset,100),area,scale)
-			draw_line(a,b,Color(0.65,0.76,0.65,0.8),0.8)
-		for grid_z in range(6):
-			var z_offset := -100.0 + float(grid_z) * 40.0
-			var a := _world_to_map(estate_center + Vector2(-120,z_offset),area,scale)
-			var b := _world_to_map(estate_center + Vector2(120,z_offset),area,scale)
-			draw_line(a,b,Color(0.65,0.76,0.65,0.8),0.8)
-		var access_end := Vector2(clampf(estate_center.x,-1000.0,1000.0),clampf(estate_center.y,-1000.0,1000.0))
-		var access_start: Vector2
-		if absf(estate_center.x) > absf(estate_center.y):
-			access_start = estate_center + Vector2(-120.0 if estate_center.x > 0.0 else 120.0,-20.0)
-		else:
-			access_start = estate_center + Vector2(0.0,-100.0 if estate_center.y > 0.0 else 100.0)
-		draw_line(_world_to_map(access_start,area,scale),_world_to_map(access_end,area,scale),Color(0.98,0.76,0.36,0.95),1.6)
-		draw_string(ThemeDB.fallback_font,_world_to_map(estate_center,area,scale) + Vector2(3,-5),estate_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,7,Color(0.79,1.0,0.8))
-		for site_index in range(125):
-			var column := site_index % 13
-			var row := int(site_index / 13)
-			var home := estate_center + Vector2(-110.0 + float(column) * 20.0,-90.0 + float(row) * 20.0)
-			draw_circle(_world_to_map(home,area,scale),0.75,Color(0.66,0.96,0.68))
-	# Eight regional arterial towns: all 2,000 GPS junctions and the continuous rail loop.
-	var station_names := ["PINEWOOD CENTRAL","MIRROR LAKE EXCHANGE","REDSTONE TERMINAL","CANYON GATE STATION","SUNCOAST CENTRAL","SILVERMIST EXCHANGE","DUSTLAND TERMINAL","GREENHAVEN CENTRAL"]
-	var rail_outer_points: Array[Vector2] = []
-	for region_index in range(8):
-		var angle := -PI * 0.5 + float(region_index) * PI / 4.0
-		var town_center := Vector2(cos(angle),sin(angle)) * 900.0
-		var rotation := angle - PI * 0.5
-		for grid_x in range(25):
-			var local_x := -216.0 + float(grid_x) * 18.0
-			var a := _world_to_map(town_center + Vector2(local_x,-72).rotated(rotation),area,scale)
-			var b := _world_to_map(town_center + Vector2(local_x,72).rotated(rotation),area,scale)
-			draw_line(a,b,Color(0.46,0.54,0.58,0.88),0.75)
-		for grid_z in range(10):
-			var local_z := -72.0 + float(grid_z) * 16.0
-			var a := _world_to_map(town_center + Vector2(-216,local_z).rotated(rotation),area,scale)
-			var b := _world_to_map(town_center + Vector2(216,local_z).rotated(rotation),area,scale)
-			draw_line(a,b,Color(0.46,0.54,0.58,0.88),0.75)
-		# Show the same outward street-to-highway connector used by the world and GPS.
-		var best_position := Vector2.ZERO
-		var best_boundary_gap := INF
-		for grid_x in range(25):
-			for grid_z in range(10):
-				var local_x := -216.0 + float(grid_x) * 18.0
-				var local_z := -72.0 + float(grid_z) * 16.0
-				var candidate := town_center + Vector2(local_x,local_z).rotated(rotation)
-				var gap_x := 1000.0 - absf(candidate.x)
-				var gap_z := 1000.0 - absf(candidate.y)
-				var boundary_gap := minf(gap_x,gap_z)
-				if gap_x >= 0.0 and gap_z >= 0.0 and boundary_gap < best_boundary_gap:
-					best_boundary_gap = boundary_gap
-					best_position = candidate
-		var town_boundary := best_position
-		if 1000.0 - absf(best_position.x) <= 1000.0 - absf(best_position.y):
-			town_boundary.x = signf(best_position.x) * 1000.0
-		else:
-			town_boundary.y = signf(best_position.y) * 1000.0
-		draw_line(_world_to_map(best_position,area,scale),_world_to_map(town_boundary,area,scale),Color(1.0,0.68,0.26,0.98),1.5)
-		var station_position := town_center + Vector2(27,16).rotated(rotation)
-		var station_map := _world_to_map(station_position,area,scale)
-		draw_circle(station_map,3.2,Color(1.0,0.76,0.3))
-		draw_string(ThemeDB.fallback_font,station_map + Vector2(4,-3),station_names[region_index],HORIZONTAL_ALIGNMENT_LEFT,-1,7,Color(1.0,0.91,0.65))
-		rail_outer_points.append(Vector2(cos(angle),sin(angle)) * 1580.0)
-		draw_line(_world_to_map(town_center,area,scale),_world_to_map(rail_outer_points[region_index],area,scale),Color(0.78,0.82,0.88,0.95),1.7)
-	for region_index in range(8):
-		draw_line(_world_to_map(rail_outer_points[region_index],area,scale),_world_to_map(rail_outer_points[(region_index + 1) % 8],area,scale),Color(0.78,0.82,0.88,0.95),1.7)
-		draw_circle(_world_to_map(rail_outer_points[region_index],area,scale),2.0,Color(0.84,0.88,0.94))
-	# Existing major city landmarks.
-	var landmarks := [
-		Vector2(180, -220), Vector2(-220, -220), Vector2(180, 180), Vector2(-220, 180),
-		Vector2(220, 220), Vector2(220, 20), Vector2(-220, 220), Vector2(-220, 20),
-		Vector2(0, -420), Vector2(0, 420), Vector2(420, 0), Vector2(-420, 0),
-		Vector2(420, -440), Vector2(420, 440), Vector2(-420, 440), Vector2(-420, -440)
-	]
-	for landmark in landmarks:
-		draw_circle(_world_to_map(landmark, area, scale), 3.2, Color(1.0, 0.86, 0.3))
-	# Draw the authoritative road graph last so illustrative district
-	# boundaries and POI connectors cannot obscure the navigable streets.
-	var final_road_lines := _get_cached_road_lines(area, scale)
-	if not final_road_lines.is_empty():
-		draw_multiline(final_road_lines, Color(0.72, 0.88, 0.78, 0.92), 1.65)
+		var point: Vector2 = _world_to_map(region.pos,area,scale)
+		draw_circle(point,5.0,Color(1.0,0.76,0.30))
+		draw_arc(point,9.0,0.0,TAU,24,Color(1.0,0.9,0.64,0.9),1.2)
+		draw_string(ThemeDB.fallback_font,point + Vector2(8,-7),str(region.name),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color(1.0,0.93,0.74))
+
+	# Town and service markers appear only after zooming in, avoiding overview clutter.
+	if zoom_level >= 1.25:
+		for settlement in SETTLEMENT_POINTS:
+			var town_point := _world_to_map(settlement.pos,area,scale)
+			draw_circle(town_point,3.2,Color(0.34,0.98,0.78))
+			if zoom_level >= 1.8:
+				draw_string(ThemeDB.fallback_font,town_point + Vector2(5,3),str(settlement.name),HORIZONTAL_ALIGNMENT_LEFT,-1,8,Color(0.80,0.94,0.88))
+		for service in SERVICE_POINTS:
+			var service_point := _world_to_map(service.pos,area,scale)
+			draw_rect(Rect2(service_point - Vector2(3,3),Vector2(6,6)),Color(1.0,0.78,0.34),true)
+		for facility in FACILITY_POINTS:
+			var facility_point := _world_to_map(facility.pos,area,scale)
+			draw_circle(facility_point,4.0,facility.color)
+
+	# One upcoming regional event marker, rather than dozens of overlapping icons.
+	if world and world.get("world_activities") != null and not world.world_activities.activities.is_empty():
+		var event_index := clampi(int(world.world_activities.activity_index),0,world.world_activities.activities.size()-1)
+		var event_start: Vector3 = world.world_activities.activities[event_index].start
+		var event_point := _world_to_map(Vector2(event_start.x,event_start.z),area,scale)
+		draw_circle(event_point,6.0,Color(1.0,0.60,0.14))
+		draw_arc(event_point,10.0,0.0,TAU,24,Color(1.0,0.84,0.40),1.5)
+
+	# GPS uses the same road route as the navigation system; dashed lines are only the final off-road approaches.
 	if world and world.gps and world.gps.has_target():
 		var target: Vector3 = world.gps.target_position
-		var target_pos := _world_to_map(Vector2(target.x, target.z), area, scale)
+		var target_pos := _world_to_map(Vector2(target.x,target.z),area,scale)
 		var route: PackedVector2Array = world.gps.route_points
-		if route.size() > 0:
-			# Dashed legs are off-road approaches; cyan lines are actual roads.
+		if not route.is_empty():
 			if is_instance_valid(world.player):
-				var player_world := Vector2(world.player.global_position.x, world.player.global_position.z)
+				var player_world := Vector2(world.player.global_position.x,world.player.global_position.z)
 				if player_world.distance_to(route[0]) > 2.0:
-					draw_dashed_line(_world_to_map(player_world, area, scale), _world_to_map(route[0], area, scale), Color(1.0, 0.9, 0.35, 0.9), 1.8, 6.0)
-			for route_index in range(1, route.size()):
-				var previous := _world_to_map(route[route_index - 1], area, scale)
-				var current := _world_to_map(route[route_index], area, scale)
-				draw_line(previous, current, Color(0.12, 0.92, 1.0, 0.98), 3.0)
-			var road_end := route[route.size() - 1]
-			var target_world := Vector2(target.x, target.z)
+					draw_dashed_line(_world_to_map(player_world,area,scale),_world_to_map(route[0],area,scale),Color(1.0,0.88,0.32,0.95),2.0,6.0)
+			for route_index in range(1,route.size()):
+				draw_line(_world_to_map(route[route_index-1],area,scale),_world_to_map(route[route_index],area,scale),Color(0.10,0.94,1.0,1.0),3.0)
+			var road_end := route[route.size()-1]
+			var target_world := Vector2(target.x,target.z)
 			if road_end.distance_to(target_world) > 2.0:
-				draw_dashed_line(_world_to_map(road_end, area, scale), target_pos, Color(1.0, 0.9, 0.35, 0.95), 1.8, 6.0)
-		draw_circle(target_pos, 7.0, Color(1.0, 0.2, 0.18))
-	# Keep the player marker above road and route layers.
-	if world and is_instance_valid(world.player):
-		var player_pos: Vector2 = _world_to_map(Vector2(world.player.global_position.x, world.player.global_position.z), area, scale)
-		draw_circle(player_pos, 7.0, Color(0.18, 1.0, 0.43))
-		draw_arc(player_pos, 11.0, 0.0, TAU, 32, Color.WHITE, 1.5)
-		var player_forward: Vector3 = -world.player.global_transform.basis.z
-		var heading_end := player_pos + Vector2(player_forward.x, player_forward.z).normalized() * 22.0 * zoom_level
-		draw_line(player_pos, heading_end, Color.WHITE, 2.2)
-		draw_circle(heading_end, 2.6, Color.WHITE)
-	_draw_map_compass()
-	_draw_map_scale_bar(area, scale)
-	draw_string(ThemeDB.fallback_font, Vector2(22, size.y - 14), "TAP MAP TO SET GPS  •  SEARCH TOP RIGHT  •  +/- ZOOM  •  CENTER TO FOLLOW PLAYER  •  GREEN: YOU  •  RED: TARGET  •  CYAN: ROUTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.83, 0.9, 0.92))
+				draw_dashed_line(_world_to_map(road_end,area,scale),target_pos,Color(1.0,0.88,0.32,0.95),2.0,6.0)
+		draw_circle(target_pos,7.0,Color(1.0,0.22,0.20))
+		draw_arc(target_pos,11.0,0.0,TAU,24,Color.WHITE,1.4)
 
+	# Player marker and heading sit above every map layer.
+	if world and is_instance_valid(world.player):
+		var player_pos := _world_to_map(Vector2(world.player.global_position.x,world.player.global_position.z),area,scale)
+		draw_circle(player_pos,7.0,Color(0.18,1.0,0.44))
+		draw_arc(player_pos,11.0,0.0,TAU,32,Color.WHITE,1.5)
+		var forward: Vector3 = -world.player.global_transform.basis.z
+		var heading_end := player_pos + Vector2(forward.x,forward.z).normalized() * 22.0 * zoom_level
+		draw_line(player_pos,heading_end,Color.WHITE,2.2)
+
+	_draw_map_compass()
+	_draw_map_scale_bar(area,scale)
+	draw_string(ThemeDB.fallback_font,Vector2(22,size.y-12),"GREEN YOU  •  CYAN GPS  •  RED DESTINATION  •  ORANGE EVENT  •  COLOURED RINGS FACTION TERRITORY  •  TAP TO SET GPS",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color(0.86,0.93,0.92))
 
 func _draw_map_compass() -> void:
 	# World-map north is negative Z, which is the top of the map canvas.
