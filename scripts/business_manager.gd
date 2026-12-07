@@ -353,7 +353,7 @@ func upgrade(index: int) -> void:
 		return
 	item["level"] = level + 1
 	portfolio[str(index)] = item
-	portfolio_changed.emit(portfolio.duplicate(true))
+	portfolio_changed.emit(get_portfolio_save())
 	status_changed.emit("%s UPGRADED TO LEVEL %d — INCOME INCREASED" % [businesses[index]["name"], level + 2])
 
 func hire_staff(index: int) -> void:
@@ -372,7 +372,7 @@ func hire_staff(index: int) -> void:
 		return
 	item["staff"] = staff + 1
 	portfolio[str(index)] = item
-	portfolio_changed.emit(portfolio.duplicate(true))
+	portfolio_changed.emit(get_portfolio_save())
 	status_changed.emit("STAFF HIRED — %s INCOME BONUS +8%%" % businesses[index]["name"])
 
 func restock(index: int) -> void:
@@ -391,7 +391,7 @@ func restock(index: int) -> void:
 		return
 	item["stock"] = minf(100.0, stock + 50.0)
 	portfolio[str(index)] = item
-	portfolio_changed.emit(portfolio.duplicate(true))
+	portfolio_changed.emit(get_portfolio_save())
 	status_changed.emit("SUPPLIES DELIVERED — STOCK NOW %d%%" % int(round(float(item["stock"]))))
 
 func start_delivery(index: int) -> void:
@@ -425,7 +425,7 @@ func collect(index: int) -> void:
 	item["collected"] = 0
 	portfolio[str(index)] = item
 	cash_changed.emit(amount)
-	portfolio_changed.emit(portfolio.duplicate(true))
+	portfolio_changed.emit(get_portfolio_save())
 	status_changed.emit("BUSINESS PROFITS COLLECTED — $%d" % amount)
 
 func _begin_random_market_event() -> void:
