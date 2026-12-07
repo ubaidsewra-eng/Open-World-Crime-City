@@ -7,6 +7,17 @@ signal portfolio_changed(data: Dictionary)
 
 var player: Node3D
 var cash_balance := 0
+var properties: Array[Dictionary] = [
+	{"name":"MAPLEWOOD APARTMENT","position":Vector3(134,0,80),"price":28000,"rent":18,"upgrade":9000},
+	{"name":"HARBORVIEW LOFTS","position":Vector3(274,0,-80),"price":36000,"rent":24,"upgrade":12000},
+	{"name":"RIVERSIDE FLATS","position":Vector3(-106,0,180),"price":24000,"rent":16,"upgrade":8000},
+	{"name":"EASTGATE STORAGE UNITS","position":Vector3(314,0,220),"price":32000,"rent":22,"upgrade":10500},
+	{"name":"SUNSET HOTEL RESIDENCES","position":Vector3(-266,0,-180),"price":52000,"rent":36,"upgrade":17000},
+	{"name":"NORTHLINE WORKER HOUSING","position":Vector3(14,0,-300),"price":26000,"rent":17,"upgrade":8500}
+]
+var property_portfolio: Array[Dictionary] = []
+var property_markers: Array[MeshInstance3D] = []
+var nearby_property_index := -1
 var businesses: Array[Dictionary] = [
 	{"name":"OLD TOWN MARKET","kind":"RETAIL","position":Vector3(120,0,80),"price":12000,"income":85,"upgrade":6500},
 	{"name":"HARBORVIEW GARAGE","kind":"AUTO SERVICE","position":Vector3(260,0,-80),"price":22000,"income":150,"upgrade":11000},
@@ -48,6 +59,22 @@ func _ready() -> void:
 		marker.material_override = material
 		add_child(marker)
 		owned_markers.append(marker)
+	for i in range(properties.size()):
+		property_portfolio.append({"owned": false, "level": 0, "rent_collected": 0})
+		var marker := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 1.35
+		mesh.bottom_radius = 1.35
+		mesh.height = 0.28
+		marker.mesh = mesh
+		marker.position = properties[i]["position"] + Vector3.UP * 0.2
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.12, 0.85, 0.62) if bool(property_portfolio[i]["owned"]) else Color(0.35, 0.72, 1.0)
+		material.emission_enabled = true
+		material.emission = material.albedo_color
+		marker.material_override = material
+		add_child(marker)
+		property_markers.append(marker)
 	var delivery_mesh := SphereMesh.new()
 	delivery_mesh.radius = 2.2
 	delivery_mesh.height = 4.4
@@ -90,11 +117,19 @@ func restore_portfolio(saved: Dictionary) -> void:
 			active_delivery = {"index": delivery_index, "target": delivery_target, "reward": maxi(0, int(saved_delivery.get("reward", 0)))}
 			delivery_marker.global_position = delivery_target + Vector3.UP * 2.5
 			delivery_marker.visible = true
+	var saved_properties = saved.get("_property_portfolio", [])
+	if saved_properties is Array:
+		for i in range(mini(saved_properties.size(), properties.size())):
+			if saved_properties[i] is Dictionary:
+				var property_item: Dictionary = saved_properties[i]
+				property_portfolio[i] = {"owned": bool(property_item.get("owned", false)), "level": clampi(int(property_item.get("level", 0)), 0, 3), "rent_collected": maxi(0, int(property_item.get("rent_collected", 0)))}
 	_refresh_markers()
+	_refresh_property_markers()
 	portfolio_changed.emit(get_portfolio_save())
 
 func get_portfolio_save() -> Dictionary:
 	var saved := portfolio.duplicate(true)
+	saved["_property_portfolio"] = property_portfolio.duplicate(true)
 	saved["_active_delivery"] = active_delivery.duplicate(true)
 	saved["_market_event_index"] = market_event_index
 	saved["_market_event_multiplier"] = market_event_multiplier
@@ -138,6 +173,12 @@ func _process(delta: float) -> void:
 				else:
 					item["reputation"] = minf(100.0, float(item.get("reputation", 50.0)) + 0.004 * elapsed)
 				portfolio[str(i)] = item
+		for i in range(properties.size()):
+			var property_item: Dictionary = property_portfolio[i]
+			if bool(property_item["owned"]):
+				var rent_rate := float(properties[i]["rent"]) * (1.0 + float(int(property_item["level"])) * 0.25)
+				property_item["rent_collected"] = int(property_item["rent_collected"]) + int(round(rent_rate * elapsed))
+				property_portfolio[i] = property_item
 		portfolio_changed.emit(get_portfolio_save())
 	if not active_delivery.is_empty():
 		var destination: Vector3 = active_delivery["target"]
@@ -161,6 +202,13 @@ func _process(delta: float) -> void:
 		if distance < best_distance:
 			best_distance = distance
 			nearby_index = i
+	nearby_property_index = -1
+	var nearest_property_distance := 12.0
+	for i in range(properties.size()):
+		var property_distance: float = player.global_position.distance_to(properties[i]["position"])
+		if property_distance < nearest_property_distance:
+			nearest_property_distance = property_distance
+			nearby_property_index = i
 	if nearby_index >= 0:
 		var item: Dictionary = portfolio[str(nearby_index)]
 		var prompt := ""
@@ -168,6 +216,18 @@ func _process(delta: float) -> void:
 			prompt = "BUSINESS: %s | BUY $%d [B]" % [businesses[nearby_index]["name"], businesses[nearby_index]["price"]]
 		else:
 			prompt = "%s L%d | $%d READY [C] | STAFF %d [H] | STOCK %d%% [O] | REP %d%% | DELIVERY [K] | UPGRADE [U]" % [businesses[nearby_index]["name"], int(item["level"]) + 1, int(item["collected"]), int(item.get("staff", 0)), int(round(float(item.get("stock", 100.0)))), int(round(float(item.get("reputation", 50.0))))]
+		if nearby_property_index >= 0 and nearest_property_distance < best_distance:
+			var property_item: Dictionary = property_portfolio[nearby_property_index]
+			if bool(property_item["owned"]):
+				prompt = "%s L%d | RENT $%d READY [R] | IMPROVE [V]" % [properties[nearby_property_index]["name"], int(property_item["level"]) + 1, int(property_item["rent_collected"])]
+			else:
+				prompt = "PROPERTY: %s | BUY $%d [P]" % [properties[nearby_property_index]["name"], properties[nearby_property_index]["price"]]
+		if prompt != last_prompt:
+			last_prompt = prompt
+			status_changed.emit(prompt)
+	elif nearby_property_index >= 0:
+		var property_item: Dictionary = property_portfolio[nearby_property_index]
+		var prompt := "%s L%d | RENT $%d READY [R] | IMPROVE [V]" % [properties[nearby_property_index]["name"], int(property_item["level"]) + 1, int(property_item["rent_collected"])] if bool(property_item["owned"]) else "PROPERTY: %s | BUY $%d [P]" % [properties[nearby_property_index]["name"], properties[nearby_property_index]["price"]]
 		if prompt != last_prompt:
 			last_prompt = prompt
 			status_changed.emit(prompt)
@@ -177,9 +237,15 @@ func _process(delta: float) -> void:
 			status_changed.emit("")
 
 func _unhandled_input(event: InputEvent) -> void:
-	if nearby_index < 0 or not event is InputEventKey or not event.pressed or event.echo:
+	if (nearby_index < 0 and nearby_property_index < 0) or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
+		KEY_P:
+			purchase_property(nearby_property_index)
+		KEY_R:
+			collect_property_rent(nearby_property_index)
+		KEY_V:
+			upgrade_property(nearby_property_index)
 		KEY_B:
 			purchase(nearby_index)
 		KEY_U:
@@ -192,6 +258,57 @@ func _unhandled_input(event: InputEvent) -> void:
 			restock(nearby_index)
 		KEY_K:
 			start_delivery(nearby_index)
+
+func purchase_property(index: int) -> void:
+	if index < 0 or index >= properties.size():
+		return
+	var item: Dictionary = property_portfolio[index]
+	if bool(item["owned"]):
+		status_changed.emit("YOU ALREADY OWN THIS PROPERTY")
+		return
+	if not _spend(int(properties[index]["price"])):
+		return
+	item["owned"] = true
+	property_portfolio[index] = item
+	_refresh_property_markers()
+	portfolio_changed.emit(get_portfolio_save())
+	status_changed.emit("%s PURCHASED — RENT $%d / SEC" % [properties[index]["name"], properties[index]["rent"]])
+
+func upgrade_property(index: int) -> void:
+	if index < 0 or index >= properties.size():
+		return
+	var item: Dictionary = property_portfolio[index]
+	if not bool(item["owned"]):
+		status_changed.emit("BUY THIS PROPERTY FIRST")
+		return
+	var level := int(item["level"])
+	if level >= 3:
+		status_changed.emit("PROPERTY IS FULLY IMPROVED")
+		return
+	var cost := int(properties[index]["upgrade"]) * (level + 1)
+	if not _spend(cost):
+		return
+	item["level"] = level + 1
+	property_portfolio[index] = item
+	portfolio_changed.emit(get_portfolio_save())
+	status_changed.emit("%s IMPROVED — RENT INCREASED 25%%" % properties[index]["name"])
+
+func collect_property_rent(index: int) -> void:
+	if index < 0 or index >= properties.size():
+		return
+	var item: Dictionary = property_portfolio[index]
+	if not bool(item["owned"]):
+		status_changed.emit("YOU DO NOT OWN THIS PROPERTY")
+		return
+	var amount := int(item["rent_collected"])
+	if amount <= 0:
+		status_changed.emit("NO RENT IS READY YET")
+		return
+	item["rent_collected"] = 0
+	property_portfolio[index] = item
+	cash_changed.emit(amount)
+	portfolio_changed.emit(get_portfolio_save())
+	status_changed.emit("RENT COLLECTED — $%d" % amount)
 
 func purchase(index: int) -> void:
 	if index < 0 or index >= businesses.size():
@@ -326,6 +443,15 @@ func get_summary() -> String:
 	var owned := 0
 	var income := 0
 	var stored := 0
+	var owned_properties := 0
+	var rental_income := 0
+	var rent_ready := 0
+	for i in range(properties.size()):
+		var property_item: Dictionary = property_portfolio[i]
+		if bool(property_item["owned"]):
+			owned_properties += 1
+			rental_income += int(round(float(properties[i]["rent"]) * (1.0 + float(int(property_item["level"])) * 0.25)))
+			rent_ready += int(property_item["rent_collected"])
 	for i in range(businesses.size()):
 		var item: Dictionary = portfolio[str(i)]
 		if bool(item["owned"]):
@@ -333,7 +459,15 @@ func get_summary() -> String:
 			income += int(round(float(int(businesses[i]["income"]) * (1 + int(item["level"]))) * lerpf(0.35, 1.0, float(item.get("stock", 100.0)) / 100.0) * (1.0 + float(int(item.get("staff", 0))) * 0.08) * lerpf(0.55, 1.15, float(item.get("reputation", 50.0)) / 100.0) * clampf(float(item.get("demand", 1.0)), 0.5, 1.5) * (market_event_multiplier if market_event_index == i and market_event_remaining > 0.0 else 1.0)))
 			stored += int(item["collected"])
 	var event_text := " | MARKET: %s" % market_event_title if market_event_remaining > 0.0 and market_event_index >= 0 else ""
-	return "BUSINESSES %d/%d | INCOME $%d/SEC | READY $%d%s" % [owned, businesses.size(), income, stored, event_text]
+	return "BUSINESSES %d/%d | INCOME $%d/SEC | READY $%d | PROPERTIES %d/%d | RENT $%d/SEC | RENT READY $%d%s" % [owned, businesses.size(), income, stored, owned_properties, properties.size(), rental_income, rent_ready, event_text]
+
+func _refresh_property_markers() -> void:
+	for i in range(property_markers.size()):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.12, 0.85, 0.62) if bool(property_portfolio[i]["owned"]) else Color(0.35, 0.72, 1.0)
+		material.emission_enabled = true
+		material.emission = material.albedo_color
+		property_markers[i].material_override = material
 
 func _refresh_markers() -> void:
 	for i in range(owned_markers.size()):
