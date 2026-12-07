@@ -28,6 +28,40 @@ const HEIST_MISSIONS := [
 	{"name":"The False Exit","chapter":"THE INDUSTRIAL WAR","target":Vector3(760,0,-260),"escape":Vector3(920,0,-80),"reward":6800,"brief":"A contractor is moving evidence before dawn. Break into the depot, recover the transfer drive and reach the extraction point."},
 	{"name":"Hale's Emergency Vault","chapter":"THE LAST EMPIRE","target":Vector3(980,0,-620),"escape":Vector3(1120,0,-440),"reward":9000,"brief":"The final account is hidden in Hale's airport vault. Recover the account book and escape before his network can close the route."}
 ]
+const CHAPTER_BRIEFINGS := [
+	[
+		{"speaker":"MAYA","line":"The northside freight crews are using the same hidden dispatch channel. Find the person coordinating their routes."},
+		{"speaker":"PLAYER","line":"I'll trace the shipments back to whoever is giving the orders."}
+	],
+	[
+		{"speaker":"MAYA","line":"Hale's contractors have started moving their records. We need proof before the files disappear."},
+		{"speaker":"PLAYER","line":"I'll get the records and find out who is protecting him."}
+	],
+	[
+		{"speaker":"MAYA","line":"The airport is becoming the centre of this operation. Every shipment points to a larger network."},
+		{"speaker":"PLAYER","line":"Then I'll follow the manifests until we reach the people behind it."}
+	],
+	[
+		{"speaker":"MAYA","line":"The waterfront crews are fighting over the same accounts. Use the conflict to find a way inside."},
+		{"speaker":"PLAYER","line":"I'll keep the factions busy while we secure the evidence."}
+	],
+	[
+		{"speaker":"MAYA","line":"Someone is using the stadium events to move money unnoticed. Watch the service entrances."},
+		{"speaker":"PLAYER","line":"I'll follow the money, not the crowd."}
+	],
+	[
+		{"speaker":"MAYA","line":"The university connection looks legitimate on paper. The payments say otherwise."},
+		{"speaker":"PLAYER","line":"I'll find the person signing off on those transfers."}
+	],
+	[
+		{"speaker":"MAYA","line":"The city is under pressure, and Hale is using the confusion to erase his trail."},
+		{"speaker":"PLAYER","line":"We have come too far to let him disappear now."}
+	],
+	[
+		{"speaker":"MAYA","line":"The last pieces point to Hale's inner circle. This is where the loose ends finally meet."},
+		{"speaker":"PLAYER","line":"Let's finish the investigation and bring the whole operation down."}
+	]
+]
 const OPENING_DIALOGUE := [
 	[
 		{"speaker":"MAYA","line":"Ubaid, that meeting was a setup. The street is about to get crowded."},
@@ -120,7 +154,7 @@ const OPENING_DIALOGUE := [
 		{"speaker":"MAYA","line":"Recover the emergency funds from the old market. Then we can expose the whole network."}
 	],
 	[
-		{"speaker":"MAYA","line":"The dockside accounts is the key to the next stage. Your lead is DOCKSIDE Midnight Evidence."},
+		{"speaker":"MAYA","line":"The dockside accounts are the key to the next stage. Your lead is DOCKSIDE Midnight Evidence."},
 		{"speaker":"PLAYER","line":"I'll get into the car and move now."},
 		{"speaker":"MAYA","line":"The route is marked. Get moving before their security team arrives."}
 	],
@@ -510,7 +544,7 @@ const OPENING_DIALOGUE := [
 		{"speaker":"DR. SEN","line":"Bring back the money. Every payment helps us trace the people above Hale."}
 	],
 	[
-		{"speaker":"MAYA","line":"The city's emergency contracts is the key to the next stage. Your lead is CIVIC Broken Witness."},
+		{"speaker":"MAYA","line":"The city's emergency contracts are the key to the next stage. Your lead is CIVIC Broken Witness."},
 		{"speaker":"PLAYER","line":"I'll drive there and secure the evidence."},
 		{"speaker":"MAYA","line":"Keep your phone on. The next instruction will depend on what you find."}
 	],
@@ -1199,6 +1233,13 @@ func _begin_opening_dialogue() -> void:
 		dialogue_active = true
 		var heist: Dictionary = HEIST_MISSIONS[mission_index - 18]
 		dialogue_changed.emit("MAYA", "%s. Choose your approach: 1 — QUIET ENTRY (clean escape bonus); 2 — FORCE ENTRY (higher risk, larger payout)." % str(heist["brief"]), true, 1, 1)
+		return
+	if mission_index >= 21 and mission_index % 12 == 0:
+		var chapter_index := clampi(int(mission_index / 12), 0, CHAPTER_BRIEFINGS.size() - 1)
+		dialogue_lines = CHAPTER_BRIEFINGS[chapter_index]
+		dialogue_cursor = 0
+		dialogue_active = true
+		_emit_current_dialogue()
 		return
 	if mission_index >= OPENING_DIALOGUE.size():
 		dialogue_active = false
