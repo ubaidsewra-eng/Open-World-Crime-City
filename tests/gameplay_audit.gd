@@ -26,6 +26,19 @@ func _run_audit() -> void:
 		_fail("Owned business could not start a delivery")
 		return
 	manager.purchase(1)
+	manager.purchase_property(0)
+	manager.upgrade_property(0)
+	if not bool(manager.property_portfolio[0]["owned"]) or int(manager.property_portfolio[0]["level"]) != 1:
+		_fail("Property purchase and improvement did not update ownership state")
+		return
+	manager._process(1.0)
+	if int(manager.property_portfolio[0]["rent_collected"]) <= 0:
+		_fail("Owned property did not accrue rental income")
+		return
+	manager.collect_property_rent(0)
+	if int(manager.property_portfolio[0]["rent_collected"]) != 0:
+		_fail("Property rent collection did not clear the stored rent")
+		return
 	if not latest_portfolio.has("_active_delivery") or latest_portfolio["_active_delivery"].is_empty():
 		_fail("A later business transaction discarded the active delivery save data")
 		return
@@ -64,6 +77,12 @@ func _run_audit() -> void:
 		return
 	if int(restored.portfolio["0"]["collected"]) != int(latest_portfolio["0"]["collected"]):
 		_fail("Collected business income changed during save restoration")
+		return
+	if restored.property_portfolio.size() != restored.properties.size() or not bool(restored.property_portfolio[0]["owned"]):
+		_fail("Property ownership did not survive save restoration")
+		return
+	if int(restored.property_portfolio[0]["level"]) != 1:
+		_fail("Property improvement level did not survive save restoration")
 		return
 	if int(restored.market_event_index) != 0 or not is_equal_approx(float(restored.market_event_multiplier), 1.5):
 		_fail("Active market event did not survive portfolio restoration")
