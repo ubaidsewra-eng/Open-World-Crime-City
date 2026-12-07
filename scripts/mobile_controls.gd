@@ -63,7 +63,9 @@ var held_actions: Array[String] = []
 var look_area: Control
 var action_buttons: Dictionary = {}
 var driving_buttons: Array[Button] = []
+var motorcycle_buttons: Array[Button] = []
 var driving_mode := false
+var vehicle_kind := "car"
 
 func _ready() -> void:
 	layer = 20
@@ -130,7 +132,13 @@ func _build_overlay() -> void:
 	_add_driving_button("AUTO/M", "transmission_toggle", Vector2(-72, -374), Vector2(66, 30))
 	_add_driving_button("PARK", "parking_brake", Vector2(-208, -408), Vector2(64, 30))
 	_add_driving_button("LIMIT", "speed_limiter", Vector2(-140, -408), Vector2(64, 30))
+	_add_motorcycle_button("LEAN L", "move_left", Vector2(-310, -224), Vector2(88, 62))
+	_add_motorcycle_button("LEAN R", "move_right", Vector2(-310, -148), Vector2(88, 62))
+	_add_motorcycle_button("MOTO GAS", "move_forward", Vector2(-310, -300), Vector2(88, 62))
+	_add_motorcycle_button("MOTO BRAKE", "move_back", Vector2(-310, -72), Vector2(88, 62))
+	_add_motorcycle_button("MOTO BOOST", "nitro", Vector2(-310, -380), Vector2(88, 62))
 	set_driving(false)
+	set_vehicle_kind("car")
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -171,13 +179,23 @@ func _add_driving_button(caption: String, action: String, offset: Vector2, butto
 	overlay.add_child(button)
 	driving_buttons.append(button)
 
+
+func _add_motorcycle_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
+	_add_driving_button(caption, action, offset, button_size)
+	motorcycle_buttons.append(driving_buttons[driving_buttons.size() - 1])
+
+func set_vehicle_kind(kind: String) -> void:
+	vehicle_kind = kind.to_lower()
+	for button in motorcycle_buttons:
+		button.visible = driving_mode and vehicle_kind == "motorcycle"
+
 func set_driving(value: bool) -> void:
 	driving_mode = value
 	for action in action_buttons:
 		var button: Button = action_buttons[action]
 		button.visible = not value or action == "interact"
 	for button in driving_buttons:
-		button.visible = value
+		button.visible = value and (not motorcycle_buttons.has(button) or vehicle_kind == "motorcycle")
 
 func _on_look_delta(value: Vector2) -> void:
 	look_delta.emit(value)
