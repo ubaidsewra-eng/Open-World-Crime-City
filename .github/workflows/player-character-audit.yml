@@ -6,6 +6,7 @@ on:
       - 'feature/player-character-department'
     paths:
       - 'scripts/player.gd'
+      - 'scripts/player_skeleton_rig.gd'
       - 'scripts/world.gd'
       - 'scripts/player_shop_interactable.gd'
       - 'scripts/mobile_controls.gd'
