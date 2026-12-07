@@ -71,7 +71,6 @@ var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
 var sprint_recovery_lockout := 0.0
-var last_reported_stamina := 100
 var movement_state := "idle"
 var current_interaction_target: Node
 var interaction_range := 3.0

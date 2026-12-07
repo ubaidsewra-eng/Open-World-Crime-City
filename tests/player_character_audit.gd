@@ -1,5 +1,15 @@
 extends SceneTree
 
+class TestInteractable extends Node3D:
+	var interacted := false
+
+	func get_interaction_prompt() -> String:
+		return "OPEN"
+
+	func interact(_player: Node) -> void:
+		interacted = true
+
+
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 
 func _initialize() -> void:
@@ -24,10 +34,29 @@ func _run_audit() -> void:
 		_fail("Character appearance data is incomplete")
 		return
 	var custom_color := Color(0.8, 0.1, 0.25)
-	player.apply_customization({"shirt": custom_color}, false)
+	player.apply_customization({"shirt": custom_color}, true)
 	if player.get_customization_data()["shirt"] != custom_color:
 		_fail("Custom clothing colour did not apply")
 		return
+
+	var restored_player = PLAYER_SCRIPT.new()
+	root.add_child(restored_player)
+	await process_frame
+	if restored_player.get_customization_data()["shirt"] != custom_color:
+		_fail("Saved character appearance did not load for a new player instance")
+		return
+
+	var interactable := TestInteractable.new()
+	interactable.position = Vector3(0.0, 0.0, 1.0)
+	interactable.add_to_group("player_interactables")
+	root.add_child(interactable)
+	if player._find_nearest_interactable() != interactable:
+		_fail("Nearby interactable was not detected")
+		return
+	if not player._try_interact_with_target() or not interactable.interacted:
+		_fail("Nearby interactable did not receive the player interaction")
+		return
+
 	if player.stamina < 0.0 or player.stamina > 100.0:
 		_fail("Initial stamina is outside the supported range")
 		return
@@ -37,12 +66,12 @@ func _run_audit() -> void:
 	if player.player_body_mesh == null or player.camera_pivot == null:
 		_fail("Player visual or camera hierarchy failed to initialize")
 		return
-	if player.apply_character_preset("street") != true:
+	if not player.apply_character_preset("street"):
 		_fail("Street preset could not be restored")
 		return
 
 	print("PLAYER CHARACTER AUDIT PASSED")
-	print("Verified: player initialization, visual hierarchy, appearance data, five presets, custom colour application, and invalid-preset rejection.")
+	print("Verified: player initialization, visual hierarchy, five appearance presets, custom colour application, profile persistence, invalid-preset rejection, and nearby interaction.")
 	quit(0)
 
 func _fail(message: String) -> void:
