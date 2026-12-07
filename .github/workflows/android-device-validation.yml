@@ -1,0 +1,95 @@
+name: Android debug APK and emulator smoke test
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'assets/**'
+      - '.github/workflows/android-device-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out game source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Set up Godot 4.3 and Android export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Create temporary CI debug signing key
+        run: |
+          mkdir -p "$HOME/.android" build/android
+          keytool -genkeypair -v             -keystore "$HOME/.android/debug.keystore"             -storepass android             -alias androiddebugkey             -keypass android             -keyalg RSA -keysize 2048 -validity 10000             -dname "CN=Android Debug,O=CI,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Import project and validate scripts
+        run: godot --headless --editor --path . --quit
+
+      - name: Export ARM64 Android debug APK
+        run: godot --headless --path . --export-debug "Android Debug" build/android/OpenWorldCrimeCity-debug.apk
+
+      - name: Verify APK package metadata
+        run: |
+          test -s build/android/OpenWorldCrimeCity-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/android/OpenWorldCrimeCity-debug.apk | grep "package: name='com.ubaidmalik.openworldcrimecity'"
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenWorldCrimeCity-Android-debug
+          path: build/android/OpenWorldCrimeCity-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  emulator-install:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: OpenWorldCrimeCity-Android-debug
+          path: build/android
+
+      - name: Boot Android emulator and install game
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install build/android/OpenWorldCrimeCity-debug.apk
+            adb shell monkey -p com.ubaidmalik.openworldcrimecity 1
+            sleep 20
+            adb shell dumpsys activity activities | grep -q com.ubaidmalik.openworldcrimecity
+            adb logcat -d -t 3000 > android-emulator-log.txt
+            if grep -E "FATAL EXCEPTION|SIGSEGV|Godot Engine:.*ERROR" android-emulator-log.txt; then
+              echo "Android emulator reported a startup crash."
+              exit 1
+            fi
