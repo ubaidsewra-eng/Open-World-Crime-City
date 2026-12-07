@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name CityVehicle
 
+const VISUAL_ASSET_LOADER = preload("res://scripts/visual_asset_loader.gd")
+
 @export var acceleration := 18.0
 @export var max_speed := 28.0
 @export var steering_speed := 1.8
@@ -46,6 +48,11 @@ var wheel_ground_rays: Array[RayCast3D] = []
 var front_wheel_nodes: Array[MeshInstance3D] = []
 var body_visual: MeshInstance3D
 var cabin_visual: MeshInstance3D
+var front_crumple_panel: MeshInstance3D
+var rear_crumple_panel: MeshInstance3D
+var front_damage_ratio := 0.0
+var rear_damage_ratio := 0.0
+var imported_vehicle_model: Node3D
 var cockpit_steering_wheel: MeshInstance3D
 var cockpit_readout: Label3D
 var door_pivots: Array[Node3D] = []
@@ -154,6 +161,8 @@ func _ready() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+	front_crumple_panel = _create_crumple_panel("FrontCrumplePanel", Vector3(1.86, 0.22, 0.22), Vector3(0, 0.42, -1.96), paint)
+	rear_crumple_panel = _create_crumple_panel("RearCrumplePanel", Vector3(1.86, 0.22, 0.22), Vector3(0, 0.42, 1.96), paint)
 	if is_supercar:
 		cabin_mesh.size = Vector3(1.42, 0.48, 1.35)
 		cabin.position = Vector3(0, 1.18, -0.12)
@@ -377,6 +386,7 @@ func _ready() -> void:
 	camera.position = Vector3(0, 3.4, 7.5)
 	camera.rotation_degrees.x = -17
 	camera_pivot.add_child(camera)
+	_load_optional_vehicle_model()
 
 
 func _add_supercar_piece(piece_name: String, piece_size: Vector3, piece_position: Vector3, material: Material) -> MeshInstance3D:
@@ -911,6 +921,10 @@ func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> 
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
+	if current_speed >= 0.0:
+		front_damage_ratio = clampf(front_damage_ratio + float(amount) / 150.0, 0.0, 1.0)
+	else:
+		rear_damage_ratio = clampf(rear_damage_ratio + float(amount) / 150.0, 0.0, 1.0)
 	_update_damage_deformation()
 	if damage_smoke:
 		damage_smoke.emitting = health < 55
@@ -933,6 +947,39 @@ func _update_damage_deformation() -> void:
 	if cabin_visual:
 		var cabin_damage := 1.0 - float(health) / 100.0
 		cabin_visual.scale = Vector3(1.0 - cabin_damage * 0.025, 1.0 - cabin_damage * 0.045, 1.0 - cabin_damage * 0.025)
+	if front_crumple_panel:
+		front_crumple_panel.scale.z = 1.0 - front_damage_ratio * 0.62
+		front_crumple_panel.position.z = -1.96 + front_damage_ratio * 0.19
+		front_crumple_panel.rotation.x = front_damage_ratio * 0.16
+	if rear_crumple_panel:
+		rear_crumple_panel.scale.z = 1.0 - rear_damage_ratio * 0.62
+		rear_crumple_panel.position.z = 1.96 - rear_damage_ratio * 0.19
+		rear_crumple_panel.rotation.x = -rear_damage_ratio * 0.16
+
+
+func _create_crumple_panel(panel_name: String, panel_size: Vector3, panel_position: Vector3, material: Material) -> MeshInstance3D:
+	var panel := MeshInstance3D.new()
+	panel.name = panel_name
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = panel_size
+	panel.mesh = panel_mesh
+	panel.position = panel_position
+	panel.material_override = material
+	add_child(panel)
+	return panel
+
+
+func _load_optional_vehicle_model() -> void:
+	var asset_name := "supercar" if is_supercar else ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]
+	var asset_path := "res://assets/vehicles/%s.glb" % asset_name
+	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, 1.65)
+	if imported_vehicle_model:
+		# Imported chassis replaces the block body; procedural wheels and controls remain active.
+		if body_visual:
+			body_visual.visible = false
+		if cabin_visual:
+			cabin_visual.visible = false
+
 
 func set_weather(mode: int) -> void:
 	weather_mode = clampi(mode, 0, 2)
@@ -945,6 +992,8 @@ func set_headlights(enabled: bool) -> void:
 
 func repair() -> void:
 	health = 100
+	front_damage_ratio = 0.0
+	rear_damage_ratio = 0.0
 	_update_damage_deformation()
 	tyre_condition = 100.0
 	engine_temperature = 35.0
