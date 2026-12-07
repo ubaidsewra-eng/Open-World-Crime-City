@@ -26,8 +26,8 @@ func _run_audit() -> void:
 		_fail("Owned business could not start a delivery")
 		return
 	manager.purchase(1)
-	if manager.businesses.size() < 18:
-		_fail("Expanded city storefront network was not registered")
+	if manager.businesses.size() < 906:
+		_fail("All 900 city storefront facades were not registered as businesses")
 		return
 	manager.purchase(6)
 	if not bool(manager.portfolio["6"]["owned"]):
