@@ -7,6 +7,7 @@ class_name CityVehicle
 @export var paint_color := Color(0.8, 0.08, 0.035)
 @export var vehicle_label := "SPORTS CAR"
 @export var is_supercar := false
+@export var is_heavy_truck := false
 @export_enum("Compact", "Sedan", "Sports", "SUV", "Off-road") var handling_profile := 2
 var profile_damage_factor := 1.0
 var current_speed := 0.0
@@ -108,6 +109,18 @@ signal vehicle_destroyed
 
 func _ready() -> void:
 	_apply_handling_profile()
+	if is_heavy_truck:
+		vehicle_label = "HEAVY HAULER"
+		max_speed = minf(max_speed, 18.0)
+		acceleration = minf(acceleration, 11.0)
+		steering_speed = 1.15
+		steering_response = 4.2
+		lateral_grip = 11.5
+		brake_strength = 43.0
+		handbrake_grip = 2.0
+		profile_damage_factor = 0.72
+		rolling_resistance = 3.8
+		tyre_condition = 100.0
 	stock_max_speed = max_speed
 	if is_supercar:
 		speed_limiter_available = false
@@ -126,16 +139,16 @@ func _ready() -> void:
 	name = vehicle_label.replace(" ", "")
 	add_to_group("drivable_vehicles")
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.0, 1.0, 4.0)
+	shape.size = Vector3(2.65, 1.5, 6.0) if is_heavy_truck else Vector3(2.0, 1.0, 4.0)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
-	collision.position.y = 0.65
+	collision.position.y = 0.82 if is_heavy_truck else 0.65
 	add_child(collision)
 	var car_mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(2.0, 0.8, 4.0)
+	box.size = Vector3(2.6, 1.15, 5.8) if is_heavy_truck else Vector3(2.0, 0.8, 4.0)
 	car_mesh.mesh = box
-	car_mesh.position.y = 0.65
+	car_mesh.position.y = 0.82 if is_heavy_truck else 0.65
 	body_visual = car_mesh
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
@@ -145,9 +158,9 @@ func _ready() -> void:
 	add_child(car_mesh)
 	var cabin := MeshInstance3D.new()
 	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.55, 0.65, 1.8)
+	cabin_mesh.size = Vector3(2.15, 1.05, 2.15) if is_heavy_truck else Vector3(1.55, 0.65, 1.8)
 	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0, 1.25, -0.15)
+	cabin.position = Vector3(0, 1.85, -1.35) if is_heavy_truck else Vector3(0, 1.25, -0.15)
 	cabin_visual = cabin
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.08, 0.16, 0.2, 0.8)
@@ -218,13 +231,13 @@ func _ready() -> void:
 			wheel_mesh.height = 0.22
 			wheel.mesh = wheel_mesh
 			wheel.rotation_degrees.z = 90
-			wheel.position = Vector3(side * 1.02, 0.43, axle * 1.25)
+			wheel.position = Vector3(side * 1.32, 0.55, axle * 1.92) if is_heavy_truck else Vector3(side * 1.02, 0.43, axle * 1.25)
 			wheel.material_override = wheel_mat
 			add_child(wheel)
 			wheel_nodes.append(wheel)
 			var ground_ray := RayCast3D.new()
-			ground_ray.position = Vector3(side * 1.02, 0.55, axle * 1.25)
-			ground_ray.target_position = Vector3(0.0, -0.9, 0.0)
+			ground_ray.position = Vector3(side * 1.32, 0.68, axle * 1.92) if is_heavy_truck else Vector3(side * 1.02, 0.55, axle * 1.25)
+			ground_ray.target_position = Vector3(0.0, -1.15, 0.0) if is_heavy_truck else Vector3(0.0, -0.9, 0.0)
 			ground_ray.enabled = true
 			ground_ray.exclude_parent = true
 			add_child(ground_ray)
