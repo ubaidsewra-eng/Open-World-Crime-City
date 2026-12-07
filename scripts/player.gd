@@ -91,7 +91,10 @@ var character_customization: Dictionary = {
 	"shirt": Color(0.12, 0.34, 0.72),
 	"pants": Color(0.075, 0.09, 0.12),
 	"skin": Color(0.68, 0.47, 0.34),
-	"hair": Color(0.025, 0.03, 0.04)
+	"hair": Color(0.025, 0.03, 0.04),
+	"eyes": Color(0.018, 0.022, 0.028),
+	"footwear": Color(0.025, 0.03, 0.04),
+	"belt": Color(0.08, 0.085, 0.095)
 }
 
 func _ready() -> void:
@@ -393,9 +396,12 @@ func _build_character_visuals() -> void:
 	var shirt := _character_material(character_customization["shirt"], 0.0)
 	var pants := _character_material(character_customization["pants"], 0.0)
 	var skin := _character_material(character_customization["skin"], 0.0)
-	var shoes := _character_material(character_customization["hair"], 0.15)
-	hit_flash_materials = [jacket, shirt, pants, skin, shoes]
-	character_materials = {"jacket": jacket, "shirt": shirt, "pants": pants, "skin": skin, "hair": shoes}
+	var shoes := _character_material(character_customization["footwear"], 0.15)
+	var hair_material := _character_material(character_customization["hair"], 0.0)
+	var eyes_material := _character_material(character_customization["eyes"], 0.0)
+	var belt_material := _character_material(character_customization["belt"], 0.35)
+	hit_flash_materials = [jacket, shirt, pants, skin, shoes, hair_material, eyes_material, belt_material]
+	character_materials = {"jacket": jacket, "shirt": shirt, "pants": pants, "skin": skin, "hair": hair_material, "eyes": eyes_material, "footwear": shoes, "belt": belt_material}
 	torso_visual = MeshInstance3D.new()
 	torso_visual.name = "Torso"
 	var torso_mesh := CapsuleMesh.new()
@@ -425,7 +431,6 @@ func _build_character_visuals() -> void:
 	head.mesh = head_mesh
 	head.material_override = skin
 	head_visual.add_child(head)
-	var eye_material := _character_material(Color(0.018, 0.022, 0.028), 0.0)
 	for side in [-1.0, 1.0]:
 		var eye := MeshInstance3D.new()
 		var eye_mesh := SphereMesh.new()
@@ -433,7 +438,7 @@ func _build_character_visuals() -> void:
 		eye_mesh.height = 0.045
 		eye.mesh = eye_mesh
 		eye.position = Vector3(side * 0.065, 0.015, -0.153)
-		eye.material_override = eye_material
+		eye.material_override = eyes_material
 		head_visual.add_child(eye)
 	var nose := MeshInstance3D.new()
 	var nose_mesh := SphereMesh.new()
@@ -451,7 +456,7 @@ func _build_character_visuals() -> void:
 	hair_mesh.height = 0.18
 	hair.mesh = hair_mesh
 	hair.position = Vector3(0, 0.11, 0.015)
-	hair.material_override = shoes
+	hair.material_override = hair_material
 	head_visual.add_child(hair)
 
 	left_leg_pivot = _make_limb_pivot(Vector3(-0.145, -0.18, 0), 0.115, 0.68, pants)
@@ -480,7 +485,7 @@ func _build_character_visuals() -> void:
 	belt_mesh.size = Vector3(0.43, 0.09, 0.29)
 	belt.mesh = belt_mesh
 	belt.position.y = -0.25
-	belt.material_override = shoes
+	belt.material_override = belt_material
 	player_body_mesh.add_child(belt)
 
 func _on_customization_colors_requested(colors: Dictionary) -> void:
@@ -501,7 +506,7 @@ func get_customization_data() -> Dictionary:
 
 
 func apply_customization(data: Dictionary, persist: bool = true) -> void:
-	var allowed := ["jacket", "shirt", "pants", "skin", "hair"]
+	var allowed := ["jacket", "shirt", "pants", "skin", "hair", "eyes", "footwear", "belt"]
 	for key in allowed:
 		if data.has(key) and data[key] is Color:
 			character_customization[key] = data[key]
