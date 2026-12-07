@@ -23,10 +23,11 @@ const MISSION_NAMES := [
 	"Pressure Point", "The Last Safe Route", "A New Arrangement"
 ]
 const MISSION_TYPES := ["ENTER_CAR", "DRIVE_DISTANCE", "DRIVE_TO", "ESCAPE_POLICE", "ON_FOOT", "COLLECT_CASH"]
+const HEIST_CAMPAIGN_INDICES := [18, 54, 102]
 const HEIST_MISSIONS := [
 	{"name":"The Dockside Ledger","chapter":"DOCKSIDE DEBTS","target":Vector3(440,0,-440),"escape":Vector3(560,0,-300),"reward":5200,"brief":"A ledger inside the dockside records office can expose Hale's payment network. Choose an approach, reach the office on foot, secure the ledger and escape."},
 	{"name":"The False Exit","chapter":"THE INDUSTRIAL WAR","target":Vector3(760,0,-260),"escape":Vector3(920,0,-80),"reward":6800,"brief":"A contractor is moving evidence before dawn. Break into the depot, recover the transfer drive and reach the extraction point."},
-	{"name":"Hale's Emergency Vault","chapter":"THE LAST EMPIRE","target":Vector3(980,0,-620),"escape":Vector3(1120,0,-440),"reward":9000,"brief":"The final account is hidden in Hale's airport vault. Recover the account book and escape before his network can close the route."}
+	{"name":"Hale's Emergency Vault","chapter":"THE CITY UNDER FIRE","target":Vector3(1050,0,1110),"escape":Vector3(1180,0,1180),"reward":9000,"brief":"Hale has moved his emergency accounts into a fortified city vault. Recover the account book and escape before his network can close the route."}
 ]
 const CHAPTER_BRIEFINGS := [
 	[
@@ -906,13 +907,16 @@ func _build_campaign() -> void:
 			mission_titles.append("%02d. %s — %s" % [i + 1, CHAPTERS[chapter], MISSION_NAMES[chapter_mission]])
 		targets.append(point)
 	for heist_index in range(HEIST_MISSIONS.size()):
-		var campaign_index := 18 + heist_index
+		var campaign_index: int = HEIST_CAMPAIGN_INDICES[heist_index]
 		var heist: Dictionary = HEIST_MISSIONS[heist_index]
 		mission_titles[campaign_index] = "%02d. %s — %s" % [campaign_index + 1, heist["chapter"], heist["name"]]
 		targets[campaign_index] = heist["target"]
 
+func _heist_index_for_mission(index: int) -> int:
+	return HEIST_CAMPAIGN_INDICES.find(index)
+
 func _objective_type() -> String:
-	if mission_index >= 18 and mission_index < 18 + HEIST_MISSIONS.size():
+	if _heist_index_for_mission(mission_index) >= 0:
 		return "HEIST"
 	if mission_index < AUTHORED_OPENING_MISSIONS.size():
 		return str(AUTHORED_OPENING_MISSIONS[mission_index]["type"])
@@ -1051,7 +1055,7 @@ func _record_mission_result(completed_index: int, stars: int, optional_complete:
 	var records: Dictionary = campaign_stats.get("mission_records", {})
 	var key := str(completed_index + 1)
 	var record: Dictionary = records.get(key, {})
-	if completed_index >= 18 and completed_index < 18 + HEIST_MISSIONS.size():
+	if _heist_index_for_mission(completed_index) >= 0:
 		record["last_route"] = heist_route
 	record["completions"] = int(record.get("completions", 0)) + 1
 	record["attempts"] = int(record.get("attempts", 0)) + mission_attempts
@@ -1227,11 +1231,12 @@ func _reset_objective_tracking() -> void:
 	mission_last_car_health = mission_start_car_health
 
 func _begin_opening_dialogue() -> void:
-	if mission_index >= 18 and mission_index < 18 + HEIST_MISSIONS.size():
+	var heist_index := _heist_index_for_mission(mission_index)
+	if heist_index >= 0:
 		heist_route = "STEALTH"
 		heist_choice_pending = true
 		dialogue_active = true
-		var heist: Dictionary = HEIST_MISSIONS[mission_index - 18]
+		var heist: Dictionary = HEIST_MISSIONS[heist_index]
 		dialogue_changed.emit("MAYA", "%s. Choose your approach: 1 — QUIET ENTRY (clean escape bonus); 2 — FORCE ENTRY (higher risk, larger payout)." % str(heist["brief"]), true, 1, 1)
 		return
 	if mission_index >= 21 and mission_index % 12 == 0:
@@ -1265,7 +1270,7 @@ func _emit_current_dialogue() -> void:
 	)
 
 func _heist_escape_target() -> Vector3:
-	return HEIST_MISSIONS[mission_index - 18]["escape"]
+	return HEIST_MISSIONS[_heist_index_for_mission(mission_index)]["escape"]
 
 func _choose_heist_route(route: String) -> void:
 	if not heist_choice_pending or route not in ["STEALTH", "LOUD"]:
@@ -1338,8 +1343,9 @@ func _advance() -> void:
 	var optional_complete := _optional_objective_complete()
 	var stars := 3 if mission_attempts == 1 and optional_complete else (2 if mission_attempts <= 2 else 1)
 	var base_payout := 150 + (completed_index + 1) * 35
-	if completed_index >= 18 and completed_index < 18 + HEIST_MISSIONS.size():
-		base_payout = int(HEIST_MISSIONS[completed_index - 18]["reward"])
+	var heist_index := _heist_index_for_mission(completed_index)
+	if heist_index >= 0:
+		base_payout = int(HEIST_MISSIONS[heist_index]["reward"])
 		if heist_route == "LOUD":
 			base_payout += 1200
 	elif completed_index < AUTHORED_OPENING_MISSIONS.size():
@@ -1376,7 +1382,7 @@ func _advance() -> void:
 
 func _progress_text() -> String:
 	if _objective_type() == "HEIST":
-		var heist: Dictionary = HEIST_MISSIONS[mission_index - 18]
+		var heist: Dictionary = HEIST_MISSIONS[_heist_index_for_mission(mission_index)]
 		match heist_phase:
 			0:
 				return str(heist["brief"]) + "\nOBJECTIVE: Choose an approach, leave your vehicle and reach the marked entrance on foot."
