@@ -41,6 +41,9 @@ jobs:
       - name: Audit achievement milestones and persistence
         run: godot --headless --path . --script res://tests/achievement_audit.gd
 
+      - name: Audit side job career progression
+        run: godot --headless --path . --script res://tests/side_job_career_audit.gd
+
       - name: Audit mission checkpoint recovery
         run: godot --headless --path . --script res://tests/mission_checkpoint_audit.gd
 
