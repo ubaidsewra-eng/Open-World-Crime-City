@@ -19,7 +19,7 @@ func _run_audit() -> void:
 	manager.player = player
 	root.add_child(manager)
 
-	_expect(manager.jobs.size() >= 20, "Expected at least 20 authored side jobs")
+	_expect(manager.jobs.size() >= 32, "Expected at least 32 authored side jobs")
 	for i in range(manager.jobs.size()):
 		var job: Dictionary = manager.jobs[i]
 		_expect(job.has("name") and not str(job["name"]).is_empty(), "Job %d has no name" % i)

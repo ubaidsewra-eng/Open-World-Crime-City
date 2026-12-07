@@ -36,7 +36,20 @@ var jobs := [
 	{"name":"VIP SECURITY CONVOY","start":Vector3(0,0,-560),"route":[Vector3(220,0,-440),Vector3(420,0,-260),Vector3(620,0,-80),Vector3(780,0,120)],"time":210.0,"reward":900},
 	{"name":"GENERATOR PARTS EMERGENCY","start":Vector3(560,0,560),"route":[Vector3(420,0,420),Vector3(220,0,260),Vector3(40,0,80)],"time":150.0,"reward":700},
 	{"name":"COASTLINE TOUR CIRCUIT","start":Vector3(-1180,0,0),"route":[Vector3(-1120,0,260),Vector3(-980,0,520),Vector3(-760,0,760),Vector3(-520,0,920)],"time":220.0,"reward":950},
-	{"name":"INDUSTRIAL PARTS CIRCUIT","start":Vector3(1180,0,0),"route":[Vector3(1000,0,120),Vector3(820,0,300),Vector3(620,0,460),Vector3(420,0,620)],"time":205.0,"reward":875}
+	{"name":"INDUSTRIAL PARTS CIRCUIT","start":Vector3(1180,0,0),"route":[Vector3(1000,0,120),Vector3(820,0,300),Vector3(620,0,460),Vector3(420,0,620)],"time":205.0,"reward":875},
+	{"name":"OLD TOWN PARCEL CIRCUIT","start":Vector3(-420,0,420),"route":[Vector3(-260,0,300),Vector3(-80,0,180),Vector3(120,0,40),Vector3(300,0,-120)],"time":175.0 ,"reward":820},
+	{"name":"RIVERSIDE FLOOD RELIEF","start":Vector3(900,0,900),"route":[Vector3(760,0,760),Vector3(580,0,620),Vector3(380,0,460),Vector3(180,0,300)],"time":205.0 ,"reward":920},
+	{"name":"NORTH GATE FOOD SUPPLY","start":Vector3(-900,0,-700),"route":[Vector3(-760,0,-560),Vector3(-560,0,-380),Vector3(-360,0,-220)],"time":165.0 ,"reward":760},
+	{"name":"EASTERN POWER GRID PATROL","start":Vector3(1000,0,500),"route":[Vector3(820,0,420),Vector3(640,0,300),Vector3(460,0,160),Vector3(280,0,20)],"time":190.0 ,"reward":880},
+	{"name":"SOUTH COAST FERRY TRANSFER","start":Vector3(-1100,0,600),"route":[Vector3(-920,0,720),Vector3(-720,0,840),Vector3(-500,0,960)],"time":180.0 ,"reward":840},
+	{"name":"CENTRAL BANK DOCUMENT RUN","start":Vector3(180,0,-180),"route":[Vector3(340,0,-320),Vector3(520,0,-460),Vector3(700,0,-620)],"time":155.0 ,"reward":790},
+	{"name":"QUARRY NIGHT MECHANIC","start":Vector3(1260,0,1040),"route":[Vector3(1100,0,900),Vector3(920,0,760),Vector3(740,0,600)],"time":175.0 ,"reward":860},
+	{"name":"WESTERN RAIL CREW RELAY","start":Vector3(-1260,0,200),"route":[Vector3(-1080,0,80),Vector3(-900,0,-80),Vector3(-700,0,-240),Vector3(-500,0,-400)],"time":200.0 ,"reward":900},
+	{"name":"STADIUM EVENT LOGISTICS","start":Vector3(300,0,1120),"route":[Vector3(420,0,960),Vector3(560,0,800),Vector3(700,0,640)],"time":170.0 ,"reward":830},
+	{"name":"FOREST FIRE WATCH","start":Vector3(-1320,0,-980),"route":[Vector3(-1020,0,-1040),Vector3(-860,0,-880),Vector3(-680,0,-700),Vector3(-500,0,-520)],"time":215.0 ,"reward":980},
+	{"name":"AIRPORT BAGGAGE RECOVERY","start":Vector3(1180,0,-980),"route":[Vector3(1020,0,-820),Vector3(860,0,-660),Vector3(700,0,-500)],"time":185.0 ,"reward":890},
+	{"name":"HARBOR TUG CREW SUPPORT","start":Vector3(-1180,0,1180),"route":[Vector3(-1000,0,1020),Vector3(-820,0,860),Vector3(-640,0,700),Vector3(-460,0,540)],"time":220.0,"reward":1025}
+
 ]
 
 func _ready() -> void:
