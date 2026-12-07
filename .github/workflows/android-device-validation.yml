@@ -1,6 +1,15 @@
 name: Android debug APK and emulator smoke test
 
 on:
+  push:
+    branches: [ feature/chat-12-android-device-validation ]
+    paths:
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'assets/**'
+      - '.github/workflows/android-device-validation.yml'
   pull_request:
     branches: [ main ]
     paths:
