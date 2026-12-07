@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name CityVehicle
 
+const VISUAL_ASSET_LOADER = preload("res://scripts/visual_asset_loader.gd")
+
 var vehicle_kind := "car"
 
 @export var acceleration := 18.0
@@ -48,6 +50,16 @@ var wheel_ground_rays: Array[RayCast3D] = []
 var front_wheel_nodes: Array[MeshInstance3D] = []
 var body_visual: MeshInstance3D
 var cabin_visual: MeshInstance3D
+var paint_surface_material: StandardMaterial3D
+var front_crumple_panel: MeshInstance3D
+var rear_crumple_panel: MeshInstance3D
+var front_damage_ratio := 0.0
+var rear_damage_ratio := 0.0
+var imported_vehicle_model: Node3D
+var imported_vehicle_wheels: Array[Node3D] = []
+var imported_front_wheel_nodes: Array[Node3D] = []
+var imported_vehicle_wheel_base_rotations: Dictionary = {}
+var imported_vehicle_wheel_spin: Dictionary = {}
 var cockpit_steering_wheel: MeshInstance3D
 var cockpit_readout: Label3D
 var door_pivots: Array[Node3D] = []
@@ -141,6 +153,7 @@ func _ready() -> void:
 	body_visual = car_mesh
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
+	paint_surface_material = paint
 	paint.metallic = 0.55
 	paint.roughness = 0.28
 	car_mesh.material_override = paint
@@ -156,6 +169,8 @@ func _ready() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+	front_crumple_panel = _create_crumple_panel("FrontCrumplePanel", Vector3(1.86, 0.22, 0.22), Vector3(0, 0.42, -1.96), paint)
+	rear_crumple_panel = _create_crumple_panel("RearCrumplePanel", Vector3(1.86, 0.22, 0.22), Vector3(0, 0.42, 1.96), paint)
 	if is_supercar:
 		cabin_mesh.size = Vector3(1.42, 0.48, 1.35)
 		cabin.position = Vector3(0, 1.18, -0.12)
@@ -379,6 +394,7 @@ func _ready() -> void:
 	camera.position = Vector3(0, 3.4, 7.5)
 	camera.rotation_degrees.x = -17
 	camera_pivot.add_child(camera)
+	_load_optional_vehicle_model()
 
 
 func _add_supercar_piece(piece_name: String, piece_size: Vector3, piece_position: Vector3, material: Material) -> MeshInstance3D:
@@ -763,6 +779,14 @@ func _physics_process(delta: float) -> void:
 		reverse_lamp_right.visible = current_speed < -0.5
 	for wheel in wheel_nodes:
 		wheel.rotate_x(current_speed * delta / 0.43)
+	for imported_wheel in imported_vehicle_wheels:
+		if not is_instance_valid(imported_wheel):
+			continue
+		var base_rotation: Vector3 = imported_vehicle_wheel_base_rotations.get(imported_wheel, imported_wheel.rotation)
+		var spin_angle: float = float(imported_vehicle_wheel_spin.get(imported_wheel, 0.0)) + current_speed * delta / 0.43
+		imported_vehicle_wheel_spin[imported_wheel] = spin_angle
+		var steering_angle := -steering_input * 0.42 if imported_front_wheel_nodes.has(imported_wheel) else 0.0
+		imported_wheel.rotation = Vector3(base_rotation.x + spin_angle, base_rotation.y + steering_angle, base_rotation.z)
 	for wheel in front_wheel_nodes:
 		wheel.rotation.y = -steering_input * 0.42
 	if cockpit_steering_wheel:
@@ -913,6 +937,10 @@ func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> 
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
+	if current_speed >= 0.0:
+		front_damage_ratio = clampf(front_damage_ratio + float(amount) / 150.0, 0.0, 1.0)
+	else:
+		rear_damage_ratio = clampf(rear_damage_ratio + float(amount) / 150.0, 0.0, 1.0)
 	_update_damage_deformation()
 	if damage_smoke:
 		damage_smoke.emitting = health < 55
@@ -924,6 +952,8 @@ func take_damage(amount: int) -> void:
 			exit_vehicle()
 			global_position += Vector3(0, 0.5, 0)
 		health = 100
+		front_damage_ratio = 0.0
+		rear_damage_ratio = 0.0
 		_update_damage_deformation()
 		vehicle_health_changed.emit(health)
 
@@ -935,9 +965,118 @@ func _update_damage_deformation() -> void:
 	if cabin_visual:
 		var cabin_damage := 1.0 - float(health) / 100.0
 		cabin_visual.scale = Vector3(1.0 - cabin_damage * 0.025, 1.0 - cabin_damage * 0.045, 1.0 - cabin_damage * 0.025)
+	if front_crumple_panel:
+		front_crumple_panel.scale.z = 1.0 - front_damage_ratio * 0.62
+		front_crumple_panel.position.z = -1.96 + front_damage_ratio * 0.19
+		front_crumple_panel.rotation.x = front_damage_ratio * 0.16
+	if rear_crumple_panel:
+		rear_crumple_panel.scale.z = 1.0 - rear_damage_ratio * 0.62
+		rear_crumple_panel.position.z = 1.96 - rear_damage_ratio * 0.19
+		rear_crumple_panel.rotation.x = -rear_damage_ratio * 0.16
+
+
+func _create_crumple_panel(panel_name: String, panel_size: Vector3, panel_position: Vector3, material: Material) -> MeshInstance3D:
+	var panel := MeshInstance3D.new()
+	panel.name = panel_name
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = panel_size
+	panel.mesh = panel_mesh
+	panel.position = panel_position
+	panel.material_override = material
+	add_child(panel)
+	return panel
+
+
+func _load_optional_vehicle_model() -> void:
+	var label_lower := vehicle_label.to_lower()
+	var asset_path := ""
+	var target_height := 1.65
+	if is_supercar:
+		asset_path = "res://assets/vehicles/supercar.glb"
+	elif label_lower.contains("motorcycle") or label_lower.contains("bike"):
+		asset_path = "res://assets/vehicles/street-motorcycle.glb"
+		target_height = 1.35
+	elif label_lower.contains("truck") or label_lower.contains("pickup"):
+		asset_path = "res://assets/vehicles/extended-cab-pickup.glb"
+		target_height = 1.9
+	elif label_lower.contains("sports"):
+		asset_path = "res://assets/vehicles/white-sports-car-with-rear-wing.glb"
+		target_height = 1.5
+	else:
+		var asset_name: String = ["compact", "sedan", "sports", "suv", "offroad"][clampi(handling_profile, 0, 4)]
+		asset_path = "res://assets/vehicles/%s.glb" % asset_name
+	if not ResourceLoader.exists(asset_path):
+		return
+	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, target_height)
+	if imported_vehicle_model:
+		# Imported GLBs supply their own body and wheel meshes. Keep the vehicle's
+		# gameplay collision, camera, raycasts, particles and audio; hide duplicate
+		# procedural visual accessories.
+		for child in get_children():
+			if child == imported_vehicle_model or child is CollisionShape3D or child is RayCast3D or child == camera_pivot:
+				continue
+			if child is VisualInstance3D or door_pivots.has(child):
+				(child as Node3D).visible = false
+		imported_vehicle_wheels.clear()
+		imported_front_wheel_nodes.clear()
+		imported_vehicle_wheel_base_rotations.clear()
+		imported_vehicle_wheel_spin.clear()
+		for node in imported_vehicle_model.find_children("*", "Node3D", true, false):
+			var node_name := node.name.to_lower()
+			if node_name.contains("wheel") or node_name.contains("tyre"):
+				var imported_wheel := node as Node3D
+				imported_vehicle_wheels.append(imported_wheel)
+				imported_vehicle_wheel_base_rotations[imported_wheel] = imported_wheel.rotation
+				imported_vehicle_wheel_spin[imported_wheel] = 0.0
+				if node_name.contains("front") or node_name.contains("_fl") or node_name.contains("_fr"):
+					imported_front_wheel_nodes.append(imported_wheel)
+		if imported_vehicle_wheels.is_empty():
+			push_warning("Imported vehicle has no named wheel nodes; keeping procedural wheels visible: " + asset_path)
+		else:
+			for wheel in wheel_nodes:
+				wheel.visible = false
+			_fit_imported_vehicle_collision()
+
+
+func _fit_imported_vehicle_collision() -> void:
+	if imported_vehicle_model == null:
+		return
+	var collision := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision == null or not (collision.shape is BoxShape3D):
+		return
+	var min_bound := Vector3(INF, INF, INF)
+	var max_bound := Vector3(-INF, -INF, -INF)
+	var inverse_vehicle := global_transform.affine_inverse()
+	for node in imported_vehicle_model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		var bounds := mesh_node.mesh.get_aabb()
+		var relative := inverse_vehicle * mesh_node.global_transform
+		for corner_index in range(8):
+			var corner := bounds.position + Vector3(
+				bounds.size.x if corner_index & 1 else 0.0,
+				bounds.size.y if corner_index & 2 else 0.0,
+				bounds.size.z if corner_index & 4 else 0.0
+			)
+			var point := relative * corner
+			min_bound = min_bound.min(point)
+			max_bound = max_bound.max(point)
+	if min_bound.x == INF:
+		return
+	var fitted_size := max_bound - min_bound + Vector3(0.16, 0.12, 0.2)
+	if fitted_size.x < 0.35 or fitted_size.y < 0.5 or fitted_size.z < 0.7:
+		push_warning("Imported vehicle bounds are too small for automatic collision fitting.")
+		return
+	(collision.shape as BoxShape3D).size = fitted_size
+	collision.position = (min_bound + max_bound) * 0.5
+
 
 func set_weather(mode: int) -> void:
 	weather_mode = clampi(mode, 0, 2)
+	if paint_surface_material:
+		paint_surface_material.roughness = [0.28, 0.38, 0.16][weather_mode]
+		paint_surface_material.metallic = 0.55 if weather_mode != 2 else 0.68
 
 func set_headlights(enabled: bool) -> void:
 	if headlight_left:
@@ -947,6 +1086,8 @@ func set_headlights(enabled: bool) -> void:
 
 func repair() -> void:
 	health = 100
+	front_damage_ratio = 0.0
+	rear_damage_ratio = 0.0
 	_update_damage_deformation()
 	tyre_condition = 100.0
 	engine_temperature = 35.0
@@ -967,7 +1108,13 @@ func repaint(color: Color) -> void:
 	if body:
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = color
+		paint_surface_material = paint
 		paint.metallic = 0.55
+		paint.roughness = [0.28, 0.38, 0.16][weather_mode]
+		if front_crumple_panel:
+			front_crumple_panel.material_override = paint
+		if rear_crumple_panel:
+			rear_crumple_panel.material_override = paint
 		paint.roughness = 0.28
 		body.material_override = paint
 

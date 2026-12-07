@@ -2,6 +2,7 @@ extends CharacterBody3D
 class_name CityPlayer
 
 const MOBILE_CONTROLS_SCRIPT = preload("res://scripts/mobile_controls.gd")
+const VISUAL_ASSET_LOADER = preload("res://scripts/visual_asset_loader.gd")
 
 signal health_changed(value: int)
 signal player_died
@@ -56,6 +57,12 @@ var player_collider: CollisionShape3D
 var player_body_mesh: Node3D
 var crouching := false
 var movement_animation_time := 0.0
+var attack_animation_timer := 0.0
+var hit_reaction_timer := 0.0
+var combo_window_timer := 0.0
+var combo_step := 0
+var procedural_character_root: Node3D
+var shot_recoil_timer := 0.0
 var landing_bob := 0.0
 var was_on_floor := true
 var body_home_y := 0.9
@@ -66,6 +73,11 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
+var imported_character_model: Node3D
+var imported_character_animation: AnimationPlayer
+var imported_character_skeleton: Skeleton3D
+var imported_character_bones: Dictionary = {}
+var imported_character_base_rotations: Dictionary = {}
 
 func _ready() -> void:
 	name = "Player"
@@ -87,6 +99,7 @@ func _ready() -> void:
 	body_home_y = 0.9
 	add_child(body_root)
 	_build_character_visuals()
+	_load_imported_character_model()
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.55, 0)
@@ -126,6 +139,12 @@ func _physics_process(delta: float) -> void:
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	attack_animation_timer = maxf(0.0, attack_animation_timer - delta)
+	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
+	combo_window_timer = maxf(0.0, combo_window_timer - delta)
+	if combo_window_timer <= 0.0:
+		combo_step = 0
+	shot_recoil_timer = maxf(0.0, shot_recoil_timer - delta)
 	if not active:
 		return
 
@@ -262,6 +281,12 @@ func _update_movement_presentation(delta: float) -> void:
 	if grounded and horizontal_speed > 0.5:
 		lean_target = -clampf(horizontal_speed / sprint_speed, 0.0, 1.0) * 0.07
 	player_body_mesh.rotation.z = lerp_angle(player_body_mesh.rotation.z, lean_target, minf(1.0, delta * 9.0))
+	var body_pitch := 0.0
+	if attack_animation_timer > 0.0:
+		body_pitch = -sin(clampf(1.0 - attack_animation_timer / 0.42, 0.0, 1.0) * PI) * 0.10
+	if hit_reaction_timer > 0.0:
+		body_pitch = maxf(body_pitch, (hit_reaction_timer / 0.28) * 0.16)
+	player_body_mesh.rotation.x = lerpf(player_body_mesh.rotation.x, body_pitch, minf(1.0, delta * 15.0))
 	var limb_swing := stride * movement_ratio * (0.48 if not crouching else 0.18)
 	if not grounded:
 		limb_swing = -0.18
@@ -270,16 +295,185 @@ func _update_movement_presentation(delta: float) -> void:
 	if left_leg_pivot:
 		left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, limb_swing, minf(1.0, delta * 14.0))
 		right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, -limb_swing, minf(1.0, delta * 14.0))
-		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, -limb_swing * 0.72, minf(1.0, delta * 12.0))
-		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, limb_swing * 0.72, minf(1.0, delta * 12.0))
+		var left_arm_target := -limb_swing * 0.72
+		var right_arm_target := limb_swing * 0.72
+		if attack_animation_timer > 0.0:
+			var attack_phase := 1.0 - attack_animation_timer / 0.42
+			var punch_arc := sin(clampf(attack_phase, 0.0, 1.0) * PI)
+			if combo_step == 1:
+				left_arm_target += punch_arc * 1.4
+				right_arm_target -= punch_arc * 0.25
+			elif combo_step == 2:
+				right_arm_target += punch_arc * 1.25
+				left_arm_target -= punch_arc * 0.9
+			else:
+				right_arm_target += punch_arc * 1.45
+				left_arm_target -= punch_arc * 0.32
+		if hit_reaction_timer > 0.0:
+			var hit_pose := hit_reaction_timer / 0.28
+			left_arm_target -= hit_pose * 0.48
+			right_arm_target -= hit_pose * 0.48
+		elif shot_recoil_timer > 0.0:
+			var recoil_strength := shot_recoil_timer / 0.13
+			right_arm_target += recoil_strength * 0.38
+			left_arm_target -= recoil_strength * 0.08
+		left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, left_arm_target, minf(1.0, delta * 18.0))
+		right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, right_arm_target, minf(1.0, delta * 20.0))
 	var camera_bob := bob_amount * 0.45 - landing_bob * 0.35
 	camera_pivot.position.y = lerpf(camera_pivot.position.y, camera_home_y + camera_bob, minf(1.0, delta * 10.0))
 	if weapon_model:
 		var weapon_bob := bob_amount * 0.65
 		weapon_model.position.y = lerpf(weapon_model.position.y, weapon_home_position.y + weapon_bob, minf(1.0, delta * 12.0))
+	_update_imported_character_animation(horizontal_speed, grounded, delta)
+
+
+func _load_imported_character_model() -> void:
+	var candidate_paths := [
+		"res://assets/characters/player.glb",
+		"res://assets/characters/Business_Male_01.glb"
+	]
+	for candidate_path in candidate_paths:
+		if not ResourceLoader.exists(candidate_path):
+			continue
+		var candidate := VISUAL_ASSET_LOADER.attach_optional_model(player_body_mesh, candidate_path, null, 1.8)
+		if candidate == null:
+			continue
+		var candidate_animation := VISUAL_ASSET_LOADER.find_animation_player(candidate)
+		var skeleton_nodes := candidate.find_children("*", "Skeleton3D", true, false)
+		var candidate_skeleton: Skeleton3D = skeleton_nodes[0] as Skeleton3D if not skeleton_nodes.is_empty() else null
+		if candidate_animation == null and candidate_skeleton == null:
+			candidate.queue_free()
+			push_warning("Character GLB has neither animation clips nor a humanoid skeleton; keeping procedural player: " + candidate_path)
+			continue
+		imported_character_model = candidate
+		imported_character_animation = candidate_animation
+		imported_character_skeleton = candidate_skeleton
+		if imported_character_skeleton:
+			_cache_imported_character_bones()
+		if imported_character_animation == null and imported_character_bones.is_empty():
+			candidate.queue_free()
+			imported_character_model = null
+			imported_character_skeleton = null
+			push_warning("Character skeleton has no supported humanoid limb names; keeping procedural player: " + candidate_path)
+			continue
+		if procedural_character_root:
+			procedural_character_root.visible = false
+		return
+
+
+func _cache_imported_character_bones() -> void:
+	imported_character_bones.clear()
+	imported_character_base_rotations.clear()
+	if imported_character_skeleton == null:
+		return
+	var supported_bones := [
+		"Bip01 L Thigh", "Bip01 R Thigh",
+		"Bip01 L Calf", "Bip01 R Calf",
+		"Bip01 L UpperArm", "Bip01 R UpperArm",
+		"Bip01 L Forearm", "Bip01 R Forearm",
+		"Bip01 Spine2"
+	]
+	for bone_name in supported_bones:
+		var bone_index := imported_character_skeleton.find_bone(bone_name)
+		if bone_index >= 0:
+			imported_character_bones[bone_name] = bone_index
+			imported_character_base_rotations[bone_name] = imported_character_skeleton.get_bone_pose_rotation(bone_index)
+
+
+func _set_imported_bone_pose(bone_name: String, axis: Vector3, angle: float) -> void:
+	if imported_character_skeleton == null or not imported_character_bones.has(bone_name):
+		return
+	var bone_index: int = imported_character_bones[bone_name]
+	var base_rotation: Quaternion = imported_character_base_rotations[bone_name]
+	var pose_delta := Quaternion(axis.normalized(), angle)
+	imported_character_skeleton.set_bone_pose_rotation(bone_index, base_rotation * pose_delta)
+
+
+func _update_imported_character_animation(horizontal_speed: float, grounded: bool, delta: float) -> void:
+	if imported_character_animation:
+		var requested := "idle"
+		if hit_reaction_timer > 0.0:
+			requested = "hit"
+		elif attack_animation_timer > 0.0:
+			requested = "attack"
+		elif shot_recoil_timer > 0.0:
+			requested = "shoot"
+		elif not grounded:
+			requested = "jump"
+		elif crouching:
+			requested = "crouch"
+		elif horizontal_speed > sprint_speed * 0.72:
+			requested = "run"
+		elif horizontal_speed > 0.25:
+			requested = "walk"
+		VISUAL_ASSET_LOADER.play_matching_animation(imported_character_animation, requested, "idle")
+		return
+	if imported_character_skeleton == null:
+		return
+	# The supplied MIT-licensed Business_Male_01 rig has no embedded clips.
+	# Drive its humanoid bones procedurally using the same state as the player controller.
+	var move_ratio := clampf(horizontal_speed / maxf(0.1, sprint_speed), 0.0, 1.0)
+	var gait_speed := 5.0 + move_ratio * 7.5
+	var gait_phase := float(Time.get_ticks_msec()) * 0.001 * gait_speed
+	var swing := sin(gait_phase) * move_ratio * (0.55 if horizontal_speed < sprint_speed * 0.72 else 0.9)
+	var left_leg := swing
+	var right_leg := -swing
+	var left_arm := -swing * 0.72
+	var right_arm := swing * 0.72
+	var left_knee := maxf(0.0, -swing) * 0.72
+	var right_knee := maxf(0.0, swing) * 0.72
+	if not grounded:
+		left_leg = -0.28
+		right_leg = 0.38
+		left_arm = -0.72
+		right_arm = -0.72
+		left_knee = 0.28
+		right_knee = 0.28
+	if crouching:
+		left_leg = -0.52
+		right_leg = -0.52
+		left_knee = 0.95
+		right_knee = 0.95
+		left_arm = -0.25
+		right_arm = -0.25
+	if attack_animation_timer > 0.0:
+		var attack_phase := 1.0 - attack_animation_timer / 0.42
+		var punch := sin(clampf(attack_phase, 0.0, 1.0) * PI)
+		right_arm += punch * 1.25
+		left_arm -= punch * 0.28
+	if shot_recoil_timer > 0.0:
+		right_arm += (shot_recoil_timer / 0.13) * 0.32
+	if hit_reaction_timer > 0.0:
+		var hit_pose := hit_reaction_timer / 0.28
+		left_arm -= hit_pose * 0.45
+		right_arm -= hit_pose * 0.45
+	var blend := clampf(delta * 14.0, 0.0, 1.0)
+	for pose in [
+		["Bip01 L Thigh", Vector3.RIGHT, left_leg],
+		["Bip01 R Thigh", Vector3.RIGHT, right_leg],
+		["Bip01 L Calf", Vector3.RIGHT, left_knee],
+		["Bip01 R Calf", Vector3.RIGHT, right_knee],
+		["Bip01 L UpperArm", Vector3.RIGHT, left_arm],
+		["Bip01 R UpperArm", Vector3.RIGHT, right_arm],
+		["Bip01 L Forearm", Vector3.RIGHT, -0.12 if shot_recoil_timer > 0.0 else 0.0],
+		["Bip01 R Forearm", Vector3.RIGHT, 0.18 if shot_recoil_timer > 0.0 else 0.0],
+		["Bip01 Spine2", Vector3.RIGHT, -0.08 if horizontal_speed > 0.3 else 0.0]
+	]:
+		var bone_name: String = pose[0]
+		var target_angle: float = pose[2]
+		if imported_character_bones.has(bone_name):
+			var bone_index: int = imported_character_bones[bone_name]
+			var base_rotation: Quaternion = imported_character_base_rotations[bone_name]
+			var current_rotation := imported_character_skeleton.get_bone_pose_rotation(bone_index)
+			var axis: Vector3 = pose[1]
+			var target_rotation := base_rotation * Quaternion(axis.normalized(), target_angle)
+			imported_character_skeleton.set_bone_pose_rotation(bone_index, current_rotation.slerp(target_rotation, blend))
 
 
 func _build_character_visuals() -> void:
+	procedural_character_root = Node3D.new()
+	procedural_character_root.name = "ProceduralCharacterFallback"
+	player_body_mesh.add_child(procedural_character_root)
 	var jacket := _character_material(Color(0.055, 0.12, 0.24), 0.05)
 	var shirt := _character_material(Color(0.12, 0.34, 0.72), 0.0)
 	var pants := _character_material(Color(0.075, 0.09, 0.12), 0.0)
@@ -292,7 +486,7 @@ func _build_character_visuals() -> void:
 	torso.mesh = torso_mesh
 	torso.position.y = 0.12
 	torso.material_override = jacket
-	player_body_mesh.add_child(torso)
+	procedural_character_root.add_child(torso)
 
 	var chest := MeshInstance3D.new()
 	var chest_mesh := BoxMesh.new()
@@ -300,7 +494,7 @@ func _build_character_visuals() -> void:
 	chest.mesh = chest_mesh
 	chest.position = Vector3(0, 0.25, -0.015)
 	chest.material_override = shirt
-	player_body_mesh.add_child(chest)
+	procedural_character_root.add_child(chest)
 
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
@@ -309,7 +503,7 @@ func _build_character_visuals() -> void:
 	head.mesh = head_mesh
 	head.position.y = 0.68
 	head.material_override = skin
-	player_body_mesh.add_child(head)
+	procedural_character_root.add_child(head)
 
 	var hair := MeshInstance3D.new()
 	var hair_mesh := SphereMesh.new()
@@ -318,16 +512,16 @@ func _build_character_visuals() -> void:
 	hair.mesh = hair_mesh
 	hair.position = Vector3(0, 0.79, 0.015)
 	hair.material_override = shoes
-	player_body_mesh.add_child(hair)
+	procedural_character_root.add_child(hair)
 
 	left_leg_pivot = _make_limb_pivot(Vector3(-0.145, -0.18, 0), 0.115, 0.68, pants)
 	right_leg_pivot = _make_limb_pivot(Vector3(0.145, -0.18, 0), 0.115, 0.68, pants)
-	player_body_mesh.add_child(left_leg_pivot)
-	player_body_mesh.add_child(right_leg_pivot)
+	procedural_character_root.add_child(left_leg_pivot)
+	procedural_character_root.add_child(right_leg_pivot)
 	left_arm_pivot = _make_limb_pivot(Vector3(-0.34, 0.38, 0), 0.095, 0.62, jacket)
 	right_arm_pivot = _make_limb_pivot(Vector3(0.34, 0.38, 0), 0.095, 0.62, jacket)
-	player_body_mesh.add_child(left_arm_pivot)
-	player_body_mesh.add_child(right_arm_pivot)
+	procedural_character_root.add_child(left_arm_pivot)
+	procedural_character_root.add_child(right_arm_pivot)
 
 	var left_hand := MeshInstance3D.new()
 	var hand_mesh := SphereMesh.new()
@@ -345,7 +539,7 @@ func _build_character_visuals() -> void:
 	belt.mesh = belt_mesh
 	belt.position.y = -0.25
 	belt.material_override = shoes
-	player_body_mesh.add_child(belt)
+	procedural_character_root.add_child(belt)
 
 func _make_limb_pivot(origin: Vector3, radius: float, length: float, material: Material) -> Node3D:
 	var pivot := Node3D.new()
@@ -380,6 +574,7 @@ func take_damage(amount: int) -> void:
 		return
 	health = maxi(0, health - amount)
 	damage_lock = 0.7
+	hit_reaction_timer = 0.28
 	health_changed.emit(health)
 	if health == 0:
 		player_died.emit()
@@ -391,6 +586,12 @@ func attack() -> void:
 	if attack_cooldown > 0.0 or not active:
 		return
 	attack_cooldown = 0.55
+	if combo_window_timer <= 0.0:
+		combo_step = 0
+	else:
+		combo_step = (combo_step + 1) % 3
+	combo_window_timer = 0.82
+	attack_animation_timer = 0.42
 	var start := global_position + Vector3.UP * 1.0
 	var finish := start - global_transform.basis.z * 2.8
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
@@ -405,6 +606,7 @@ func shoot() -> void:
 	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
 		return
 	shoot_cooldown = weapon_fire_delay[weapon_index]
+	shot_recoil_timer = 0.13
 	ammo -= 1
 	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)

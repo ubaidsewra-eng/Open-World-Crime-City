@@ -26,6 +26,7 @@ const WORLD_MAP_SCRIPT = preload("res://scripts/world_map.gd")
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const WORLD_ACTIVITIES_SCRIPT = preload("res://scripts/world_activities.gd")
 const FACTION_SCRIPT = preload("res://scripts/faction_manager.gd")
+const ENVIRONMENT_VISUALS_SCRIPT = preload("res://scripts/environment_visuals.gd")
 const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
@@ -102,6 +103,9 @@ var saved_speed_upgrade := 0
 var saved_handling_upgrade := 0
 var world_environment: Environment
 var sky_material: ProceduralSkyMaterial
+var city_window_material: StandardMaterial3D
+var asphalt_material: ShaderMaterial
+var asphalt_weather_cache := -1
 var rain_particles: CPUParticles3D
 var weather_mode := 0
 var weather_label: Label
@@ -146,6 +150,9 @@ func _process(delta: float) -> void:
 	if save_writer:
 		save_writer.poll()
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
+	if asphalt_material and asphalt_weather_cache != weather_mode:
+		asphalt_weather_cache = weather_mode
+		asphalt_material.set_shader_parameter("wetness", [0.0, 0.16, 0.82][clampi(weather_mode, 0, 2)])
 	save_timer += delta
 	if save_timer >= 30.0:
 		save_timer = 0.0
@@ -335,6 +342,10 @@ func _ready() -> void:
 	_build_safehouse_and_bank()
 	_build_city_interiors()
 	_build_weather_system()
+	var graphics_director := preload("res://scripts/graphics_director.gd").new()
+	graphics_director.name = "GraphicsDirector"
+	add_child(graphics_director)
+	graphics_director.configure(self)
 	fleet_manager = FLEET_MANAGER_SCRIPT.new() as CityFleetManager
 	fleet_manager.name = "FleetManager"
 	add_child(fleet_manager)
@@ -350,6 +361,10 @@ func _ready() -> void:
 	_spawn_world_pickup(Vector3(78, 0.8, 18), "health")
 	_spawn_world_pickup(Vector3(-78, 0.8, 78), "ammo")
 	_spawn_player()
+	var environment_visuals := ENVIRONMENT_VISUALS_SCRIPT.new()
+	environment_visuals.name = "EnvironmentVisuals"
+	add_child(environment_visuals)
+	environment_visuals.configure(self)
 	_start_businesses()
 	_spawn_city_life()
 	_spawn_traffic_and_cash()
@@ -387,6 +402,7 @@ func _build_environment() -> void:
 	sun.light_energy = 1.15
 	add_child(sun)
 	var ground := MeshInstance3D.new()
+	ground.name = "WorldGround"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3200, 3200)
 	ground.mesh = plane
@@ -405,7 +421,8 @@ func _build_environment() -> void:
 	add_child(ground_body)
 
 func _build_city() -> void:
-	var road_mat := _material(Color(0.075, 0.085, 0.095))
+	asphalt_material = ENVIRONMENT_VISUALS_SCRIPT.make_asphalt_material()
+	var road_mat := asphalt_material
 	var line_mat := _material(Color(0.92, 0.82, 0.35))
 	# Expand the playable road grid from 9x9 to 15x15 intersections.
 	for i in range(-15, 16):
@@ -421,6 +438,10 @@ func _build_city() -> void:
 		Color(0.34, 0.43, 0.5), Color(0.62, 0.68, 0.67),
 		Color(0.48, 0.39, 0.34), Color(0.42, 0.52, 0.48)
 	]
+	city_window_material = _material(Color(0.92, 0.68, 0.34))
+	city_window_material.emission_enabled = true
+	city_window_material.emission = Color(1.0, 0.48, 0.16)
+	city_window_material.emission_energy_multiplier = 0.08
 	for x in range(-15, 15):
 		for z in range(-15, 15):
 			if _is_special_city_plot(x, z):
@@ -429,12 +450,15 @@ func _build_city() -> void:
 			var h := rng.randf_range(8.0, 34.0)
 			var w := rng.randf_range(10.0, 17.0)
 			var d := rng.randf_range(10.0, 17.0)
-			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), _material(building_colors[rng.randi_range(0, building_colors.size() - 1)]))
+			var facade_material := _material(building_colors[rng.randi_range(0, building_colors.size() - 1)])
+			facade_material.roughness = rng.randf_range(0.48, 0.88)
+			facade_material.metallic = rng.randf_range(0.02, 0.2)
+			var building := _box(Vector3(w, h, d), center + Vector3(0, h * 0.5, 0), facade_material)
 			building.name = "CityBuilding"
 			_box(Vector3(w + 0.35, 0.35, d + 0.35), center + Vector3(0, h + 0.18, 0), _material(Color(0.18, 0.2, 0.23)))
 			for floor_i in range(1, int(h / 3.5)):
 				for side in [-1, 1]:
-					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), _material(Color(0.3, 0.62, 0.78)))
+					_box(Vector3(0.12, 1.1, 0.08), center + Vector3(side * (w * 0.5 + 0.07), floor_i * 3.3, 0), city_window_material)
 	# Extend street lamps along the expanded avenues.
 	for i in range(-15, 16):
 		for side in [-1, 1]:
