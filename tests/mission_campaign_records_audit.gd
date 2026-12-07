@@ -41,7 +41,7 @@ func _run_audit() -> void:
 		return
 	print("MISSION CAMPAIGN RECORDS AUDIT PASSED")
 	print("Verified: completion history, total attempts, best stars, fastest clear, and save-data restoration.")
-	manager.queue_free()
+	manager.free()
 	restored.free()
 	quit(0)
 
