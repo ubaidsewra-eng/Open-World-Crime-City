@@ -72,7 +72,13 @@ func _physics_process(delta: float) -> void:
 		siren_active = true
 		var offset := target.global_position - global_position
 		var flat := Vector3(offset.x, 0.0, offset.z)
-		var pursuit_point := target.global_position
+		# Aim slightly ahead of moving targets so cruisers intercept instead of
+		# steering forever toward the player's previous position.
+		var target_velocity := Vector3.ZERO
+		if target is CharacterBody3D:
+			target_velocity = (target as CharacterBody3D).velocity
+		var lead_time := clampf(flat.length() / maxf(speed + float(wanted_level), 1.0), 0.25, 1.15)
+		var pursuit_point := target.global_position + Vector3(target_velocity.x, 0.0, target_velocity.z) * lead_time
 		if flat.length() > 14.0 and response_slot > 0:
 			var target_right := target.global_transform.basis.x
 			var target_forward := -target.global_transform.basis.z
@@ -87,7 +93,8 @@ func _physics_process(delta: float) -> void:
 			var desired_yaw := atan2(-direction.x, -direction.z)
 			rotation.y = lerp_angle(rotation.y, desired_yaw, delta * (1.7 + wanted_level * 0.12))
 			var forward := -global_transform.basis.z
-			var chase_speed := speed + float(wanted_level) * 1.5
+			var distance_factor := clampf(flat.length() / 18.0, 0.48, 1.0)
+			var chase_speed := (speed + float(wanted_level) * 1.5) * distance_factor
 			velocity.x = move_toward(velocity.x, forward.x * chase_speed, 22.0 * delta)
 			velocity.z = move_toward(velocity.z, forward.z * chase_speed, 22.0 * delta)
 		elif attack_timer <= 0.0 and target.has_method("take_damage"):
