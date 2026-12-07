@@ -33,10 +33,10 @@ func _build_panel() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -260.0
-	panel.offset_top = -190.0
-	panel.offset_right = 260.0
-	panel.offset_bottom = 190.0
+	panel.offset_left = -310.0
+	panel.offset_top = -225.0
+	panel.offset_right = 310.0
+	panel.offset_bottom = 225.0
 	root_control.add_child(panel)
 
 	var layout := VBoxContainer.new()
@@ -50,7 +50,7 @@ func _build_panel() -> void:
 	layout.add_child(heading)
 
 	var subtitle := Label.new()
-	subtitle.text = "Choose a look or customize each colour"
+	subtitle.text = "Choose a preset or customize clothing, skin and details"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(subtitle)
 
@@ -69,7 +69,7 @@ func _build_panel() -> void:
 	layout.add_child(separator)
 
 	var colour_grid := GridContainer.new()
-	colour_grid.columns = 5
+	colour_grid.columns = 4
 	colour_grid.add_theme_constant_override("h_separation", 12)
 	colour_grid.add_theme_constant_override("v_separation", 8)
 	layout.add_child(colour_grid)
