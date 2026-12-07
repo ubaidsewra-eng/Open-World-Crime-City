@@ -23,6 +23,28 @@ func _run() -> void:
 	if bike == null or truck == null:
 		_fail("Owned motorcycle and truck could not be spawned")
 		return
+	if not truck.is_heavy_truck or truck.max_speed > 18.0 or truck.acceleration > 11.0:
+		_fail("Heavy truck handling profile was not applied")
+		return
+	var truck_collision := truck.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if truck_collision == null or not truck_collision.shape is BoxShape3D:
+		_fail("Heavy truck collision shape was not created")
+		return
+	var truck_dimensions: Vector3 = (truck_collision.shape as BoxShape3D).size
+	if truck_dimensions.x < 2.5 or truck_dimensions.y < 1.4 or truck_dimensions.z < 5.5:
+		_fail("Heavy truck chassis dimensions are too small")
+		return
+	var test_player: CityPlayer = preload("res://scripts/player.gd").new()
+	bike.enter_vehicle(test_player)
+	if bike.driver != test_player or test_player.active:
+		_fail("Motorcycle mount interaction failed")
+		return
+	bike.exit_vehicle()
+	truck.enter_vehicle(test_player)
+	if truck.driver != test_player or test_player.active:
+		_fail("Truck mount interaction failed")
+		return
+	truck.exit_vehicle()
 	if not bike.is_in_group("drivable_vehicles") or not truck.is_in_group("drivable_vehicles"):
 		_fail("Spawned vehicles did not join the existing player interaction group")
 		return
