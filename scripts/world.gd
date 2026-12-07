@@ -75,7 +75,7 @@ var world_clock := 0.25
 var service_message := ""
 var service_timer := 0.0
 var save_timer := 0.0
-var save_writer: RefCounted
+var save_writer
 var garage_position := Vector3(0, 0, 40)
 var paint_index := 0
 var paint_colors: Array[Color] = [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
