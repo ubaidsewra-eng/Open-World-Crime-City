@@ -181,7 +181,7 @@ func _format_route_distance(distance_metres: float) -> String:
 	if distance_metres < 0.0:
 		return "NO ROAD ROUTE"
 	if distance_metres >= 1000.0:
-		return "%.1f km" % (distance_metres / 1000.0)
+		return "%.1f km" % (roundf(distance_metres / 100.0) / 10.0)
 	return "%d m" % roundi(distance_metres)
 
 func _get_route_summary() -> String:
