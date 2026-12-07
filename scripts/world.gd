@@ -78,6 +78,7 @@ var world_clock := 0.25
 var service_message := ""
 var service_timer := 0.0
 var save_timer := 0.0
+var save_writer
 var garage_position := Vector3(0, 0, 40)
 var paint_index := 0
 var paint_colors: Array[Color] = [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
@@ -142,6 +143,8 @@ var bank_interior := Vector3(530, 0, 500)
 var regional_road_collision: StaticBody3D
 
 func _process(delta: float) -> void:
+	if save_writer:
+		save_writer.poll()
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
 	save_timer += delta
 	if save_timer >= 30.0:
@@ -307,6 +310,7 @@ func _process(delta: float) -> void:
 	_update_police_radio(delta)
 
 func _ready() -> void:
+	save_writer = preload("res://scripts/async_save_writer.gd").new()
 	_load_save()
 	_build_environment()
 	_build_city()
@@ -2242,15 +2246,15 @@ func _build_hud() -> void:
 	layer.add_child(ammo_label)
 	mission_label.add_theme_font_size_override("font_size", 16)
 	var mobile_scroll := ScrollContainer.new()
+	mobile_scroll.name = "ResponsiveMobileControls"
 	mobile_scroll.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	mobile_scroll.position = Vector2(-190, -365)
-	mobile_scroll.size = Vector2(180, 350)
 	mobile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mobile_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	layer.add_child(mobile_scroll)
 	var mobile := VBoxContainer.new()
-	mobile.custom_minimum_size = Vector2(164, 0)
 	mobile.add_theme_constant_override("separation", 4)
 	mobile_scroll.add_child(mobile)
+	get_viewport().size_changed.connect(_layout_mobile_scroll.bind(mobile_scroll, mobile))
 	_add_touch_button(mobile, "▲  FORWARD", "move_forward")
 	var row := HBoxContainer.new()
 	mobile.add_child(row)
@@ -2289,6 +2293,8 @@ func _build_hud() -> void:
 	_add_touch_button(mobile, "HANDLING UP", "upgrade_handling")
 	_add_touch_button(mobile, "PAINT", "paint_car")
 	_add_touch_button(mobile, "WEATHER", "weather")
+	_layout_mobile_scroll(mobile_scroll, mobile)
+	call_deferred("_layout_mobile_scroll", mobile_scroll, mobile)
 	_add_touch_button(mobile, "SAFEHOUSE", "safehouse")
 	_add_touch_button(mobile, "BANK +", "bank_deposit")
 	_add_touch_button(mobile, "BANK -", "bank_withdraw")
@@ -2371,9 +2377,40 @@ func _add_touch_button(parent: Node, caption: String, action: String) -> void:
 	button.text = caption
 	button.custom_minimum_size = Vector2(76, 42)
 	button.add_theme_font_size_override("font_size", 13)
+	button.set_meta("mobile_touch_action", action)
+	button.add_to_group("mobile_touch_buttons")
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	parent.add_child(button)
+
+
+func _layout_mobile_scroll(scroll: ScrollContainer, controls: VBoxContainer) -> void:
+	if not is_instance_valid(scroll) or not is_instance_valid(controls):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var compact := viewport_size.x < 760.0 or viewport_size.y < 520.0
+	var panel_width := clampf(viewport_size.x * (0.30 if compact else 0.22), 132.0, 190.0)
+	var panel_height := clampf(viewport_size.y * 0.48, 170.0, 350.0)
+	if viewport_size.y < 420.0:
+		panel_height = clampf(viewport_size.y * 0.55, 140.0, 220.0)
+	scroll.size = Vector2(panel_width, panel_height)
+	scroll.position = Vector2(-panel_width - 14.0, -panel_height - 14.0)
+	controls.custom_minimum_size.x = panel_width - 10.0
+	for child in controls.get_children():
+		if child is Button:
+			child.custom_minimum_size = Vector2(panel_width - 14.0, 38.0 if compact else 42.0)
+			child.add_theme_font_size_override("font_size", 11 if compact else 13)
+		elif child is HBoxContainer:
+			for button in child.get_children():
+				if button is Button:
+					button.custom_minimum_size = Vector2((panel_width - 24.0) * 0.5, 38.0 if compact else 42.0)
+					button.add_theme_font_size_override("font_size", 11 if compact else 13)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		for button in get_tree().get_nodes_in_group("mobile_touch_buttons"):
+			if button is Button and button.has_meta("mobile_touch_action"):
+				Input.action_release(str(button.get_meta("mobile_touch_action")))
 
 func _box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
@@ -3275,7 +3312,18 @@ func _save_game() -> void:
 		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
 		save.set_value("vehicle", "handling_upgrade", car.handling_upgrade_level)
 		save.set_value("vehicle", "paint_index", paint_index)
-	save.save("user://city_save.cfg")
+	var save_snapshot := save.encode_to_text()
+	if save_writer:
+		save_writer.request_save(ProjectSettings.globalize_path("user://city_save.cfg"), save_snapshot)
+	else:
+		var fallback := FileAccess.open("user://city_save.cfg", FileAccess.WRITE)
+		if fallback:
+			fallback.store_string(save_snapshot)
+			fallback.flush()
+
+func _exit_tree() -> void:
+	if save_writer:
+		save_writer.flush()
 
 func _on_ammo_changed(value: int) -> void:
 	if player:
