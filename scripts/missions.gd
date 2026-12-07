@@ -1229,12 +1229,23 @@ func _choose_heist_route(route: String) -> void:
 		return
 	heist_route = route
 	heist_choice_pending = false
-	dialogue_active = false
-	dialogue_changed.emit("", "", false, 0, 0)
 	var route_counts: Dictionary = campaign_stats.get("heist_routes", {"STEALTH": 0, "LOUD": 0})
 	route_counts[route] = int(route_counts.get(route, 0)) + 1
 	campaign_stats["heist_routes"] = route_counts
 	campaign_stats_changed.emit(campaign_stats.duplicate(true))
+	if route == "STEALTH":
+		dialogue_lines = [
+			{"speaker":"MAYA","line":"Keep your head down. Cameras cover the loading bay; stay out of sight and keep the getaway clean."},
+			{"speaker":"MAYA","line":"Take the evidence, then meet me at the service road. If the sirens stay quiet, we keep the full bonus."}
+		]
+	else:
+		dialogue_lines = [
+			{"speaker":"MAYA","line":"No time for subtlety. Get inside, take the evidence and don't stop for anyone."},
+			{"speaker":"MAYA","line":"Security will call it in. The extraction point is the service road; get there fast and bring the larger cut home."}
+		]
+	dialogue_cursor = 0
+	dialogue_active = true
+	_emit_current_dialogue()
 	mission_updated.emit(mission_titles[mission_index], _progress_text() + "\nAPPROACH: " + route)
 	objective_progress_changed.emit(_objective_status_text())
 
@@ -1286,6 +1297,8 @@ func _advance() -> void:
 		base_payout = int(AUTHORED_OPENING_MISSIONS[completed_index]["reward"])
 	elif completed_index >= 18 and completed_index < 18 + HEIST_MISSIONS.size():
 		base_payout = int(HEIST_MISSIONS[completed_index - 18]["reward"])
+		if heist_route == "LOUD":
+			base_payout += 1200
 	var bonus := 350 if optional_complete else 0
 	_record_mission_result(completed_index, stars, optional_complete)
 	campaign_stats["completed"] = int(campaign_stats["completed"]) + 1
