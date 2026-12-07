@@ -106,12 +106,20 @@ func apply_combat(attack_weight: float, recoil_weight: float, delta: float) -> v
 		return
 	var attack := clampf(attack_weight, 0.0, 1.0)
 	var recoil := clampf(recoil_weight, 0.0, 1.0)
-	var upper_arm_target := 1.45 * attack - 0.38 * recoil
-	var forearm_target := -0.82 * attack + 0.18 * recoil
-	_blend_rotation("RightUpperArm", Vector3(upper_arm_target, 0.0, 0.0), delta, 18.0)
-	_blend_rotation("RightForearm", Vector3(forearm_target, 0.0, 0.0), delta, 20.0)
-	_blend_rotation("LeftUpperArm", Vector3(0.24 * attack, 0.0, 0.0), delta, 14.0)
-	_blend_rotation("LeftForearm", Vector3(-0.32 * attack, 0.0, 0.0), delta, 14.0)
+	# Combat is layered over the current locomotion pose, not substituted for it.
+	_additive_rotation("RightUpperArm", 1.45 * attack - 0.38 * recoil, delta, 18.0)
+	_additive_rotation("RightForearm", -0.82 * attack + 0.18 * recoil, delta, 20.0)
+	_additive_rotation("LeftUpperArm", 0.24 * attack, delta, 14.0)
+	_additive_rotation("LeftForearm", -0.32 * attack, delta, 14.0)
+
+func _additive_rotation(bone_name: String, angle: float, delta: float, speed: float) -> void:
+	var index := skeleton.find_bone(bone_name)
+	if index < 0:
+		return
+	var locomotion_pose := skeleton.get_bone_pose_rotation(index)
+	var combat_offset := Quaternion(Vector3.RIGHT, angle)
+	var target := locomotion_pose * combat_offset
+	skeleton.set_bone_pose_rotation(index, locomotion_pose.slerp(target, clampf(delta * speed, 0.0, 1.0)))
 
 func _blend_rotation(bone_name: String, euler: Vector3, delta: float, speed: float = 14.0) -> void:
 	var index := skeleton.find_bone(bone_name)
