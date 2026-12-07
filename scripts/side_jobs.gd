@@ -46,7 +46,7 @@ var jobs := [
 	,{"name":"QUARRY NIGHT MECHANIC","start":Vector3(1260,0,1040),"route":[Vector3(1100,0,900),Vector3(920,0,760),Vector3(740,0,600)],"time":175.0,"reward":860}
 	,{"name":"WESTERN RAIL CREW RELAY","start":Vector3(-1260,0,200),"route":[Vector3(-1080,0,80),Vector3(-900,0,-80),Vector3(-700,0,-240),Vector3(-500,0,-400)],"time":200.0,"reward":900}
 	,{"name":"STADIUM EVENT LOGISTICS","start":Vector3(300,0,1120),"route":[Vector3(420,0,960),Vector3(560,0,800),Vector3(700,0,640)],"time":170.0,"reward":830}
-	,{"name":"FOREST FIRE WATCH","start":Vector3(-1180,0,-1180),"route":[Vector3(-1020,0,-1040),Vector3(-860,0,-880),Vector3(-680,0,-700),Vector3(-500,0,-520)],"time":215.0,"reward":980}
+	,{"name":"FOREST FIRE WATCH","start":Vector3(-1320,0,-980),"route":[Vector3(-1020,0,-1040),Vector3(-860,0,-880),Vector3(-680,0,-700),Vector3(-500,0,-520)],"time":215.0,"reward":980}
 	,{"name":"AIRPORT BAGGAGE RECOVERY","start":Vector3(1180,0,-980),"route":[Vector3(1020,0,-820),Vector3(860,0,-660),Vector3(700,0,-500)],"time":185.0,"reward":890}
 	,{"name":"HARBOR TUG CREW SUPPORT","start":Vector3(-1180,0,1180),"route":[Vector3(-1000,0,1020),Vector3(-820,0,860),Vector3(-640,0,700),Vector3(-460,0,540)],"time":220.0,"reward":1025}
 
