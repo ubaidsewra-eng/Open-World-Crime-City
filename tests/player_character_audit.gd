@@ -79,9 +79,26 @@ func _run_audit() -> void:
 		_fail("Shop interaction did not call the existing world purchase system")
 		return
 
-	if player.stamina < 0.0 or player.stamina > 100.0:
+	if player.stamina < 0.0 or player.stamina > player.max_stamina:
 		_fail("Initial stamina is outside the supported range")
 		return
+	var stamina_events: Array[float] = []
+	player.stamina_changed.connect(func(value: float) -> void: stamina_events.append(value))
+	player._set_stamina(35.0)
+	if not is_equal_approx(player.stamina, 35.0) or stamina_events.size() != 1:
+		_fail("Stamina changes did not update the value and notify the HUD")
+		return
+	player._set_stamina(-25.0)
+	if not is_zero_approx(player.stamina) or stamina_events.size() != 2:
+		_fail("Stamina did not clamp safely at zero or emit its update")
+		return
+	player.max_stamina = 120.0
+	player._set_stamina(150.0)
+	if not is_equal_approx(player.stamina, 120.0) or stamina_events.size() != 3:
+		_fail("Configurable maximum stamina was not enforced")
+		return
+	player.max_stamina = 100.0
+	player._set_stamina(100.0)
 	if player.health != player.max_health:
 		_fail("Player health did not initialize at maximum")
 		return
