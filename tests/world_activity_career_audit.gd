@@ -24,7 +24,7 @@ func _run_audit() -> void:
 			_expect(absf(point.x) <= 1600.0 and absf(point.z) <= 1600.0, "Activity checkpoint is outside world bounds")
 
 	var rewards: Array = []
-	manager.reward_earned.connect(func(cash: int, xp: int, title: String): rewards.append({"cash":cash,"xp":xp,"title":title}))
+	manager.reward_earned.connect(func(cash: int, xp: int, title: String, region: String): rewards.append({"cash":cash,"xp":xp,"title":title,"region":region}))
 	manager.cooldown = 0.0
 	player.global_position = manager.activities[0].start
 	manager._process(0.016)
@@ -37,6 +37,7 @@ func _run_audit() -> void:
 	_expect(int(manager.career.completed) == 1, "Completed activity count was not updated")
 	_expect(int(manager.career.total_earned) == int(rewards[0].cash), "Career earnings do not match payout")
 	_expect(rewards.size() == 1 and int(rewards[0].xp) > 0, "Activity did not emit its cash and XP reward")
+	_expect(str(rewards[0].region) == "PINEWOOD", "Activity reward did not identify its region for faction progression")
 	_expect(manager.career.regions_completed.has("PINEWOOD"), "Completed region was not recorded")
 
 	manager.cooldown = 0.0
