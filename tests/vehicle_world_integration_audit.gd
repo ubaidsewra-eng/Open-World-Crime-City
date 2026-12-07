@@ -8,6 +8,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
+	print("VEHICLE AUDIT STAGE 1")
 	var test_world := Node3D.new()
 	test_world.name = "VehiclePhysicsIntegrationWorld"
 	var floor_body := StaticBody3D.new()
@@ -18,16 +19,21 @@ func _run() -> void:
 	floor_body.position.y = -0.5
 	floor_body.add_child(floor_shape)
 	test_world.add_child(floor_body)
+	print("VEHICLE AUDIT STAGE 2")
 	var fleet = FLEET_SCRIPT.new()
 	test_world.add_child(fleet)
+	print("VEHICLE AUDIT STAGE 3")
 	var cash := 100000
 	cash = fleet.purchase_vehicle("street_bike", cash)
 	cash = fleet.purchase_vehicle("heavy_truck", cash)
 	var bike = fleet.spawn_vehicle("street_bike", test_world, Vector3(0.0, 0.1, 0.0))
+	print("VEHICLE AUDIT STAGE 4")
 	var truck = fleet.spawn_vehicle("heavy_truck", test_world, Vector3(12.0, 0.1, 0.0))
+	print("VEHICLE AUDIT STAGE 5")
 	root.call_deferred("add_child", test_world)
 	await process_frame
 	await process_frame
+	print("VEHICLE AUDIT STAGE 6")
 	if not is_instance_valid(bike) or not bike is CityMotorcycle:
 		_fail("Motorcycle could not spawn in the physics test world")
 		return
@@ -45,8 +51,10 @@ func _run() -> void:
 	if dimensions.x < 2.5 or dimensions.y < 1.4 or dimensions.z < 5.5:
 		_fail("Heavy truck collision dimensions are not larger than standard car dimensions")
 		return
+	print("VEHICLE AUDIT STAGE 7")
 	var player: CityPlayer = PLAYER_SCRIPT.new()
 	test_world.add_child(player)
+	print("VEHICLE AUDIT STAGE 8")
 	await process_frame
 	player.vehicle = bike
 	bike.enter_vehicle(player)
