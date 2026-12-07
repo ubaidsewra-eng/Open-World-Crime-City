@@ -1306,7 +1306,8 @@ func _interact_with_heist() -> void:
 	heist_phase = 2
 	if heist_route == "LOUD" and world and world.has_method("_start_police_chase"):
 		world.call("_start_police_chase")
-	marker.position = _heist_escape_target() + Vector3.UP * 0.25
+	if marker:
+		marker.position = _heist_escape_target() + Vector3.UP * 0.25
 	mission_updated.emit(mission_titles[mission_index], _progress_text() + "\nLEDGER SECURED — REACH THE EXTRACTION POINT")
 	objective_progress_changed.emit(_objective_status_text())
 
@@ -1375,7 +1376,8 @@ func _advance() -> void:
 	attempt_count_changed.emit(mission_attempts)
 	_reset_objective_tracking()
 	_capture_mission_checkpoint()
-	marker.position = targets[mission_index] + Vector3.UP * 0.25
+	if marker:
+		marker.position = targets[mission_index] + Vector3.UP * 0.25
 	progress_changed.emit(mission_index, false)
 	mission_updated.emit(mission_titles[mission_index], _progress_text())
 	_begin_opening_dialogue()
