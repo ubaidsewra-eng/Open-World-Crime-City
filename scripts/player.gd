@@ -7,6 +7,10 @@ signal health_changed(value: int)
 signal player_died
 signal ammo_changed(value: int)
 signal weapon_changed(name: String, current_ammo: int, capacity: int)
+signal stamina_changed(value: float)
+signal movement_state_changed(state: String, horizontal_speed: float)
+signal interaction_available(target: Node, prompt: String)
+signal customization_changed(data: Dictionary)
 
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
@@ -66,6 +70,19 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
+var sprint_recovery_lockout := 0.0
+var last_reported_stamina := 100
+var movement_state := "idle"
+var current_interaction_target: Node
+var interaction_range := 3.0
+var character_materials: Dictionary = {}
+var character_customization: Dictionary = {
+	"jacket": Color(0.055, 0.12, 0.24),
+	"shirt": Color(0.12, 0.34, 0.72),
+	"pants": Color(0.075, 0.09, 0.12),
+	"skin": Color(0.68, 0.47, 0.34),
+	"hair": Color(0.025, 0.03, 0.04)
+}
 
 func _ready() -> void:
 	name = "Player"
@@ -87,6 +104,7 @@ func _ready() -> void:
 	body_home_y = 0.9
 	add_child(body_root)
 	_build_character_visuals()
+	_load_character_customization()
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.55, 0)
@@ -126,6 +144,7 @@ func _physics_process(delta: float) -> void:
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
+	sprint_recovery_lockout = maxf(0.0, sprint_recovery_lockout - delta)
 	if not active:
 		return
 
@@ -161,7 +180,7 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var has_move_input := direction.length_squared() > 0.01
-	var sprinting := has_move_input and Input.is_action_pressed("sprint") and stamina > 0.5 and not crouching
+	var sprinting := has_move_input and Input.is_action_pressed("sprint") and stamina > 0.5 and sprint_recovery_lockout <= 0.0 and not crouching
 	var target_speed := crouch_speed if crouching else (sprint_speed if sprinting else walk_speed)
 	var target_velocity := direction * target_speed
 	var acceleration := ground_acceleration
@@ -179,10 +198,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, braking * delta)
 		velocity.z = move_toward(velocity.z, 0.0, braking * delta)
 
+	var stamina_before := int(stamina)
 	if sprinting:
 		stamina = maxf(0.0, stamina - sprint_stamina_cost * delta)
+		if stamina <= 0.01:
+			sprint_recovery_lockout = maxf(sprint_recovery_lockout, 1.0)
 	else:
 		stamina = minf(100.0, stamina + stamina_regeneration * delta)
+	if int(stamina) != stamina_before:
+		stamina_changed.emit(stamina)
 
 	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and stamina >= 20.0 and is_on_floor():
 		dodge_direction = direction if has_move_input else -global_transform.basis.z
@@ -199,22 +223,26 @@ func _physics_process(delta: float) -> void:
 		fall_peak_speed = maxf(fall_peak_speed, -velocity.y)
 	move_and_slide()
 	_update_movement_presentation(delta)
+	_update_interaction_hint()
 	if falling and is_on_floor():
 		if fall_peak_speed > 14.0:
 			take_damage(mini(45, int((fall_peak_speed - 12.0) * 3.0)))
 		fall_peak_speed = 0.0
 
 	if Input.is_action_just_pressed("interact"):
-		var nearest: CityVehicle
-		var nearest_distance := 4.0
-		for candidate in get_tree().get_nodes_in_group("drivable_vehicles"):
-			var distance := global_position.distance_to(candidate.global_position)
-			if distance < nearest_distance and candidate.driver == null:
-				nearest = candidate
-				nearest_distance = distance
-		if nearest:
-			vehicle = nearest
-			nearest.enter_vehicle(self)
+		if not _try_interact_with_target():
+			var nearest: CityVehicle
+			var nearest_distance := 4.0
+			for candidate in get_tree().get_nodes_in_group("drivable_vehicles"):
+				if not is_instance_valid(candidate) or not candidate is CityVehicle:
+					continue
+				var distance := global_position.distance_to(candidate.global_position)
+				if distance < nearest_distance and candidate.driver == null:
+					nearest = candidate
+					nearest_distance = distance
+			if nearest:
+				vehicle = nearest
+				nearest.enter_vehicle(self)
 
 func _set_crouch(should_crouch: bool) -> void:
 	if player_collider == null or player_body_mesh == null:
@@ -280,11 +308,12 @@ func _update_movement_presentation(delta: float) -> void:
 
 
 func _build_character_visuals() -> void:
-	var jacket := _character_material(Color(0.055, 0.12, 0.24), 0.05)
-	var shirt := _character_material(Color(0.12, 0.34, 0.72), 0.0)
-	var pants := _character_material(Color(0.075, 0.09, 0.12), 0.0)
-	var skin := _character_material(Color(0.68, 0.47, 0.34), 0.0)
-	var shoes := _character_material(Color(0.025, 0.03, 0.04), 0.15)
+	var jacket := _character_material(character_customization["jacket"], 0.05)
+	var shirt := _character_material(character_customization["shirt"], 0.0)
+	var pants := _character_material(character_customization["pants"], 0.0)
+	var skin := _character_material(character_customization["skin"], 0.0)
+	var shoes := _character_material(character_customization["hair"], 0.15)
+	character_materials = {"jacket": jacket, "shirt": shirt, "pants": pants, "skin": skin, "hair": shoes}
 	var torso := MeshInstance3D.new()
 	var torso_mesh := CapsuleMesh.new()
 	torso_mesh.radius = 0.27
@@ -346,6 +375,89 @@ func _build_character_visuals() -> void:
 	belt.position.y = -0.25
 	belt.material_override = shoes
 	player_body_mesh.add_child(belt)
+
+func get_customization_data() -> Dictionary:
+	return character_customization.duplicate(true)
+
+
+func apply_customization(data: Dictionary, persist: bool = true) -> void:
+	var allowed := ["jacket", "shirt", "pants", "skin", "hair"]
+	for key in allowed:
+		if data.has(key) and data[key] is Color:
+			character_customization[key] = data[key]
+	for key in character_materials:
+		var material := character_materials[key] as StandardMaterial3D
+		if material:
+			material.albedo_color = character_customization[key]
+	if persist:
+		_save_character_customization()
+	customization_changed.emit(get_customization_data())
+
+
+func apply_character_preset(preset_name: String) -> bool:
+	var presets := {
+		"street": {"jacket": Color(0.055, 0.12, 0.24), "shirt": Color(0.12, 0.34, 0.72), "pants": Color(0.075, 0.09, 0.12), "hair": Color(0.025, 0.03, 0.04)},
+		"urban": {"jacket": Color(0.16, 0.17, 0.19), "shirt": Color(0.82, 0.22, 0.12), "pants": Color(0.12, 0.13, 0.15), "hair": Color(0.035, 0.025, 0.02)},
+		"stealth": {"jacket": Color(0.025, 0.045, 0.055), "shirt": Color(0.08, 0.12, 0.13), "pants": Color(0.025, 0.035, 0.04), "hair": Color(0.008, 0.01, 0.012)},
+		"coastal": {"jacket": Color(0.12, 0.32, 0.38), "shirt": Color(0.82, 0.72, 0.48), "pants": Color(0.24, 0.28, 0.29), "hair": Color(0.12, 0.07, 0.035)},
+		"royal": {"jacket": Color(0.19, 0.055, 0.27), "shirt": Color(0.78, 0.58, 0.16), "pants": Color(0.08, 0.07, 0.13), "hair": Color(0.025, 0.018, 0.012)}
+	}
+	if not presets.has(preset_name):
+		return false
+	apply_customization(presets[preset_name], true)
+	return true
+
+
+func _save_character_customization() -> void:
+	var config := ConfigFile.new()
+	for key in character_customization:
+		config.set_value("appearance", key, character_customization[key])
+	config.save("user://player_profile.cfg")
+
+
+func _load_character_customization() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://player_profile.cfg") != OK:
+		return
+	var loaded: Dictionary = {}
+	for key in character_customization:
+		var value = config.get_value("appearance", key, character_customization[key])
+		if value is Color:
+			loaded[key] = value
+	apply_customization(loaded, false)
+
+
+func _find_nearest_interactable() -> Node:
+	var nearest: Node
+	var nearest_distance := interaction_range
+	for candidate in get_tree().get_nodes_in_group("player_interactables"):
+		if not is_instance_valid(candidate) or not candidate is Node3D or not candidate.has_method("interact"):
+			continue
+		var distance := global_position.distance_to((candidate as Node3D).global_position)
+		if distance <= nearest_distance:
+			nearest = candidate
+			nearest_distance = distance
+	return nearest
+
+
+func _update_interaction_hint() -> void:
+	var nearest := _find_nearest_interactable()
+	if nearest == current_interaction_target:
+		return
+	current_interaction_target = nearest
+	var prompt := ""
+	if is_instance_valid(nearest):
+		prompt = str(nearest.call("get_interaction_prompt")) if nearest.has_method("get_interaction_prompt") else "INTERACT"
+	interaction_available.emit(nearest, prompt)
+
+
+func _try_interact_with_target() -> bool:
+	var target := _find_nearest_interactable()
+	if not is_instance_valid(target):
+		return false
+	target.call("interact", self)
+	return true
+
 
 func _make_limb_pivot(origin: Vector3, radius: float, length: float, material: Material) -> Node3D:
 	var pivot := Node3D.new()
