@@ -86,6 +86,7 @@ func _update_air_response() -> void:
 			helicopter = HELICOPTER_SCRIPT.new() as Node3D
 			world.add_child(helicopter)
 		helicopter.set("target", target)
+		helicopter.set("searching", false)
 		helicopter.set("wanted_level", wanted_level)
 	elif helicopter and is_instance_valid(helicopter):
 		helicopter.queue_free()
@@ -126,6 +127,7 @@ func _on_suspect_lost(position: Vector3) -> void:
 	if helicopter and is_instance_valid(helicopter):
 		helicopter.set("target", null)
 		helicopter.set("search_position", position)
+		helicopter.set("searching", true)
 
 func reacquire_target(new_target: Node3D) -> void:
 	if new_target == null or not is_instance_valid(new_target):
