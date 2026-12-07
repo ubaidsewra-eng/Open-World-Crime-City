@@ -88,6 +88,9 @@ var wanted_escalation_timer := 0.0
 var jail_timer := 0.0
 var jail_escape_progress := 0.0
 var player_in_jail := false
+var handcuff_visual: Node3D
+var police_radio_text := ""
+var police_radio_timer := 0.0
 var jail_cell_position := Vector3(1480.0, 0.2, 1480.0)
 var saved_fuel := 100.0
 var saved_speed_upgrade := 0
@@ -292,6 +295,7 @@ func _process(delta: float) -> void:
 		district_label.text = _district_name(player.global_position)
 	_update_police_pursuit(delta)
 	_update_jail_state(delta)
+	_update_police_radio(delta)
 
 func _ready() -> void:
 	_load_save()
@@ -1816,10 +1820,52 @@ func _build_police_jail() -> void:
 	bed.name = "HoldingCellBench"
 
 func _on_police_radio_message(message: String) -> void:
-	if wanted_label:
-		wanted_label.text = message
+	police_radio_text = message
+	police_radio_timer = 3.5
 	if mission_label:
 		mission_label.text = message
+
+func _update_police_radio(delta: float) -> void:
+	if police_radio_timer <= 0.0:
+		return
+	police_radio_timer = maxf(0.0, police_radio_timer - delta)
+	if wanted_label:
+		wanted_label.text = "POLICE RADIO: " + police_radio_text
+
+
+func _apply_handcuffs() -> void:
+	_remove_handcuffs()
+	handcuff_visual = Node3D.new()
+	handcuff_visual.name = "PoliceHandcuffs"
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.55, 0.62, 0.68)
+	metal.metallic = 0.92
+	metal.roughness = 0.22
+	for side in [-1.0, 1.0]:
+		var cuff := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.055
+		ring.outer_radius = 0.09
+		cuff.mesh = ring
+		cuff.position = Vector3(side * 0.27, 0.72, 0.14)
+		cuff.rotation.x = deg_to_rad(90.0)
+		cuff.scale = Vector3(0.85, 0.85, 0.85)
+		cuff.material_override = metal
+		handcuff_visual.add_child(cuff)
+	var chain := MeshInstance3D.new()
+	var chain_mesh := BoxMesh.new()
+	chain_mesh.size = Vector3(0.28, 0.045, 0.045)
+	chain.mesh = chain_mesh
+	chain.position = Vector3(0.0, 0.72, 0.14)
+	chain.material_override = metal
+	handcuff_visual.add_child(chain)
+	player.add_child(handcuff_visual)
+
+func _remove_handcuffs() -> void:
+	if handcuff_visual and is_instance_valid(handcuff_visual):
+		handcuff_visual.queue_free()
+	handcuff_visual = null
+
 
 func _on_police_arrest_requested(suspect: Node3D) -> void:
 	if player_in_jail or wanted_level <= 0 or suspect != player:
@@ -1837,6 +1883,7 @@ func _on_police_arrest_requested(suspect: Node3D) -> void:
 	player.global_position = jail_cell_position + Vector3(0, 0.1, 0)
 	player.rotation = Vector3.ZERO
 	player.health = maxi(45, player.health)
+	_apply_handcuffs()
 	wanted_level = 0
 	escape_time = 0.0
 	wanted_visual_lost_time = 0.0
@@ -1847,6 +1894,8 @@ func _on_police_arrest_requested(suspect: Node3D) -> void:
 		money_label.text = "CASH: $" + str(cash_total)
 	if police_dispatch:
 		police_dispatch.clear_response(jail_cell_position)
+	if police and is_instance_valid(police):
+		police.begin_search(police.global_position, 1.0)
 	if wanted_label:
 		wanted_label.text = "ARRESTED — HOLDING 20s | INTERACT TO ESCAPE"
 	if mission_label:
@@ -1870,6 +1919,7 @@ func _update_jail_state(delta: float) -> void:
 
 func _release_from_jail(escaped: bool) -> void:
 	player_in_jail = false
+	_remove_handcuffs()
 	jail_timer = 0.0
 	jail_escape_progress = 0.0
 	player.global_position = checkpoint_position + Vector3(0, 0.2, 0)
@@ -1936,7 +1986,7 @@ func _update_police_pursuit(delta: float) -> void:
 
 
 func _start_police_chase() -> void:
-	if player == null or not is_instance_valid(player):
+	if player_in_jail or player == null or not is_instance_valid(player):
 		return
 	wanted_level = mini(5, wanted_level + 1)
 	escape_time = 0.0
