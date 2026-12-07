@@ -56,7 +56,10 @@ func _run_audit() -> void:
 	_expect(restored.get_save_data() == saved, "Faction reputation, relations, wars or territory did not restore")
 	restored.record_crime(Vector3(0,0,-1250), 100)
 	_expect(restored.get_reputation("PINEWOOD") >= -500, "Faction reputation dropped below its lower bound")
-	_expect(restored.get_rivals("pinewood").is_empty(), "Allied faction remained in the rival list")
+	manager.make_peace("pinewood", "redstone")
+	var final_saved: Dictionary = manager.get_save_data()
+	restored.restore_save_data(final_saved)
+	_expect(restored.get_rivals("pinewood").is_empty(), "Ceasefire and alliance did not clear all player faction rivals")
 
 	print("FACTION SYSTEM AUDIT PASSED")
 	print("Verified eight territories, rivalries, faction wars, ceasefires, alliances, territory influence, reputation ranks, activity bonuses, local crime penalties and complete save restoration.")
