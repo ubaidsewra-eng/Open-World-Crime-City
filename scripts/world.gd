@@ -23,6 +23,7 @@ const WORLD_MAP_SCRIPT = preload("res://scripts/world_map.gd")
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
 const WORLD_ACTIVITIES_SCRIPT = preload("res://scripts/world_activities.gd")
 const FACTION_SCRIPT = preload("res://scripts/faction_manager.gd")
+const ASYNC_SAVE_WRITER_SCRIPT = preload("res://scripts/async_save_writer.gd")
 const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
@@ -74,6 +75,7 @@ var world_clock := 0.25
 var service_message := ""
 var service_timer := 0.0
 var save_timer := 0.0
+var save_writer: RefCounted
 var garage_position := Vector3(0, 0, 40)
 var paint_index := 0
 var paint_colors: Array[Color] = [Color(0.85,0.035,0.025), Color(0.04,0.22,0.85), Color(0.95,0.68,0.04), Color(0.08,0.72,0.38), Color(0.12,0.12,0.15)]
@@ -129,6 +131,8 @@ var bank_interior := Vector3(530, 0, 500)
 var regional_road_collision: StaticBody3D
 
 func _process(delta: float) -> void:
+	if save_writer:
+		save_writer.poll()
 	world_clock = fmod(world_clock + delta * 0.012, 1.0)
 	save_timer += delta
 	if save_timer >= 30.0:
@@ -306,6 +310,7 @@ func _process(delta: float) -> void:
 			wanted_label.text = "WANTED: " + "★".repeat(wanted_level) + "   ESCAPE: " + str(int(maxf(0.0, 12.0 - escape_time))) + "s"
 
 func _ready() -> void:
+	save_writer = ASYNC_SAVE_WRITER_SCRIPT.new()
 	_load_save()
 	_build_environment()
 	_build_city()
@@ -3061,7 +3066,18 @@ func _save_game() -> void:
 		save.set_value("vehicle", "speed_upgrade", car.speed_upgrade_level)
 		save.set_value("vehicle", "handling_upgrade", car.handling_upgrade_level)
 		save.set_value("vehicle", "paint_index", paint_index)
-	save.save("user://city_save.cfg")
+	var save_snapshot := save.encode_to_text()
+	if save_writer:
+		save_writer.request_save(ProjectSettings.globalize_path("user://city_save.cfg"), save_snapshot)
+	else:
+		var fallback := FileAccess.open("user://city_save.cfg", FileAccess.WRITE)
+		if fallback:
+			fallback.store_string(save_snapshot)
+			fallback.flush()
+
+func _exit_tree() -> void:
+	if save_writer:
+		save_writer.flush()
 
 func _on_ammo_changed(value: int) -> void:
 	if player:
