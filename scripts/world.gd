@@ -108,6 +108,7 @@ var achievement_districts_seen: Array[String] = []
 var saved_packages: Array[int] = []
 var package_label: Label
 var side_job_label: Label
+var activity_label: Label
 var active_roadblocks: Array[Node3D] = []
 var gps: CityGPSNavigation
 var gps_label: Label
@@ -170,6 +171,8 @@ func _process(delta: float) -> void:
 			side_job_label.text = "JOB: %s | %ds" % [side_jobs.jobs[side_jobs.job_index]["name"], int(ceil(side_jobs.remaining))]
 		else:
 			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
+	if activity_label and world_activities:
+		activity_label.text = world_activities.get_summary()
 	if gps_label:
 		if gps and gps.has_target():
 			var gps_distance_text := "NO ROAD ROUTE" if gps.route_points.is_empty() else "%dm" % int(gps.get_distance())
@@ -1970,6 +1973,11 @@ func _build_hud() -> void:
 	side_job_label.position = Vector2(340, 338)
 	side_job_label.add_theme_font_size_override("font_size", 14)
 	layer.add_child(side_job_label)
+	activity_label = Label.new()
+	activity_label.text = "REGIONAL EVENTS: 0/24 | REGIONS: 0/8"
+	activity_label.position = Vector2(340, 598)
+	activity_label.add_theme_font_size_override("font_size", 13)
+	layer.add_child(activity_label)
 	gps_label = Label.new()
 	gps_label.text = "GPS: P TO SELECT DESTINATION"
 	gps_label.position = Vector2(340, 364)
