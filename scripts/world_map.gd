@@ -189,8 +189,8 @@ func _get_route_summary() -> String:
 		return "GPS: NO DESTINATION  |  TAP THE MAP OR SEARCH FOR A PLACE"
 	var gps = world.gps
 	var distance_text := _format_route_distance(gps.get_distance())
-	var instruction := gps.get_next_instruction()
-	var eta := gps.get_eta_seconds()
+	var instruction: String = str(gps.get_next_instruction())
+	var eta: int = int(gps.get_eta_seconds())
 	return "GPS: %s  |  %s  |  %s  |  ETA %s" % [gps.target_name, distance_text, instruction, "%dm" % eta if eta > 0 else "--"]
 
 func _recenter_map() -> void:
