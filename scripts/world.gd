@@ -21,6 +21,7 @@ const MENU_SCRIPT = preload("res://scripts/game_menu.gd")
 const CITY_DECOR_SCRIPT = preload("res://scripts/city_decor.gd")
 const WORLD_MAP_SCRIPT = preload("res://scripts/world_map.gd")
 const REGIONAL_DISCOVERIES_SCRIPT = preload("res://scripts/regional_discoveries.gd")
+const WORLD_ACTIVITIES_SCRIPT = preload("res://scripts/world_activities.gd")
 const EXTRA_LOCATION_NAMES = ["Harborview Marina","Old Town Market","Crown Plaza","Riverside Promenade","Metro Central Station","Sunset Boulevard","Grand Library","Museum of Modern Art","City Art Gallery","Founders Square","Northgate Mall","Maplewood Estate","Cedar Grove","Pinecrest Gardens","Hillcrest Residences","Northline Bus Terminal","Oak Street Market","Northside Police Precinct","North Fire Depot","Meadowview School","Silver Sands Pier","Coral Bay Resort","Palm Coast Boardwalk","Seabreeze Hotel","Southport Fish Market","Lighthouse Point","Oceanfront Aquarium","Marina Yacht Club","Coastal Sports Arena","Sandstone Beach Club","Eastgate Business Park","Summit Tower","Greenfield Botanical Garden","Eastside Medical Centre","Tech Park One","Innovation Campus","Grand Exchange","Eastline Transit Hub","Ridgeview Estate","Skyline Convention Centre","West End Shopping Arcade","Old Foundry Works","Railway Goods Terminal","Westside Courthouse","Liberty Square","Canal Street Bazaar","Westgate Cinema","Portside Warehouse Row","Dockworkers Social Club","Anchor Point Plaza","University Research Park","Science Discovery Centre","Student Village","Campus Sports Ground","Knowledge Tower","Scholars Bookstore","Innovation Theatre","University Medical Clinic","Tech Founders Hub","Graduation Gardens","Kingsway Financial Centre","Diamond Row","Central Courthouse","City Hall Annex","Heritage Museum","Opera House","Grand Theatre","Civic Convention Hall","Royal Exchange Arcade","Clocktower Square","Redstone Industrial Estate","Steelworks Foundry","Power Station East","Water Treatment Plant","Freight Logistics Park","Container Depot Two","Vehicle Assembly Plant","Recycling Works","Construction Supply Yard","Rail Maintenance Depot","Green Valley Farm","Windmill Fields","Riverside Campground","Pioneer Ranch","Quarry Lookout","Mountain Trailhead","Eagle Rock Viewpoint","Lakeside Retreat","Forest Ranger Station","Waterfall Park","Southridge Stadium","Velocity Kart Track","Champions Tennis Club","Skatepark District","Community Swimming Centre","Boxing Academy","Grand Golf Club","Adventure Park","Festival Grounds","Sunrise Event Pavilion"]
 const LOCATION_BLOCK_GRID = [-14,-12,-9,-7,-4,-2,1,3,8,13]
 var player: CityPlayer
@@ -44,6 +45,8 @@ var saved_missions_complete := false
 var saved_mission_attempts := 1
 var saved_campaign_stats: Dictionary = {}
 var saved_side_job_stats: Dictionary = {}
+var saved_activity_career: Dictionary = {}
+var world_activities: CityWorldActivities
 var saved_ammo := 12
 var player_xp := 0
 var player_level := 1
@@ -332,6 +335,7 @@ func _ready() -> void:
 	_build_world_map()
 	_start_missions()
 	_start_side_jobs()
+	_start_world_activities()
 	_start_gps()
 	_build_game_menu()
 
@@ -2569,6 +2573,43 @@ func _on_side_job_stats_changed(stats: Dictionary) -> void:
 		achievement_manager.set_stat("side_jobs", int(stats.get("completed", stats.get("completed_jobs", 0))))
 	_save_game()
 
+func _start_world_activities() -> void:
+	world_activities = WORLD_ACTIVITIES_SCRIPT.new() as CityWorldActivities
+	world_activities.name = "RegionalWorldActivities"
+	world_activities.status_changed.connect(_on_world_activity_status)
+	world_activities.reward_earned.connect(_on_world_activity_reward)
+	world_activities.heat_requested.connect(_on_world_activity_heat)
+	world_activities.career_changed.connect(_on_world_activity_career_changed)
+	add_child(world_activities)
+	world_activities.configure(player)
+	world_activities.restore_career(saved_activity_career)
+
+func _on_world_activity_status(message: String) -> void:
+	_notify(message)
+
+func _on_world_activity_reward(cash: int, xp: int, title: String) -> void:
+	cash_total += cash
+	if achievement_manager:
+		achievement_manager.record("cash_earned", cash)
+		achievement_manager.record("world_activities", 1)
+	_award_xp(xp)
+	if business_manager:
+		business_manager.set_cash_balance(cash_total)
+	if money_label:
+		money_label.text = "CASH: $" + str(cash_total)
+	_notify("%s COMPLETE — +$%d / +%d XP" % [title,cash,xp])
+	_save_game()
+
+func _on_world_activity_heat(level: int) -> void:
+	for _i in range(clampi(level,1,3)):
+		_start_police_chase()
+
+func _on_world_activity_career_changed(data: Dictionary) -> void:
+	saved_activity_career = data.duplicate(true)
+	if achievement_manager:
+		achievement_manager.set_stat("activity_regions", (data.get("regions_completed",[]) as Array).size())
+	_save_game()
+
 func _start_gps() -> void:
 	gps = GPS_SCRIPT.new()
 	gps.player = player
@@ -2875,6 +2916,7 @@ func _load_save() -> void:
 		saved_mission_attempts = clampi(int(save.get_value("player", "mission_attempts", 1)), 1, 9999)
 		saved_campaign_stats = save.get_value("player", "campaign_stats", {}) as Dictionary
 		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
+		saved_activity_career = save.get_value("player", "world_activity_career", {}) as Dictionary
 		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
 		saved_achievement_data = save.get_value("player", "achievements", {}) as Dictionary
 		var loaded_districts: Array = save.get_value("world", "achievement_districts", [])
@@ -2916,6 +2958,7 @@ func _save_game() -> void:
 	save.set_value("player", "mission_attempts", saved_mission_attempts)
 	save.set_value("player", "campaign_stats", saved_campaign_stats)
 	save.set_value("player", "side_job_stats", saved_side_job_stats)
+	save.set_value("player", "world_activity_career", world_activities.get_save_data() if world_activities else saved_activity_career)
 	save.set_value("player", "business_portfolio", saved_business_portfolio)
 	if achievement_manager:
 		save.set_value("player", "achievements", achievement_manager.get_save_data())
