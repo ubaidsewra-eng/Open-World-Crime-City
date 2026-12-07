@@ -3,6 +3,7 @@ class_name CityPoliceDispatch
 
 const POLICE_VEHICLE_SCRIPT = preload("res://scripts/police_vehicle.gd")
 const ROADBLOCK_SCRIPT = preload("res://scripts/police_roadblock.gd")
+const HELICOPTER_SCRIPT = preload("res://scripts/police_helicopter.gd")
 
 var world: Node3D
 var officer: CityPolice
@@ -10,6 +11,7 @@ var target: Node3D
 var wanted_level := 0
 var response_units: Array[Node3D] = []
 var roadblocks: Array[Node3D] = []
+var helicopter: Node3D
 var dispatch_cooldown := 0.0
 var last_dispatch_position := Vector3.ZERO
 
@@ -29,6 +31,7 @@ func raise_wanted(level: int, chase_target: Node3D) -> void:
 		officer.target = target
 	_dispatch_units()
 	_update_response_units()
+	_update_air_response()
 	if wanted_level >= 4:
 		_deploy_roadblocks()
 
@@ -40,17 +43,12 @@ func _process(delta: float) -> void:
 		last_dispatch_position = target.global_position
 		dispatch_cooldown = 8.0
 		_update_response_units()
+		if helicopter and is_instance_valid(helicopter):
+			helicopter.set("target", target)
 
 func _dispatch_units() -> void:
-	var required := 1
-	if wanted_level >= 2:
-		required = 2
-	if wanted_level >= 3:
-		required = 3
-	if wanted_level >= 4:
-		required = 4
-	if wanted_level >= 5:
-		required = 5
+	response_units = response_units.filter(func(unit: Node3D) -> bool: return is_instance_valid(unit))
+	var required := clampi(wanted_level, 1, 5)
 	while response_units.size() < required:
 		var unit := POLICE_VEHICLE_SCRIPT.new() as CityPoliceVehicle
 		var slot := response_units.size()
@@ -70,6 +68,17 @@ func _update_response_units() -> void:
 			unit.set("target", target)
 			unit.set("wanted_level", wanted_level)
 			unit.set("response_slot", index)
+
+func _update_air_response() -> void:
+	if wanted_level >= 3:
+		if helicopter == null or not is_instance_valid(helicopter):
+			helicopter = HELICOPTER_SCRIPT.new() as Node3D
+			world.add_child(helicopter)
+		helicopter.set("target", target)
+		helicopter.set("wanted_level", wanted_level)
+	elif helicopter and is_instance_valid(helicopter):
+		helicopter.queue_free()
+		helicopter = null
 
 func _deploy_roadblocks() -> void:
 	if not roadblocks.is_empty() or target == null:
@@ -92,6 +101,7 @@ func update_target(new_target: Node3D) -> void:
 	if officer and is_instance_valid(officer):
 		officer.target = target
 	_update_response_units()
+	_update_air_response()
 
 func clear_response(search_position: Vector3 = Vector3.ZERO) -> void:
 	if officer and is_instance_valid(officer):
@@ -103,8 +113,11 @@ func clear_response(search_position: Vector3 = Vector3.ZERO) -> void:
 	for barrier in roadblocks:
 		if is_instance_valid(barrier):
 			barrier.queue_free()
+	if helicopter and is_instance_valid(helicopter):
+		helicopter.queue_free()
 	response_units.clear()
 	roadblocks.clear()
+	helicopter = null
 	target = null
 	wanted_level = 0
 	dispatch_cooldown = 0.0
