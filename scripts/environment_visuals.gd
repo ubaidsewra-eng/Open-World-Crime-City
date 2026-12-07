@@ -33,7 +33,9 @@ func _process(delta: float) -> void:
 	if water_surface:
 		var clock := float(world.get("world_clock"))
 		var daylight := clampf((sin(clock * TAU) + 0.08) / 1.08, 0.0, 1.0)
-		water_surface.material_override.set_shader_parameter("sunlight", daylight)
+		var water_material := water_surface.material_override as ShaderMaterial
+		if water_material:
+			water_material.set_shader_parameter("sunlight", daylight)
 
 
 func _build_water_surface() -> void:
