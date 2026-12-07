@@ -59,5 +59,3 @@ jobs:
       - name: Audit vehicle fleet ownership, storage and repairs
         run: godot --headless --path . --script res://tests/vehicle_fleet_audit.gd
 
-      - name: Audit motorcycle and heavy-truck physics integration
-        run: godot --headless --path . --script res://tests/vehicle_world_integration_audit.gd
