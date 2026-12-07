@@ -233,6 +233,7 @@ func _build_night_sky() -> void:
 		star_batch.set_instance_transform(index, Transform3D(Basis.IDENTITY, direction * distance))
 	var star_field := MultiMeshInstance3D.new()
 	star_field.name = "NightSkyStars"
+	star_field.add_to_group("adaptive_visual_batches")
 	star_field.multimesh = star_batch
 	star_field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	star_field.visible = false
