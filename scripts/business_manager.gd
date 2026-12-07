@@ -113,7 +113,11 @@ func _process(delta: float) -> void:
 		delivery_marker.global_position = destination + Vector3.UP * 2.5
 		if player.global_position.distance_to(destination) <= 14.0:
 			var reward := int(active_delivery["reward"])
-			var delivered_name: String = businesses[int(active_delivery["index"])]["name"]
+			var delivered_index := int(active_delivery["index"])
+			var delivered_name: String = businesses[delivered_index]["name"]
+			var delivered_item: Dictionary = portfolio[str(delivered_index)]
+			delivered_item["reputation"] = minf(100.0, float(delivered_item.get("reputation", 50.0)) + 8.0)
+			portfolio[str(delivered_index)] = delivered_item
 			active_delivery.clear()
 			delivery_marker.visible = false
 			cash_changed.emit(reward)
@@ -272,7 +276,7 @@ func get_summary() -> String:
 		var item: Dictionary = portfolio[str(i)]
 		if bool(item["owned"]):
 			owned += 1
-			income += int(round(float(int(businesses[i]["income"]) * (1 + int(item["level"]))) * lerpf(0.35, 1.0, float(item.get("stock", 100.0)) / 100.0) * (1.0 + float(int(item.get("staff", 0))) * 0.08)))
+			income += int(round(float(int(businesses[i]["income"]) * (1 + int(item["level"]))) * lerpf(0.35, 1.0, float(item.get("stock", 100.0)) / 100.0) * (1.0 + float(int(item.get("staff", 0))) * 0.08) * lerpf(0.55, 1.15, float(item.get("reputation", 50.0)) / 100.0) * clampf(float(item.get("demand", 1.0)), 0.5, 1.5) * (market_event_multiplier if market_event_index == i and market_event_remaining > 0.0 else 1.0)))
 			stored += int(item["collected"])
 	return "BUSINESSES %d/%d | INCOME $%d/SEC | READY $%d" % [owned, businesses.size(), income, stored]
 
