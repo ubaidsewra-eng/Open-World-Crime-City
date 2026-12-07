@@ -977,7 +977,8 @@ func _process(delta: float) -> void:
 		"HEIST":
 			if heist_phase == 0 and car.get("driver") != player and player.global_position.distance_to(targets[mission_index]) < 12.0:
 				heist_phase = 1
-				marker.position = targets[mission_index] + Vector3.UP * 0.25
+				if marker:
+					marker.position = targets[mission_index] + Vector3.UP * 0.25
 				mission_updated.emit(mission_titles[mission_index], _progress_text())
 				objective_progress_changed.emit(_objective_status_text())
 			elif heist_phase == 2 and car.get("driver") == player and car.global_position.distance_to(_heist_escape_target()) < 18.0:
