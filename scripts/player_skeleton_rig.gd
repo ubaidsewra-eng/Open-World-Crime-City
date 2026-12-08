@@ -71,6 +71,9 @@ func reset_pose() -> void:
 		skeleton.set_bone_pose_rotation(index, Quaternion.IDENTITY)
 		skeleton.set_bone_pose_position(index, Vector3.ZERO)
 		skeleton.set_bone_pose_scale(index, Vector3.ONE)
+	locomotion_pose_cache.clear()
+	for index in range(skeleton.get_bone_count()):
+		locomotion_pose_cache[skeleton.get_bone_name(index)] = Quaternion.IDENTITY
 	animation_state = "idle"
 
 func apply_locomotion(state: String, stride: float, airborne: float, crouched: bool, delta: float) -> void:
@@ -169,9 +172,11 @@ func _blend_rotation(bone_name: String, euler: Vector3, delta: float, speed: flo
 	var index := skeleton.find_bone(bone_name)
 	if index < 0:
 		return
-	var current := skeleton.get_bone_pose_rotation(index)
+	var current: Quaternion = locomotion_pose_cache.get(bone_name, skeleton.get_bone_pose_rotation(index))
 	var target := Quaternion.from_euler(euler)
-	skeleton.set_bone_pose_rotation(index, current.slerp(target, clampf(delta * speed, 0.0, 1.0)))
+	var blended := current.slerp(target, clampf(delta * speed, 0.0, 1.0))
+	skeleton.set_bone_pose_rotation(index, blended)
+	locomotion_pose_cache[bone_name] = blended
 
 func get_bone_rotation(bone_name: String) -> Quaternion:
 	var index := skeleton.find_bone(bone_name)
