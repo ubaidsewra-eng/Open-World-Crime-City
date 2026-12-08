@@ -203,6 +203,8 @@ func _process(delta: float) -> void:
 			side_job_label.text = "SIDE JOB: J AT GOLD MARKER"
 	if activity_label and world_activities:
 		activity_label.text = world_activities.get_summary()
+	if world_activities:
+		world_activities.wanted_level = wanted_level
 	if faction_label and faction_manager and player:
 		faction_label.text = faction_manager.get_current_summary(player.global_position)
 	if gps_label:

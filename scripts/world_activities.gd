@@ -23,6 +23,9 @@ const ACTIVITY_TYPES: Array[Dictionary] = [
 ]
 
 var player: Node3D
+var wanted_level := 0
+var pursuit_seen := false
+var final_checkpoint_reached := false
 var active := false
 var activity_index := 0
 var checkpoint_index := 0
@@ -132,14 +135,28 @@ func _process(delta: float) -> void:
 	if remaining <= 0.0:
 		_fail_activity("TIME EXPIRED")
 		return
-	var route: Array = activities[activity_index].route
+	var activity: Dictionary = activities[activity_index]
+	if str(activity.kind) == "ESCAPE" and wanted_level > 0:
+		pursuit_seen = true
+	if final_checkpoint_reached:
+		if str(activity.kind) != "ESCAPE" or (pursuit_seen and wanted_level == 0):
+			_complete_activity()
+		return
+	var route: Array = activity.route
 	if checkpoint_index < route.size() and player.global_position.distance_to(route[checkpoint_index]) <= 14.0:
 		checkpoint_index += 1
 		if checkpoint_index >= route.size():
-			_complete_activity()
+			if str(activity.kind) == "ESCAPE":
+				final_checkpoint_reached = true
+				checkpoint_marker.visible = false
+				status_changed.emit("ROUTE CLEAR — LOSE THE POLICE PURSUIT")
+				if pursuit_seen and wanted_level == 0:
+					_complete_activity()
+			else:
+				_complete_activity()
 		else:
 			checkpoint_marker.global_position = route[checkpoint_index] + Vector3.UP * 2.0
-			status_changed.emit("ACTIVITY: %s | CHECKPOINT %d/%d | %ds" % [activities[activity_index].name,checkpoint_index + 1,route.size(),int(ceil(remaining))])
+			status_changed.emit("ACTIVITY: %s | CHECKPOINT %d/%d | %ds" % [activity.name,checkpoint_index + 1,route.size(),int(ceil(remaining))])
 
 func _set_next_marker() -> void:
 	if marker == null or activities.is_empty() or active:
@@ -152,12 +169,19 @@ func _set_next_marker() -> void:
 func _start_activity() -> void:
 	active = true
 	checkpoint_index = 0
+	pursuit_seen = false
+	final_checkpoint_reached = false
 	remaining = float(activities[activity_index].time)
 	marker.visible = false
 	var route: Array = activities[activity_index].route
 	checkpoint_marker.global_position = route[0] + Vector3.UP * 2.0
 	checkpoint_marker.visible = true
-	status_changed.emit("REGIONAL EVENT: %s | REACH 3 CHECKPOINTS | %ds" % [activities[activity_index].name,int(ceil(remaining))])
+	var objective := "REACH 3 CHECKPOINTS"
+	if str(activities[activity_index].kind) == "ESCAPE":
+		objective = "TRIGGER PURSUIT, CLEAR ROUTE, THEN LOSE POLICE"
+	elif str(activities[activity_index].kind) == "TIME_TRIAL":
+		objective = "COMPLETE THE CHECKPOINT ROUTE BEFORE TIME EXPIRES"
+	status_changed.emit("REGIONAL EVENT: %s | %s | %ds" % [activities[activity_index].name,objective,int(ceil(remaining))])
 	var heat := int(activities[activity_index].heat)
 	if heat > 0:
 		heat_requested.emit(heat)
@@ -194,6 +218,8 @@ func _fail_activity(reason: String) -> void:
 func _advance_activity() -> void:
 	activity_index = (activity_index + 1) % activities.size()
 	checkpoint_index = 0
+	pursuit_seen = false
+	final_checkpoint_reached = false
 	cooldown = 18.0
 	_set_next_marker()
 
