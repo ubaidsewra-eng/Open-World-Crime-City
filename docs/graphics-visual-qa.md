@@ -24,5 +24,24 @@ The `Godot 4.3 graphics validation` workflow imports the project, parses scripts
 - No persistent script errors, missing resource errors or visual flicker.
 - No measurable collision or mission regressions.
 
+## Graphics environment polish branch update
+
+The `feature/graphics-environment-polish` branch layers additional procedural detail onto the existing environment without changing world coordinates, road dimensions, navigation data, collision bodies or gameplay scripts:
+- Terrain shading now combines broad color variation, medium-scale value noise and fine ground grain.
+- Asphalt shading now combines aggregate variation, fine grain, weathering, subtle wear marks and a wetter lower-roughness response.
+- Street-tree crowns now use two tapered foliage tiers instead of a single spherical canopy; trunk and foliage instances remain batched with MultiMesh.
+- The existing GL Compatibility renderer and adaptive visual-batch grouping are retained.
+
+No external model or texture binaries were added. The current asset tree contains placeholder/readme guidance rather than the referenced GLB model files, so this branch does not claim to have integrated them.
+
+## Validation status
+
+- Repository/source inspection: completed.
+- Branch-local implementation: committed.
+- Godot 4.3 import, script parse and headless main-scene smoke test: pending CI run for this branch.
+- Desktop visual inspection and FPS capture: pending.
+- Physical Android APK, sustained FPS, memory, battery and thermal tests: pending.
+- Road/path/collision regression checks in a running game: pending.
+
 ## Current limitation
 No physical desktop/Android device run is recorded by this repository change. No imported GLB character or vehicle binaries are bundled yet; the loader keeps the existing procedural visuals until correctly licensed assets are added under `assets/characters` and `assets/vehicles`.
