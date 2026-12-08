@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
+const BUILDING_ENTRY_SCRIPT = preload("res://scripts/building_entry_interactable.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 const MOTORCYCLE_SCRIPT = preload("res://scripts/motorcycle.gd")
 const TRUCK_SCRIPT = preload("res://scripts/truck.gd")
@@ -2657,9 +2658,18 @@ func _cycle_weather() -> void:
 
 func _build_safehouse_and_bank() -> void:
 	_box(Vector3(10, 0.18, 10), safehouse_position, _material(Color(0.12, 0.42, 0.25)))
-	_box(Vector3(8, 3.5, 0.5), safehouse_position + Vector3(0, 1.75, -5), _material(Color(0.2, 0.62, 0.35)))
+	# Split front walls leave real, collision-free door openings instead of teleporting through a solid wall.
+	var safe_wall := _material(Color(0.2, 0.62, 0.35))
+	_box(Vector3(2.7, 3.5, 0.5), safehouse_position + Vector3(-2.65, 1.75, -5), safe_wall)
+	_box(Vector3(2.7, 3.5, 0.5), safehouse_position + Vector3(2.65, 1.75, -5), safe_wall)
+	_box(Vector3(2.6, 0.55, 0.5), safehouse_position + Vector3(0, 3.225, -5), safe_wall)
 	_box(Vector3(10, 0.18, 10), bank_position, _material(Color(0.12, 0.22, 0.52)))
-	_box(Vector3(8, 4, 0.5), bank_position + Vector3(0, 2, -5), _material(Color(0.2, 0.38, 0.82)))
+	var bank_wall := _material(Color(0.2, 0.38, 0.82))
+	_box(Vector3(2.7, 4.0, 0.5), bank_position + Vector3(-2.65, 2.0, -5), bank_wall)
+	_box(Vector3(2.7, 4.0, 0.5), bank_position + Vector3(2.65, 2.0, -5), bank_wall)
+	_box(Vector3(2.6, 0.65, 0.5), bank_position + Vector3(0, 3.675, -5), bank_wall)
+	_add_building_entry("SAFEHOUSE", safehouse_position + Vector3(0, 0, -6.2))
+	_add_building_entry("CITY BANK", bank_position + Vector3(0, 0, -6.2))
 	var safe_marker := MeshInstance3D.new()
 	var marker_mesh := CylinderMesh.new()
 	marker_mesh.top_radius = 1.3
@@ -2727,13 +2737,43 @@ func _add_interior_sign(at: Vector3, caption: String) -> void:
 	sign.outline_size = 8
 	add_child(sign)
 
+func _add_building_entry(building_id: String, at: Vector3) -> void:
+	var entry := Node3D.new()
+	entry.name = "Entry_" + building_id.replace(" ", "")
+	entry.set_script(BUILDING_ENTRY_SCRIPT)
+	entry.set("world", self)
+	entry.set("building_id", building_id)
+	entry.position = at
+	entry.add_to_group("player_interactables")
+	add_child(entry)
+
+func _enter_city_building(building_id: String) -> void:
+	if player == null:
+		return
+	if not active_interior.is_empty():
+		_notify("EXIT THE CURRENT BUILDING FIRST")
+		return
+	if player.vehicle is CityVehicle and player.vehicle.driver == player:
+		_notify("EXIT YOUR VEHICLE FIRST")
+		return
+	var exterior_position := safehouse_position if building_id == "SAFEHOUSE" else bank_position
+	if player.global_position.distance_to(exterior_position) > 13.0:
+		_notify("MOVE TO THE " + building_id + " ENTRANCE")
+		return
+	interior_return_position = player.global_position
+	active_interior = building_id
+	var interior_position := safehouse_interior if building_id == "SAFEHOUSE" else bank_interior
+	player.velocity = Vector3.ZERO
+	player.global_position = interior_position + Vector3(0, 0.25, -2.0)
+	_notify("ENTERED " + active_interior)
+
 func _nearby_interior_prompt() -> String:
 	if player == null or (player.vehicle is CityVehicle and player.vehicle.driver == player):
 		return ""
 	if player.global_position.distance_to(safehouse_position) < 13.0:
-		return "K: ENTER SAFEHOUSE"
+		return "E / K: ENTER SAFEHOUSE"
 	if player.global_position.distance_to(bank_position) < 13.0:
-		return "K: ENTER CITY BANK"
+		return "E / K: ENTER CITY BANK"
 	return ""
 
 func _interior_action_prompt() -> String:
@@ -2755,17 +2795,12 @@ func _toggle_city_interior() -> void:
 		_notify("EXIT YOUR VEHICLE FIRST")
 		return
 	if player.global_position.distance_to(safehouse_position) < 13.0:
-		interior_return_position = player.global_position
-		player.global_position = safehouse_interior + Vector3(0, 0.25, -2.0)
-		active_interior = "SAFEHOUSE"
+		_enter_city_building("SAFEHOUSE")
 	elif player.global_position.distance_to(bank_position) < 13.0:
-		interior_return_position = player.global_position
-		player.global_position = bank_interior + Vector3(0, 0.25, -2.0)
-		active_interior = "CITY BANK"
+		_enter_city_building("CITY BANK")
 	else:
 		_notify("MOVE CLOSE TO THE SAFEHOUSE OR BANK")
 		return
-	_notify("ENTERED " + active_interior)
 
 func _use_safehouse() -> void:
 	if player == null or (active_interior != "SAFEHOUSE" and player.global_position.distance_to(safehouse_position) > 12.0):
