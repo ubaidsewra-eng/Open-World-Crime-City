@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name CityPolice
 
+const HUMANOID_VISUAL_SCRIPT = preload("res://scripts/npc_humanoid_visual.gd")
+
 signal arrest_requested(suspect: Node3D)
 signal suspect_lost(last_known_position: Vector3)
 
@@ -13,7 +15,7 @@ var health := 100
 var search_position := Vector3.ZERO
 var search_timer := 0.0
 var hit_reaction_timer := 0.0
-var body_visual: MeshInstance3D
+var body_visual: Node3D
 var base_material: StandardMaterial3D
 var visual_contact := false
 var lost_sight_timer := 0.0
@@ -23,17 +25,11 @@ var search_phase := 0.0
 
 func _ready() -> void:
 	add_to_group("city_police")
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.48
-	mesh.height = 1.8
-	body.mesh = mesh
-	body.position.y = 0.9
-	body_visual = body
 	base_material = StandardMaterial3D.new()
 	base_material.albedo_color = Color(0.05, 0.12, 0.55)
-	body.material_override = base_material
-	add_child(body)
+	body_visual = HUMANOID_VISUAL_SCRIPT.new()
+	body_visual.configure(Color(0.045, 0.10, 0.42), Color(0.12, 0.20, 0.58), Color(0.68, 0.48, 0.36), true)
+	add_child(body_visual)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.42
@@ -46,7 +42,10 @@ func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
 	if body_visual:
-		body_visual.scale = Vector3.ONE * (1.0 + sin(Time.get_ticks_msec() * 0.025) * 0.035) if hit_reaction_timer > 0.0 else Vector3.ONE
+		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+		body_visual.update_animation(horizontal_speed, delta, target != null)
+		if hit_reaction_timer > 0.0 and body_visual.has_method("play_hit_reaction") and is_zero_approx(hit_reaction_timer - delta):
+			body_visual.play_hit_reaction()
 	if target != null and not is_instance_valid(target):
 		target = null
 	if target == null:
@@ -163,7 +162,7 @@ func set_combat_target(attacker: Node3D) -> void:
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - maxi(0, amount))
 	hit_reaction_timer = 0.22
-	if body_visual:
-		body_visual.scale = Vector3(1.12, 0.88, 1.12)
+	if body_visual and body_visual.has_method("play_hit_reaction"):
+		body_visual.play_hit_reaction()
 	if health <= 0:
 		queue_free()
