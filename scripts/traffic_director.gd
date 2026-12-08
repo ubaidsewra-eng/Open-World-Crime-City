@@ -7,6 +7,7 @@ var refresh_timer := 0.0
 var car_cells: Dictionary = {}
 var light_cells: Dictionary = {}
 var police_cells: Dictionary = {}
+var pedestrian_cells: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("city_traffic_directors")
@@ -22,6 +23,7 @@ func _rebuild_index() -> void:
 	car_cells.clear()
 	light_cells.clear()
 	police_cells.clear()
+	pedestrian_cells.clear()
 	for car in get_tree().get_nodes_in_group("city_traffic"):
 		if is_instance_valid(car):
 			_add_to_cell(car_cells, car)
@@ -31,6 +33,9 @@ func _rebuild_index() -> void:
 	for police in get_tree().get_nodes_in_group("police_vehicles"):
 		if is_instance_valid(police):
 			_add_to_cell(police_cells, police)
+	for pedestrian in get_tree().get_nodes_in_group("city_pedestrians"):
+		if is_instance_valid(pedestrian):
+			_add_to_cell(pedestrian_cells, pedestrian)
 
 func _cell_for(position: Vector3) -> Vector2i:
 	return Vector2i(floori(position.x / cell_size), floori(position.z / cell_size))
@@ -62,3 +67,6 @@ func nearby_lights(position: Vector3, radius := 24.0) -> Array:
 
 func nearby_police(position: Vector3, radius := 30.0) -> Array:
 	return _query(police_cells, position, radius)
+
+func nearby_pedestrians(position: Vector3, radius := 8.0) -> Array:
+	return _query(pedestrian_cells, position, radius)
