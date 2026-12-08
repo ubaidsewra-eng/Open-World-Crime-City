@@ -12,8 +12,8 @@ const QUALITY_FRACTIONS: Array[float] = [0.25, 0.50, 0.75, 1.0]
 var sample_timer := 0.0
 var rescan_timer := 0.0
 var startup_grace_timer := 0.0
-var fps_total := 0.0
-var fps_samples := 0
+var frame_time_total := 0.0
+var frame_samples := 0
 var quality_tier := 2
 var managed_batches: Array[MultiMeshInstance3D] = []
 var last_average_fps := 0.0
@@ -38,19 +38,24 @@ func _process(delta: float) -> void:
 		startup_grace_timer = maxf(0.0, startup_grace_timer - delta)
 		return
 	sample_timer += delta
-	fps_total += float(Engine.get_frames_per_second())
-	fps_samples += 1
+	frame_time_total += maxf(delta, 0.000001)
+	frame_samples += 1
 	if sample_timer < SAMPLE_INTERVAL:
 		return
-	last_average_fps = fps_total / maxf(1.0, float(fps_samples))
+	last_average_fps = calculate_average_fps(frame_time_total, frame_samples)
 	sample_timer = 0.0
-	fps_total = 0.0
-	fps_samples = 0
+	frame_time_total = 0.0
+	frame_samples = 0
 	var target_tier := select_quality_tier(quality_tier, last_average_fps)
 	if target_tier != quality_tier:
 		quality_tier = target_tier
 		quality_changes += 1
 		_apply_quality()
+
+static func calculate_average_fps(total_frame_time: float, frame_count: int) -> float:
+	if total_frame_time <= 0.0 or frame_count <= 0:
+		return 0.0
+	return float(frame_count) / total_frame_time
 
 func select_quality_tier(current_tier: int, average_fps: float) -> int:
 	var current := clampi(current_tier, 0, QUALITY_FRACTIONS.size() - 1)
