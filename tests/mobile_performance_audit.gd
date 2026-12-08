@@ -6,6 +6,15 @@ func _initialize() -> void:
 	call_deferred("_run_audit")
 
 func _run_audit() -> void:
+	if not is_equal_approx(PERFORMANCE_SCRIPT.calculate_average_fps(1.0, 60), 60.0):
+		_fail("Frame-time FPS calculation did not return 60 FPS")
+		return
+	if not is_equal_approx(PERFORMANCE_SCRIPT.calculate_average_fps(2.0, 60), 30.0):
+		_fail("Frame-time FPS calculation did not return 30 FPS")
+		return
+	if PERFORMANCE_SCRIPT.calculate_average_fps(0.0, 60) != 0.0 or PERFORMANCE_SCRIPT.calculate_average_fps(1.0, 0) != 0.0:
+		_fail("Invalid frame-time samples did not return a safe zero FPS value")
+		return
 	var manager = PERFORMANCE_SCRIPT.new()
 	root.add_child(manager)
 	if manager.select_quality_tier(3, 35.0) != 2:
@@ -56,7 +65,7 @@ func _run_audit() -> void:
 		_fail("Freed decorative batch remained in manager cache")
 		return
 	print("MOBILE PERFORMANCE AUDIT PASSED")
-	print("Verified: FPS tier selection, hysteresis, quality bounds, late batch discovery and freed-node cleanup.")
+	print("Verified: frame-time FPS measurement, FPS tier selection, hysteresis, quality bounds, late batch discovery and freed-node cleanup.")
 	quit(0)
 
 func _fail(message: String) -> void:
