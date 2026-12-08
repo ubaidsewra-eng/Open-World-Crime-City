@@ -144,12 +144,27 @@ float hash21(vec2 p) {
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
 }
+float value_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 local = fract(p);
+	local = local * local * (3.0 - 2.0 * local);
+	float a = hash21(cell);
+	float b = hash21(cell + vec2(1.0, 0.0));
+	float c = hash21(cell + vec2(0.0, 1.0));
+	float d = hash21(cell + vec2(1.0, 1.0));
+	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+}
 void fragment() {
-	float grain = hash21(floor(world_position.xz * 2.8));
-	float broad = hash21(floor(world_position.xz * 0.12));
-	vec3 base = vec3(0.105, 0.205, 0.12);
-	ALBEDO = base * (0.84 + grain * 0.16 + broad * 0.08);
-	ROUGHNESS = 0.96;
+	vec2 terrain_uv = world_position.xz * 0.035;
+	float fine_grain = value_noise(terrain_uv * 8.0);
+	float medium_grain = value_noise(terrain_uv * 1.7);
+	float broad_variation = value_noise(terrain_uv * 0.22);
+	float flecks = hash21(floor(world_position.xz * 1.4));
+	vec3 base = mix(vec3(0.075, 0.145, 0.085), vec3(0.16, 0.235, 0.12), medium_grain);
+	base *= 0.82 + broad_variation * 0.24;
+	base *= 0.92 + fine_grain * 0.12 + flecks * 0.055;
+	ALBEDO = base;
+	ROUGHNESS = 0.98;
 }
 """
 	var material := ShaderMaterial.new()
@@ -171,13 +186,30 @@ float hash21(vec2 p) {
 	p += dot(p, p + 19.19);
 	return fract(p.x * p.y);
 }
+float value_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 local = fract(p);
+	local = local * local * (3.0 - 2.0 * local);
+	float a = hash21(cell);
+	float b = hash21(cell + vec2(1.0, 0.0));
+	float c = hash21(cell + vec2(0.0, 1.0));
+	float d = hash21(cell + vec2(1.0, 1.0));
+	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+}
 void fragment() {
-	float aggregate = hash21(floor(world_position.xz * 5.5));
-	float wear = hash21(floor(world_position.xz * 0.22));
-	vec3 asphalt = vec3(0.052, 0.061, 0.071);
-	ALBEDO = asphalt * (0.78 + aggregate * 0.27 + wear * 0.12) * mix(1.0, 0.76, wetness);
-	ROUGHNESS = mix(0.91, 0.43, wetness);
-	METALLIC = mix(0.015, 0.10, wetness);
+	vec2 uv = world_position.xz;
+	float aggregate = value_noise(uv * 2.8);
+	float fine_grain = hash21(floor(uv * 18.0));
+	float weathering = value_noise(uv * 0.16);
+	float seam = smoothstep(0.965, 0.995, hash21(floor(uv * vec2(0.42, 0.28))));
+	float crack = seam * (1.0 - smoothstep(0.0, 0.035, abs(fract(uv.x * 0.19 + uv.y * 0.11) - 0.5)));
+	vec3 asphalt = vec3(0.047, 0.055, 0.064);
+	asphalt *= 0.72 + aggregate * 0.24 + fine_grain * 0.12 + weathering * 0.12;
+	asphalt *= 1.0 - crack * 0.22;
+	ALBEDO = asphalt * mix(1.0, 0.72, wetness);
+	ROUGHNESS = mix(0.94, 0.38, wetness);
+	METALLIC = mix(0.01, 0.08, wetness);
+	SPECULAR = mix(0.22, 0.62, wetness);
 }
 """
 	var material := ShaderMaterial.new()
