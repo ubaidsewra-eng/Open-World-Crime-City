@@ -14,11 +14,13 @@ func _build_props() -> void:
 	var tree_positions := _positions(rng, 120, 10.5, 15.5, 1.4)
 	_add_batch(_make_cylinder(0.22, 2.8), _mat(Color(0.28, 0.16, 0.09)), tree_positions, Vector3(1, 1, 1))
 	# Layered tapered crowns read more like street trees than single primitive spheres.
-	var lower_crown := ConeMesh.new()
+	var lower_crown := CylinderMesh.new()
+	lower_crown.top_radius = 0.02
 	lower_crown.bottom_radius = 1.35
 	lower_crown.height = 2.65
 	_add_batch(lower_crown, _mat(Color(0.105, 0.29, 0.13)), _raise_positions(tree_positions, 2.35), Vector3(1, 1, 1))
-	var upper_crown := ConeMesh.new()
+	var upper_crown := CylinderMesh.new()
+	upper_crown.top_radius = 0.02
 	upper_crown.bottom_radius = 0.95
 	upper_crown.height = 2.2
 	_add_batch(upper_crown, _mat(Color(0.15, 0.37, 0.17)), _raise_positions(tree_positions, 3.15), Vector3(1, 1, 1))
