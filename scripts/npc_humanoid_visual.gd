@@ -69,10 +69,10 @@ func update_animation(horizontal_speed: float, delta: float, running: bool = fal
 	if torso:
 		torso.position.y = lerpf(torso.position.y, 1.08 + absf(stride) * 0.018, blend)
 		torso.rotation.z = lerpf(torso.rotation.z, -0.045 * ratio, blend)
-	if hit_squash > 0.0:
-		hit_squash = maxf(0.0, hit_squash - delta * 3.5)
-		if torso:
-			torso.scale = Vector3(1.0 + hit_squash * 0.25, 1.0 - hit_squash, 1.0 + hit_squash * 0.25)
+	hit_squash = maxf(0.0, hit_squash - delta * 3.5)
+	if torso:
+		var target_scale := Vector3(1.0 + hit_squash * 0.25, 1.0 - hit_squash, 1.0 + hit_squash * 0.25)
+		torso.scale = torso.scale.lerp(target_scale, blend)
 
 func play_hit_reaction() -> void:
 	hit_squash = 0.14
