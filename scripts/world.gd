@@ -2523,6 +2523,7 @@ func _build_garage() -> void:
 	marker.position = garage_position + Vector3(0, 0.18, 0)
 	marker.material_override = _material(Color(0.1, 0.85, 0.95))
 	add_child(marker)
+	_add_building_entry("GARAGE", garage_position + Vector3(0, 0, -8.0))
 
 func _garage_select_next() -> void:
 	if player == null or player.global_position.distance_to(garage_position) > 16.0:
@@ -2750,6 +2751,12 @@ func _add_building_entry(building_id: String, at: Vector3) -> void:
 func _enter_city_building(building_id: String) -> void:
 	if player == null:
 		return
+	if building_id == "GARAGE":
+		if player.global_position.distance_to(garage_position) > 16.0:
+			_notify("MOVE CLOSER TO THE GARAGE SERVICE PAD")
+			return
+		_use_garage()
+		return
 	if not active_interior.is_empty():
 		_notify("EXIT THE CURRENT BUILDING FIRST")
 		return
@@ -2788,6 +2795,7 @@ func _toggle_city_interior() -> void:
 		return
 	if not active_interior.is_empty():
 		player.global_position = interior_return_position
+		player.velocity = Vector3.ZERO
 		active_interior = ""
 		_notify("EXITED BUILDING")
 		return
