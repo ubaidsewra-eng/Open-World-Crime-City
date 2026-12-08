@@ -45,7 +45,7 @@ func _ready() -> void:
 	sidewalk_axis = Vector3.FORWARD if absf(global_position.x - block_center.x) > absf(global_position.z - block_center.z) else Vector3.RIGHT
 	body_visual = HUMANOID_VISUAL_SCRIPT.new()
 	var pedestrian_color := faction_color if not faction_name.is_empty() else Color(rng.randf_range(0.2, 0.9), rng.randf_range(0.2, 0.9), rng.randf_range(0.2, 0.9))
-	body_visual.configure(pedestrian_color, pedestrian_color.lightened(0.22), Color(0.68, 0.48, 0.36))
+	body_visual.call("configure", pedestrian_color, pedestrian_color.lightened(0.22), Color(0.68, 0.48, 0.36))
 	add_child(body_visual)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -112,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	animation_clock += delta
 	if body_visual:
 		var moving := Vector2(velocity.x, velocity.z).length()
-		body_visual.update_animation(moving, delta, panic_timer > 0.0)
+		body_visual.call("update_animation", moving, delta, panic_timer > 0.0)
 		body_visual.rotation.z = lerpf(body_visual.rotation.z, -clampf(direction.x, -1.0, 1.0) * 0.035, minf(1.0, delta * 5.0))
 
 func _update_daily_routine() -> void:
@@ -248,7 +248,7 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - maxi(0, amount))
 	hit_reaction_timer = 0.2
 	if body_visual and body_visual.has_method("play_hit_reaction"):
-		body_visual.play_hit_reaction()
+		body_visual.call("play_hit_reaction")
 	panic_timer = maxf(panic_timer, 3.5)
 	if health <= 0:
 		cash_dropped.emit(global_position, rng.randi_range(10, 35))
