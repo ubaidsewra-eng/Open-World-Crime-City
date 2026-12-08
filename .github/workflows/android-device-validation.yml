@@ -52,7 +52,7 @@ jobs:
       - name: Create temporary CI debug signing key
         run: |
           mkdir -p "$HOME/.android" build/android
-          keytool -genkeypair -v             -keystore "$HOME/.android/debug.keystore"             -storepass android             -alias androiddebugkey             -keypass android             -keyalg RSA -keysize 2048 -validity 10000             -dname "CN=Android Debug,O=CI,C=US"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=CI,C=US"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
@@ -89,6 +89,7 @@ jobs:
   emulator-install:
     needs: build-apk
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Download Android debug APK
         uses: actions/download-artifact@v4
@@ -99,14 +100,19 @@ jobs:
       - name: Boot Android emulator and install game
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          # Hosted Linux runners may not expose KVM. Explicitly allow the emulator's TCG software CPU fallback.
+          # Allow software CPU emulation on hosted runners without KVM.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
           script: |
-            adb install build/android/OpenWorldCrimeCity-debug.apk
+            set -euo pipefail
+            adb wait-for-device
+            adb shell getprop sys.boot_completed | grep -q 1
+            adb install -r build/android/OpenWorldCrimeCity-debug.apk
             adb shell monkey -p com.ubaidmalik.openworldcrimecity 1
             sleep 20
             adb shell dumpsys activity activities | grep -q com.ubaidmalik.openworldcrimecity
