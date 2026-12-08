@@ -56,6 +56,23 @@ func _run_audit() -> void:
 	restored.restore_career(saved)
 	_expect(restored.career == saved, "Regional activity career did not restore exactly")
 	_expect(restored.activities.size() == 24, "Restored activity catalogue changed size")
+
+	# Escape events must not pay out until the player has experienced and cleared a pursuit.
+	manager.activity_index = 2
+	manager.cooldown = 0.0
+	manager.heat_requested.connect(func(level: int): manager.wanted_level = level)
+	player.global_position = manager.activities[2].start
+	manager._process(0.016)
+	_expect(manager.active and manager.wanted_level > 0, "Escape event did not trigger a police pursuit")
+	for point in manager.activities[2].route:
+		player.global_position = point
+		manager._process(0.016)
+	_expect(manager.active and manager.final_checkpoint_reached, "Escape event completed its route without entering the getaway phase")
+	_expect(int(manager.career.completed) == 1, "Escape event paid out before the pursuit was cleared")
+	manager.wanted_level = 0
+	manager._process(0.016)
+	_expect(not manager.active, "Escape event did not complete after the pursuit was cleared")
+	_expect(int(manager.career.completed) == 2, "Successful escape was not recorded")
 	print("WORLD ACTIVITY CAREER AUDIT PASSED")
 	print("Verified 24 authored activities, 8 regions, route bounds, three-stage completion, cash/XP payouts, region records, timeout failure, streak reset and save restoration.")
 	quit(0)
