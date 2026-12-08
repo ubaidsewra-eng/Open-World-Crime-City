@@ -15,6 +15,7 @@ var skeleton: Skeleton3D
 var animation_state := "idle"
 var animation_time := 0.0
 var bone_attachments: Dictionary = {}
+var locomotion_pose_cache: Dictionary = {}
 
 func _ready() -> void:
 	name = "PlayerSkeletonRig"
@@ -117,6 +118,7 @@ func apply_locomotion(state: String, stride: float, airborne: float, crouched: b
 	_blend_rotation("Neck", Vector3(-crouch_bend * 0.25, 0.0, 0.0), delta)
 	var idle_head_yaw := sin(animation_time * 0.75) * 0.025 if state == "idle" else 0.0
 	_blend_rotation("Head", Vector3(-crouch_bend * 0.25, idle_head_yaw, 0.0), delta)
+	_cache_locomotion_pose()
 
 func apply_combat(attack_weight: float, recoil_weight: float, delta: float, combo_step: int = 0, hit_weight: float = 0.0) -> void:
 	if skeleton == null:
@@ -124,43 +126,44 @@ func apply_combat(attack_weight: float, recoil_weight: float, delta: float, comb
 	var attack := clampf(attack_weight, 0.0, 1.0)
 	var recoil := clampf(recoil_weight, 0.0, 1.0)
 	var hit := clampf(hit_weight, 0.0, 1.0)
-	# Combat is additive, so locomotion and movement remain driven by the one player controller.
-	if combo_step == 1:
-		_additive_rotation("LeftUpperArm", 1.45 * attack, delta, 20.0)
-		_additive_rotation("LeftForearm", -0.82 * attack, delta, 20.0)
-		_additive_rotation("RightUpperArm", 0.18 * attack - 0.38 * recoil, delta, 16.0)
-	else:
-		_additive_rotation("RightUpperArm", 1.45 * attack - 0.38 * recoil, delta, 18.0)
-		_additive_rotation("RightForearm", -0.82 * attack + 0.18 * recoil, delta, 20.0)
-		_additive_rotation("LeftUpperArm", 0.24 * attack, delta, 14.0)
-		_additive_rotation("LeftForearm", -0.32 * attack, delta, 14.0)
+	var right_arm := (0.18 if combo_step == 1 else 1.45) * attack - 0.38 * recoil - 0.32 * hit
+	var left_arm := (1.45 if combo_step == 1 else 0.24) * attack - 0.32 * hit
+	var right_forearm := (-0.82 if combo_step != 1 else 0.0) * attack + 0.18 * recoil
+	var left_forearm := -0.82 * attack if combo_step == 1 else -0.32 * attack
+	_set_layered_rotation("RightUpperArm", right_arm, delta, 18.0)
+	_set_layered_rotation("RightForearm", right_forearm, delta, 20.0)
+	_set_layered_rotation("LeftUpperArm", left_arm, delta, 18.0)
+	_set_layered_rotation("LeftForearm", left_forearm, delta, 18.0)
+	_set_layered_rotation("Spine", -0.16 * attack + 0.12 * hit, delta, 14.0)
+	_set_layered_rotation("Chest", 0.10 * hit, delta, 14.0)
 	if combo_step == 2:
-		_additive_rotation("RightThigh", -1.05 * attack, delta, 22.0)
-		_additive_rotation("RightCalf", 0.72 * attack, delta, 22.0)
-		_additive_rotation("LeftUpperArm", -0.35 * attack, delta, 16.0)
-	_additive_rotation("Spine", -0.16 * attack + 0.12 * hit, delta, 14.0)
-	_additive_rotation("Chest", 0.10 * hit, delta, 14.0)
-	_additive_rotation("LeftUpperArm", -0.32 * hit, delta, 14.0)
-	_additive_rotation("RightUpperArm", -0.32 * hit, delta, 14.0)
+		_set_layered_rotation("RightThigh", -1.05 * attack, delta, 22.0)
+		_set_layered_rotation("RightCalf", 0.72 * attack, delta, 22.0)
+		_set_layered_rotation("LeftUpperArm", left_arm - 0.35 * attack, delta, 18.0)
 
 func apply_landing(weight: float, delta: float) -> void:
 	if skeleton == null:
 		return
 	var impact := clampf(weight, 0.0, 1.0)
-	_additive_rotation("LeftThigh", -0.24 * impact, delta, 18.0)
-	_additive_rotation("RightThigh", -0.24 * impact, delta, 18.0)
-	_additive_rotation("LeftCalf", 0.32 * impact, delta, 18.0)
-	_additive_rotation("RightCalf", 0.32 * impact, delta, 18.0)
-	_additive_rotation("Spine", 0.12 * impact, delta, 14.0)
+	_set_layered_rotation("LeftThigh", -0.24 * impact, delta, 18.0)
+	_set_layered_rotation("RightThigh", -0.24 * impact, delta, 18.0)
+	_set_layered_rotation("LeftCalf", 0.32 * impact, delta, 18.0)
+	_set_layered_rotation("RightCalf", 0.32 * impact, delta, 18.0)
+	_set_layered_rotation("Spine", 0.12 * impact, delta, 14.0)
 
-func _additive_rotation(bone_name: String, angle: float, delta: float, speed: float) -> void:
+func _cache_locomotion_pose() -> void:
+	for index in range(skeleton.get_bone_count()):
+		var bone_name := skeleton.get_bone_name(index)
+		locomotion_pose_cache[bone_name] = skeleton.get_bone_pose_rotation(index)
+
+func _set_layered_rotation(bone_name: String, angle: float, delta: float, speed: float) -> void:
 	var index := skeleton.find_bone(bone_name)
 	if index < 0:
 		return
-	var locomotion_pose := skeleton.get_bone_pose_rotation(index)
-	var combat_offset := Quaternion(Vector3.RIGHT, angle)
-	var target := locomotion_pose * combat_offset
-	skeleton.set_bone_pose_rotation(index, locomotion_pose.slerp(target, clampf(delta * speed, 0.0, 1.0)))
+	var base_rotation: Quaternion = locomotion_pose_cache.get(bone_name, skeleton.get_bone_pose_rotation(index))
+	var current_rotation := skeleton.get_bone_pose_rotation(index)
+	var target_rotation := base_rotation * Quaternion(Vector3.RIGHT, angle)
+	skeleton.set_bone_pose_rotation(index, current_rotation.slerp(target_rotation, clampf(delta * speed, 0.0, 1.0)))
 
 func _blend_rotation(bone_name: String, euler: Vector3, delta: float, speed: float = 14.0) -> void:
 	var index := skeleton.find_bone(bone_name)
