@@ -503,6 +503,11 @@ func _update_engine_audio() -> void:
 		return
 	var rpm_ratio := clampf(engine_rpm / 7000.0, 0.0, 1.0)
 	var base_frequency := (34.0 + rpm_ratio * 92.0) if engine_on and fuel > 0.0 else 16.0
+	match vehicle_kind:
+		"motorcycle":
+			base_frequency *= 1.65
+		"truck":
+			base_frequency *= 0.72
 	if is_supercar:
 		base_frequency *= 1.12
 	var amplitude := (0.12 + rpm_ratio * 0.13) if engine_on and fuel > 0.0 else 0.025
@@ -691,6 +696,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		nitro = minf(100.0, nitro + 10.0 * delta)
 	if Input.is_action_just_pressed("horn"):
+		_play_city_sfx("horn")
 		boost_lock = 0.35
 		horn_flash_timer = 0.35
 	var forward_pedal := Input.get_action_strength("move_forward")
@@ -1148,3 +1154,8 @@ func exit_vehicle() -> void:
 	var player_camera := old_driver.get_node_or_null("CameraPivot/Camera3D")
 	if player_camera is Camera3D:
 		player_camera.current = true
+
+func _play_city_sfx(event_name: String) -> void:
+	var audio_director := get_tree().get_first_node_in_group("city_audio_director")
+	if audio_director and audio_director.has_method("play_event"):
+		audio_director.call("play_event", event_name, global_position)
