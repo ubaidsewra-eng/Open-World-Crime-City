@@ -56,6 +56,8 @@ var rear_crumple_panel: MeshInstance3D
 var front_damage_ratio := 0.0
 var rear_damage_ratio := 0.0
 var imported_vehicle_model: Node3D
+var imported_vehicle_base_position := Vector3.ZERO
+var imported_vehicle_base_rotation := Vector3.ZERO
 var imported_vehicle_wheels: Array[Node3D] = []
 var imported_front_wheel_nodes: Array[Node3D] = []
 var imported_vehicle_wheel_base_rotations: Dictionary = {}
@@ -934,6 +936,22 @@ func _update_vehicle_visuals(delta: float, horizontal_acceleration: Vector3) -> 
 		cabin_visual.position.y = lerpf(cabin_visual.position.y, 1.25 + suspension_bob * 0.7, minf(1.0, delta * 8.0))
 		cabin_visual.rotation.x = lerpf(cabin_visual.rotation.x, target_pitch * 0.65, minf(1.0, delta * 5.0))
 		cabin_visual.rotation.z = lerpf(cabin_visual.rotation.z, target_roll * 0.65, minf(1.0, delta * 5.0))
+	# Imported GLBs use a single visual root, so apply chassis pitch/roll there
+	# rather than leaving the high-quality model visually rigid while driving.
+	if imported_vehicle_model and is_instance_valid(imported_vehicle_model):
+		var roll_scale := 1.0
+		var bob_scale := 1.0
+		if vehicle_kind == "motorcycle":
+			roll_scale = 1.65
+			bob_scale = 0.7
+		elif vehicle_kind == "truck":
+			roll_scale = 0.58
+			bob_scale = 1.25
+		var imported_target_rotation := imported_vehicle_base_rotation + Vector3(target_pitch * 0.72, 0.0, target_roll * roll_scale)
+		var imported_target_position := imported_vehicle_base_position + Vector3(0.0, suspension_bob * bob_scale, 0.0)
+		imported_vehicle_model.rotation.x = lerpf(imported_vehicle_model.rotation.x, imported_target_rotation.x, minf(1.0, delta * 5.0))
+		imported_vehicle_model.rotation.z = lerpf(imported_vehicle_model.rotation.z, imported_target_rotation.z, minf(1.0, delta * 5.0))
+		imported_vehicle_model.position.y = lerpf(imported_vehicle_model.position.y, imported_target_position.y, minf(1.0, delta * 8.0))
 
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - amount)
@@ -1009,6 +1027,8 @@ func _load_optional_vehicle_model() -> void:
 		return
 	imported_vehicle_model = VISUAL_ASSET_LOADER.attach_optional_model(self, asset_path, null, target_height)
 	if imported_vehicle_model:
+		imported_vehicle_base_position = imported_vehicle_model.position
+		imported_vehicle_base_rotation = imported_vehicle_model.rotation
 		# Imported GLBs supply their own body and wheel meshes. Keep the vehicle's
 		# gameplay collision, camera, raycasts, particles and audio; hide duplicate
 		# procedural visual accessories.
