@@ -15,6 +15,7 @@ var response_slot := 0
 var search_position := Vector3.ZERO
 var search_phase := 0.0
 var search_mode := false
+var siren_audio_cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group("police_vehicles")
@@ -62,6 +63,12 @@ func _make_siren(color: Color, at: Vector3) -> MeshInstance3D:
 
 func _physics_process(delta: float) -> void:
 	siren_time += delta
+	siren_audio_cooldown = maxf(0.0, siren_audio_cooldown - delta)
+	if siren_active and siren_audio_cooldown <= 0.0:
+		var audio_director := get_tree().get_first_node_in_group("city_audio_director")
+		if audio_director and audio_director.has_method("play_event"):
+			audio_director.call("play_event", "siren", global_position, -7.0)
+		siren_audio_cooldown = 2.4
 	attack_timer = maxf(0.0, attack_timer - delta)
 	if red_light:
 		red_light.visible = sin(siren_time * 14.0) > 0.0
