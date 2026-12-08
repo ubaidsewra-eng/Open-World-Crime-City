@@ -28,7 +28,7 @@ func _ready() -> void:
 	base_material = StandardMaterial3D.new()
 	base_material.albedo_color = Color(0.05, 0.12, 0.55)
 	body_visual = HUMANOID_VISUAL_SCRIPT.new()
-	body_visual.configure(Color(0.045, 0.10, 0.42), Color(0.12, 0.20, 0.58), Color(0.68, 0.48, 0.36), true)
+	body_visual.call("configure", Color(0.045, 0.10, 0.42), Color(0.12, 0.20, 0.58), Color(0.68, 0.48, 0.36), true)
 	add_child(body_visual)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -43,7 +43,7 @@ func _physics_process(delta: float) -> void:
 	hit_reaction_timer = maxf(0.0, hit_reaction_timer - delta)
 	if body_visual:
 		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-		body_visual.update_animation(horizontal_speed, delta, target != null)
+		body_visual.call("update_animation", horizontal_speed, delta, target != null)
 	if target != null and not is_instance_valid(target):
 		target = null
 	if target == null:
@@ -161,6 +161,6 @@ func take_damage(amount: int) -> void:
 	health = maxi(0, health - maxi(0, amount))
 	hit_reaction_timer = 0.22
 	if body_visual and body_visual.has_method("play_hit_reaction"):
-		body_visual.play_hit_reaction()
+		body_visual.call("play_hit_reaction")
 	if health <= 0:
 		queue_free()
