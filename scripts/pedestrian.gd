@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name CityPedestrian
 
+const HUMANOID_VISUAL_SCRIPT = preload("res://scripts/npc_humanoid_visual.gd")
+
 var direction := Vector3.FORWARD
 var change_timer := 0.0
 var speed := 1.7
@@ -21,7 +23,7 @@ var cached_threat: Node3D
 var cached_vehicle_threat: Node3D
 var cached_pedestrians: Array = []
 var animation_clock := 0.0
-var body_visual: MeshInstance3D
+var body_visual: Node3D
 var panic_cooldown := 0.0
 var traffic_director: Node
 var hit_reaction_timer := 0.0
@@ -41,17 +43,10 @@ func _ready() -> void:
 	add_to_group("city_pedestrians")
 	var block_center := Vector3(floor((global_position.x - 20.0) / 40.0) * 40.0 + 20.0, 0.0, floor((global_position.z - 20.0) / 40.0) * 40.0 + 20.0)
 	sidewalk_axis = Vector3.FORWARD if absf(global_position.x - block_center.x) > absf(global_position.z - block_center.z) else Vector3.RIGHT
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.32
-	mesh.height = 1.65
-	body.mesh = mesh
-	body_visual = body
-	body.position.y = 0.82
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = faction_color if not faction_name.is_empty() else Color(rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9), rng.randf_range(0.2,0.9))
-	body.material_override = mat
-	add_child(body)
+	body_visual = HUMANOID_VISUAL_SCRIPT.new()
+	var pedestrian_color := faction_color if not faction_name.is_empty() else Color(rng.randf_range(0.2, 0.9), rng.randf_range(0.2, 0.9), rng.randf_range(0.2, 0.9))
+	body_visual.configure(pedestrian_color, pedestrian_color.lightened(0.22), Color(0.68, 0.48, 0.36))
+	add_child(body_visual)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.3
@@ -117,10 +112,8 @@ func _physics_process(delta: float) -> void:
 	animation_clock += delta
 	if body_visual:
 		var moving := Vector2(velocity.x, velocity.z).length()
-		body_visual.position.y = 0.82 + sin(animation_clock * (5.0 + moving * 1.5)) * 0.035 * clampf(moving / 2.0, 0.0, 1.0)
-		body_visual.rotation.z = lerpf(body_visual.rotation.z, -clampf(direction.x, -1.0, 1.0) * 0.06, minf(1.0, delta * 5.0))
-		var hit_squash := 0.12 if hit_reaction_timer > 0.0 else 0.0
-		body_visual.scale = Vector3(1.0 + hit_squash * 0.35, 1.0 - hit_squash, 1.0 + hit_squash * 0.35)
+		body_visual.update_animation(moving, delta, panic_timer > 0.0)
+		body_visual.rotation.z = lerpf(body_visual.rotation.z, -clampf(direction.x, -1.0, 1.0) * 0.035, minf(1.0, delta * 5.0))
 
 func _update_daily_routine() -> void:
 	var clock_value: Variant = get_parent().get("world_clock") if get_parent() != null else null
@@ -254,6 +247,8 @@ func set_combat_target(attacker: Node3D) -> void:
 func take_damage(amount: int) -> void:
 	health = maxi(0, health - maxi(0, amount))
 	hit_reaction_timer = 0.2
+	if body_visual and body_visual.has_method("play_hit_reaction"):
+		body_visual.play_hit_reaction()
 	panic_timer = maxf(panic_timer, 3.5)
 	if health <= 0:
 		cash_dropped.emit(global_position, rng.randi_range(10, 35))
