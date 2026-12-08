@@ -682,6 +682,7 @@ func attack() -> void:
 		combo_step = (combo_step + 1) % 3
 	combo_window_timer = 0.82
 	attack_animation_timer = 0.42
+	_play_city_sfx("punch")
 	var start := global_position + Vector3.UP * 1.0
 	var finish := start - global_transform.basis.z * 2.8
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
@@ -700,6 +701,7 @@ func shoot() -> void:
 	ammo -= 1
 	weapon_ammo[weapon_index] = ammo
 	ammo_changed.emit(ammo)
+	_play_city_sfx("gunshot")
 	var muzzle_position := weapon_model.global_position if weapon_model else global_position + Vector3.UP * 1.25
 	var aim_origin := follow_camera.global_position if follow_camera else muzzle_position
 	var aim_direction := -follow_camera.global_transform.basis.z if follow_camera else -global_transform.basis.z
@@ -728,6 +730,7 @@ func switch_weapon() -> void:
 	ammo_changed.emit(ammo)
 
 func reload_weapon() -> void:
+	_play_city_sfx("reload")
 	var missing_rounds: int = weapon_capacity[weapon_index] - ammo
 	if missing_rounds <= 0 or weapon_reserve[weapon_index] <= 0:
 		return
@@ -967,3 +970,8 @@ func get_character_bone_names() -> PackedStringArray:
 	if skeleton_rig == null:
 		return PackedStringArray()
 	return skeleton_rig.get_humanoid_bone_names()
+
+func _play_city_sfx(event_name: String) -> void:
+	var audio_director := get_tree().get_first_node_in_group("city_audio_director")
+	if audio_director and audio_director.has_method("play_event"):
+		audio_director.call("play_event", event_name, global_position)
