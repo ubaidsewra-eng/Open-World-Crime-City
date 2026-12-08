@@ -118,16 +118,40 @@ func apply_locomotion(state: String, stride: float, airborne: float, crouched: b
 	var idle_head_yaw := sin(animation_time * 0.75) * 0.025 if state == "idle" else 0.0
 	_blend_rotation("Head", Vector3(-crouch_bend * 0.25, idle_head_yaw, 0.0), delta)
 
-func apply_combat(attack_weight: float, recoil_weight: float, delta: float) -> void:
+func apply_combat(attack_weight: float, recoil_weight: float, delta: float, combo_step: int = 0, hit_weight: float = 0.0) -> void:
 	if skeleton == null:
 		return
 	var attack := clampf(attack_weight, 0.0, 1.0)
 	var recoil := clampf(recoil_weight, 0.0, 1.0)
-	# Combat is layered over the current locomotion pose, not substituted for it.
-	_additive_rotation("RightUpperArm", 1.45 * attack - 0.38 * recoil, delta, 18.0)
-	_additive_rotation("RightForearm", -0.82 * attack + 0.18 * recoil, delta, 20.0)
-	_additive_rotation("LeftUpperArm", 0.24 * attack, delta, 14.0)
-	_additive_rotation("LeftForearm", -0.32 * attack, delta, 14.0)
+	var hit := clampf(hit_weight, 0.0, 1.0)
+	# Combat is additive, so locomotion and movement remain driven by the one player controller.
+	if combo_step == 1:
+		_additive_rotation("LeftUpperArm", 1.45 * attack, delta, 20.0)
+		_additive_rotation("LeftForearm", -0.82 * attack, delta, 20.0)
+		_additive_rotation("RightUpperArm", 0.18 * attack - 0.38 * recoil, delta, 16.0)
+	else:
+		_additive_rotation("RightUpperArm", 1.45 * attack - 0.38 * recoil, delta, 18.0)
+		_additive_rotation("RightForearm", -0.82 * attack + 0.18 * recoil, delta, 20.0)
+		_additive_rotation("LeftUpperArm", 0.24 * attack, delta, 14.0)
+		_additive_rotation("LeftForearm", -0.32 * attack, delta, 14.0)
+	if combo_step == 2:
+		_additive_rotation("RightThigh", -1.05 * attack, delta, 22.0)
+		_additive_rotation("RightCalf", 0.72 * attack, delta, 22.0)
+		_additive_rotation("LeftUpperArm", -0.35 * attack, delta, 16.0)
+	_additive_rotation("Spine", -0.16 * attack + 0.12 * hit, delta, 14.0)
+	_additive_rotation("Chest", 0.10 * hit, delta, 14.0)
+	_additive_rotation("LeftUpperArm", -0.32 * hit, delta, 14.0)
+	_additive_rotation("RightUpperArm", -0.32 * hit, delta, 14.0)
+
+func apply_landing(weight: float, delta: float) -> void:
+	if skeleton == null:
+		return
+	var impact := clampf(weight, 0.0, 1.0)
+	_additive_rotation("LeftThigh", -0.24 * impact, delta, 18.0)
+	_additive_rotation("RightThigh", -0.24 * impact, delta, 18.0)
+	_additive_rotation("LeftCalf", 0.32 * impact, delta, 18.0)
+	_additive_rotation("RightCalf", 0.32 * impact, delta, 18.0)
+	_additive_rotation("Spine", 0.12 * impact, delta, 14.0)
 
 func _additive_rotation(bone_name: String, angle: float, delta: float, speed: float) -> void:
 	var index := skeleton.find_bone(bone_name)
