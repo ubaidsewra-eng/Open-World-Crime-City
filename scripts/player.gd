@@ -366,8 +366,8 @@ func _update_movement_presentation(delta: float) -> void:
 	var jump_pose := 0.0 if grounded else clampf(absf(velocity.y) / maxf(jump_velocity, 0.1), 0.0, 1.0)
 	if skeleton_rig:
 		skeleton_rig.apply_locomotion(movement_state, stride, jump_pose, crouching, delta)
-		skeleton_rig.apply_combat(attack_animation_timer / 0.42, shot_recoil_timer / 0.13, delta, combo_step, hit_reaction_timer / 0.28)
 		skeleton_rig.apply_landing(landing_bob / 0.28, delta)
+		skeleton_rig.apply_combat(attack_animation_timer / 0.42, shot_recoil_timer / 0.13, delta, combo_step, hit_reaction_timer / 0.28)
 	if left_leg_pivot:
 		var leg_target := limb_swing
 		var right_leg_target := -limb_swing
