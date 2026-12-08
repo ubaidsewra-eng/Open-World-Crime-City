@@ -97,11 +97,17 @@ jobs:
           name: OpenWorldCrimeCity-Android-debug
           path: build/android
 
+      # GitHub-hosted Ubuntu runners provide KVM; enable its device access
+      # instead of forcing the emulator into very slow software CPU emulation.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+
       - name: Boot Android emulator and install game
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # Allow software CPU emulation on hosted runners without KVM.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           arch: x86_64
