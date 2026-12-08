@@ -39,6 +39,8 @@ func _ready() -> void:
 	home_position = global_position
 	routine_target = home_position
 	add_to_group("city_pedestrians")
+	# Reuse the world's single spatial index; do not create a pedestrian-side manager.
+	traffic_director = get_tree().get_first_node_in_group("city_traffic_directors")
 	var block_center := Vector3(floor((global_position.x - 20.0) / 40.0) * 40.0 + 20.0, 0.0, floor((global_position.z - 20.0) / 40.0) * 40.0 + 20.0)
 	sidewalk_axis = Vector3.FORWARD if absf(global_position.x - block_center.x) > absf(global_position.z - block_center.z) else Vector3.RIGHT
 	var body := MeshInstance3D.new()
@@ -165,7 +167,8 @@ func _refresh_perception() -> void:
 		if distance < nearest_threat and distance < 8.0:
 			nearest_threat = distance
 			cached_threat = police_node
-	for police_car in get_tree().get_nodes_in_group("police_vehicles"):
+	var nearby_police: Array = traffic_director.nearby_police(global_position, 9.0) if is_instance_valid(traffic_director) else get_tree().get_nodes_in_group("police_vehicles")
+	for police_car in nearby_police:
 		if not is_instance_valid(police_car) or not bool(police_car.get("siren_active")):
 			continue
 		var distance := global_position.distance_to(police_car.global_position)
@@ -174,7 +177,8 @@ func _refresh_perception() -> void:
 			cached_threat = police_car
 	cached_vehicle_threat = null
 	var nearest_vehicle := 7.5
-	for vehicle in get_tree().get_nodes_in_group("city_traffic"):
+	var nearby_traffic: Array = traffic_director.nearby_cars(global_position, 7.5) if is_instance_valid(traffic_director) else get_tree().get_nodes_in_group("city_traffic")
+	for vehicle in nearby_traffic:
 		if not is_instance_valid(vehicle):
 			continue
 		var distance := global_position.distance_to(vehicle.global_position)
@@ -182,7 +186,8 @@ func _refresh_perception() -> void:
 			nearest_vehicle = distance
 			cached_vehicle_threat = vehicle
 	cached_pedestrians.clear()
-	for pedestrian in get_tree().get_nodes_in_group("city_pedestrians"):
+	var nearby_people: Array = traffic_director.nearby_pedestrians(global_position, 3.0) if is_instance_valid(traffic_director) else get_tree().get_nodes_in_group("city_pedestrians")
+	for pedestrian in nearby_people:
 		if pedestrian != self and is_instance_valid(pedestrian) and global_position.distance_squared_to(pedestrian.global_position) < 9.0:
 			cached_pedestrians.append(pedestrian)
 

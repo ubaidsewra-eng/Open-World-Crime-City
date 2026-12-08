@@ -68,6 +68,9 @@ jobs:
       - name: Audit adaptive mobile performance
         run: godot --headless --path . --script res://tests/mobile_performance_audit.gd
 
+      - name: Audit traffic, police and pedestrian spatial awareness
+        run: godot --headless --path . --script res://tests/city_ai_audit.gd
+
       - name: Audit asynchronous save snapshots
         run: godot --headless --path . --script res://tests/async_save_audit.gd
 
