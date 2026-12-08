@@ -44,8 +44,6 @@ func _physics_process(delta: float) -> void:
 	if body_visual:
 		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 		body_visual.update_animation(horizontal_speed, delta, target != null)
-		if hit_reaction_timer > 0.0 and body_visual.has_method("play_hit_reaction") and is_zero_approx(hit_reaction_timer - delta):
-			body_visual.play_hit_reaction()
 	if target != null and not is_instance_valid(target):
 		target = null
 	if target == null:
