@@ -573,3 +573,12 @@ The drivable vehicle controller supports five selectable-by-configuration handli
 - Handbrake behavior is tuned for controlled rear-traction loss and drifting rather than acting like a second full-strength foot brake.
 - ABS now pulses under hard braking, and the handling model tracks wheel slip for traction-control and stability assistance.
 - Wet and adverse weather reduce grip; tyre wear and tyre condition continue to affect traction.
+
+
+### Building entry and service interaction update
+- Safehouse and city bank now have real collision openings in their front walls; players no longer need to teleport through a solid facade.
+- Both entrances are registered with the existing player-interactable group and can be entered with E / USE or the existing K control.
+- Exiting either interior returns the player to the exact exterior position used to enter and clears residual movement velocity.
+- The garage service pad is also available through the existing E / USE interaction flow and opens the current garage service prompt.
+- The safehouse and bank remain the only enterable building interiors; the 900 storefronts and 100 civic premises retain their existing exterior/business destination roles.
+- Bank balance, business portfolios, safehouse checkpoint and other existing progression continue using the existing save system; no second interaction or save manager was added.
