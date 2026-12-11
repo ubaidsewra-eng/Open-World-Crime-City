@@ -26,8 +26,11 @@ static func safe_bool(value: Variant, fallback: bool = false) -> bool:
 	return value
 
 static func safe_float(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
-	var lower := minf(minimum, maximum)
-	var upper := maxf(minimum, maximum)
+	# Invalid bounds must never leak NaN/INF into saved gameplay state.
+	var safe_minimum := minimum if is_finite(minimum) else -1.0e20
+	var safe_maximum := maximum if is_finite(maximum) else 1.0e20
+	var lower := minf(safe_minimum, safe_maximum)
+	var upper := maxf(safe_minimum, safe_maximum)
 	var safe_fallback := fallback if is_finite(fallback) else 0.0
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
 		return clampf(safe_fallback, lower, upper)
