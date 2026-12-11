@@ -15,6 +15,12 @@ class TestInteractable extends Node3D:
 	func interact(_player: Node) -> void:
 		interacted = true
 
+class TestParryTarget extends Node3D:
+	var stun_duration := 0.0
+
+	func apply_stun(duration: float) -> void:
+		stun_duration = duration
+
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
@@ -396,6 +402,22 @@ func _run_audit() -> void:
 		_fail("Invalid damage resistance input was accepted")
 		return
 	player.stop_guard()
+	player.set_shield(0.0)
+	player.set_armor(0.0)
+	player.set_health(100)
+	player.damage_lock = 0.0
+	var parry_target := TestParryTarget.new()
+	root.add_child(parry_target)
+	parry_target.global_position = player.global_position + Vector3(0.0, 0.0, -1.0)
+	if not player.start_guard():
+		_fail("Player could not open a parry window")
+		return
+	var parry_result: Dictionary = player.apply_damage(40.0, "melee", parry_target)
+	if not parry_result.get("parried", false) or player.health != 100 or parry_target.stun_duration <= 0.0:
+		_fail("Timed frontal parry did not negate damage and stun the attacker")
+		return
+	player.stop_guard()
+	parry_target.queue_free()
 	player.set_shield(0.0)
 	player.set_armor(0.0)
 	player.set_max_shield(100.0, true)
