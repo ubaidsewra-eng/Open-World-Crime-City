@@ -3312,8 +3312,8 @@ func _load_save() -> void:
 		push_warning("Recovered the last complete city save from its backup.")
 		# Repair the primary before the autosave writer rotates files. The backup
 		# remains intact if this synchronous recovery write is interrupted.
-		var repair_error := save.save("user://city_save.cfg")
-		if repair_error != OK:
+		var repaired_primary := GUARD.restore_backup_to_primary("user://city_save.cfg", "user://city_save.cfg.bak")
+		if not repaired_primary:
 			push_warning("Could not repair the primary save yet; recovery backup was preserved.")
 
 	# Keep backward compatibility with saves created before the schema marker.
