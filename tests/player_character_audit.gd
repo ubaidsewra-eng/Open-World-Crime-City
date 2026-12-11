@@ -162,6 +162,30 @@ func _run_audit() -> void:
 	if player.ammo != 60 or player.weapon_reserve[1] != 175:
 		_fail("Weapon reload did not transfer reserve ammunition correctly")
 		return
+	# Timed reload lifecycle: block firing, finish atomically, and cancel on weapon swap.
+	if not player.set_weapon_ammo(0, 2, 20) or not player.begin_reload():
+		_fail("Timed reload could not start from a partial magazine")
+		return
+	if not player.is_reloading() or player.get_reload_ratio() != 0.0:
+		_fail("Timed reload state or initial progress was incorrect")
+		return
+	player.shoot()
+	if player.ammo != 2:
+		_fail("Player fired a weapon while its reload was in progress")
+		return
+	player._update_reload(2.0)
+	if player.is_reloading() or player.ammo != 12 or player.weapon_reserve[0] != 10:
+		_fail("Timed reload did not complete and transfer the correct ammunition")
+		return
+	if not player.set_weapon_ammo(0, 2, 20) or not player.begin_reload():
+		_fail("Second timed reload could not start")
+		return
+	if not player.set_weapon(1) or player.is_reloading() or player.weapon_reserve[0] != 20:
+		_fail("Switching weapons did not cancel reload without consuming reserve ammunition")
+		return
+	if not player.set_weapon(0):
+		_fail("Could not restore the primary weapon after reload cancellation test")
+		return
 	if not player.set_weapon(0):
 		_fail("Player could not switch back to the primary weapon")
 		return
