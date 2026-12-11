@@ -23,8 +23,43 @@ func _run_audit() -> void:
 	var copied: Dictionary = GUARD.safe_dictionary({"nested": {"value": 1}})
 	copied["nested"]["value"] = 9
 	_expect(int(GUARD.safe_dictionary({"nested": {"value": 1}})["nested"]["value"]) == 1, "Dictionary copy leaked mutations")
+	# Simulate an interrupted promotion: corrupt primary, retain a valid backup.
+	var primary_path := ProjectSettings.globalize_path("user://save_guard_primary.cfg")
+	var backup_path := ProjectSettings.globalize_path("user://save_guard_primary.cfg.bak")
+	var backup_config := ConfigFile.new()
+	backup_config.set_value("audit", "generation", 7)
+	var backup_file := FileAccess.open(backup_path, FileAccess.WRITE)
+	_expect(backup_file != null, "Could not create recovery backup fixture")
+	if backup_file != null:
+		backup_file.store_string(backup_config.encode_to_text())
+		backup_file.close()
+	var broken_file := FileAccess.open(primary_path, FileAccess.WRITE)
+	_expect(broken_file != null, "Could not create damaged primary fixture")
+	if broken_file != null:
+		broken_file.store_string("[broken\nthis is not valid config")
+		broken_file.close()
+	var recovered: Dictionary = GUARD.load_config_with_backup(primary_path, backup_path)
+	_expect(bool(recovered.get("ok", false)), "Valid backup was not recovered")
+	_expect(bool(recovered.get("recovered", false)), "Recovery source was not reported")
+	if bool(recovered.get("ok", false)):
+		var recovered_config: ConfigFile = recovered["config"]
+		_expect(int(recovered_config.get_value("audit", "generation", 0)) == 7, "Recovered backup contained the wrong snapshot")
+	var valid_primary := ConfigFile.new()
+	valid_primary.set_value("audit", "generation", 8)
+	var valid_file := FileAccess.open(primary_path, FileAccess.WRITE)
+	if valid_file != null:
+		valid_file.store_string(valid_primary.encode_to_text())
+		valid_file.close()
+	var preferred: Dictionary = GUARD.load_config_with_backup(primary_path, backup_path)
+	_expect(bool(preferred.get("ok", false)) and not bool(preferred.get("recovered", true)), "Valid primary save did not take precedence over backup")
+	if bool(preferred.get("ok", false)):
+		var preferred_config: ConfigFile = preferred["config"]
+		_expect(int(preferred_config.get_value("audit", "generation", 0)) == 8, "Primary snapshot was not selected")
+	DirAccess.remove_absolute(primary_path)
+	DirAccess.remove_absolute(backup_path)
+
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 14 defensive input checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 20 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
