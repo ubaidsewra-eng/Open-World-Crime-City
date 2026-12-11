@@ -69,6 +69,31 @@ func _run_audit() -> void:
 	if retried.load(save_path) != OK or int(retried.get_value("audit", "generation", 0)) != 2:
 		_fail("Successful retry did not produce a readable save")
 
+	# flush() must synchronously drain both the active write and the newest
+	# coalesced snapshot, leaving no worker or queued data behind.
+	var flush_path := ProjectSettings.globalize_path("user://async_save_writer_flush_audit.cfg")
+	var flush_writer = WRITER_SCRIPT.new()
+	var flush_first := ConfigFile.new()
+	flush_first.set_value("audit", "generation", 10)
+	flush_writer.request_save(flush_path, flush_first.encode_to_text())
+	var flush_latest := ConfigFile.new()
+	flush_latest.set_value("audit", "generation", 11)
+	flush_latest.set_value("audit", "payload", "flush drained latest snapshot")
+	flush_writer.request_save(flush_path, flush_latest.encode_to_text())
+	flush_writer.flush()
+	if flush_writer.is_busy() or flush_writer.last_error != OK:
+		_fail("flush() did not finish all queued save work cleanly")
+		return
+	var flushed := ConfigFile.new()
+	if flushed.load(flush_path) != OK or int(flushed.get_value("audit", "generation", 0)) != 11:
+		_fail("flush() did not persist the newest queued snapshot")
+		return
+	DirAccess.remove_absolute(flush_path)
+	if FileAccess.file_exists(flush_path + ".bak"):
+		DirAccess.remove_absolute(flush_path + ".bak")
+	if FileAccess.file_exists(flush_path + ".tmp"):
+		DirAccess.remove_absolute(flush_path + ".tmp")
+
 	DirAccess.remove_absolute(save_path)
 	if FileAccess.file_exists(save_path + ".bak"):
 		DirAccess.remove_absolute(save_path + ".bak")
