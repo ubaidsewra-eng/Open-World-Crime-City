@@ -336,6 +336,73 @@ func _run_audit() -> void:
 		return
 
 
+	# Defense pipeline regression coverage: shield, armor, resistances, guard and parry.
+	player.set_health(100)
+	player.set_max_shield(100.0, true)
+	player.set_armor_maximum(50.0, true)
+	player.damage_lock = 0.0
+	var defense_events := [0]
+	player.shield_changed.connect(func(_value: float, _maximum: float) -> void: defense_events[0] += 1)
+	var shield_hit: Dictionary = player.apply_damage(30.0, "bullet")
+	if not shield_hit.get("accepted", false) or not is_equal_approx(player.shield, 70.0) or player.health != 100:
+		_fail("Shield did not absorb incoming bullet damage before health")
+		return
+	if defense_events[0] != 1:
+		_fail("Shield change did not notify defense HUD listeners")
+		return
+	player.damage_lock = 0.0
+	player.set_shield(0.0)
+	var armor_hit: Dictionary = player.apply_damage(20.0, "physical")
+	if float(armor_hit.get("armor_lost", 0.0)) != 20.0 or player.health != 100:
+		_fail("Armor did not absorb incoming damage")
+		return
+	player.damage_lock = 0.0
+	player.set_armor(0.0)
+	if not player.set_damage_resistance("explosive", 0.5):
+		_fail("Valid damage resistance was rejected")
+		return
+	player.apply_damage(20.0, "explosive")
+	if player.health != 90:
+		_fail("Damage resistance multiplier was not applied correctly")
+		return
+	player.damage_lock = 0.0
+	player.set_health(100)
+	player.set_shield(0.0)
+	player.set_damage_resistance("physical", 0.0)
+	if not player.start_guard() or not player.guarding:
+		_fail("Player could not enter the guard state")
+		return
+	var guarded_hit: Dictionary = player.apply_damage(20.0, "physical")
+	if int(guarded_hit.get("health_lost", 0)) != 7:
+		_fail("Guard damage reduction did not mitigate frontal/unsourced damage")
+		return
+	player.stop_guard()
+	if player.guarding or player.parry_window_timer > 0.0:
+		_fail("Stopping guard did not clear the parry window")
+		return
+	if not player.set_defense_tuning(20.0, 3.0, 0.0, 8.0, 75.0):
+		_fail("Valid defense tuning profile was rejected")
+		return
+	if player.armor_maximum != 75.0 or player.shield_regeneration != 20.0:
+		_fail("Defense tuning profile did not update shield and armor limits")
+		return
+	if player.get_defense_snapshot().is_empty() or player.get_damage_resistance("explosive") != 0.5:
+		_fail("Defense diagnostics or resistance lookup failed")
+		return
+	if player.set_max_shield(-1.0) or player.set_armor_maximum(-1.0):
+		_fail("Negative shield or armor maximum was accepted")
+		return
+	if player.set_damage_resistance("", 0.5) or player.set_damage_resistance("physical", NAN):
+		_fail("Invalid damage resistance input was accepted")
+		return
+	player.stop_guard()
+	player.set_shield(0.0)
+	player.set_armor(0.0)
+	player.set_max_shield(100.0, true)
+	player.set_armor_maximum(50.0, true)
+	player.set_health(100)
+	player.damage_lock = 0.0
+
 	# 100 deterministic boundary and round-trip cases for the player core API.
 	var core_case_count := 0
 	for case_index in range(20):
