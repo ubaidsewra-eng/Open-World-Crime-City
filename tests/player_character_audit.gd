@@ -448,6 +448,25 @@ func _run_audit() -> void:
 	if player.guarding or player.parry_window_timer > 0.0:
 		_fail("Stopping guard did not clear the parry window")
 		return
+	if not player.set_weapon_ammo(0, 2, 20) or not player.begin_reload():
+		_fail("Could not start reload before entering guard")
+		return
+	if not player.start_guard() or player.is_reloading():
+		_fail("Entering guard did not interrupt the active reload")
+		return
+	player.stop_guard()
+	player._set_stamina(50.0)
+	player.stamina_regeneration = 100.0
+	player.guard_stamina_per_second = 12.0
+	Input.action_press("guard")
+	player._physics_process(0.25)
+	Input.action_release("guard")
+	player.stop_guard()
+	if player.stamina >= 50.0:
+		_fail("Guarding incorrectly regenerated stamina instead of draining it")
+		return
+	player.stamina_regeneration = 18.0
+	player.guard_stamina_per_second = 12.0
 	if not player.set_defense_tuning(20.0, 3.0, 0.0, 8.0, 75.0):
 		_fail("Valid defense tuning profile was rejected")
 		return
