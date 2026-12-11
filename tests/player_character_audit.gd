@@ -82,6 +82,14 @@ func _run_audit() -> void:
 	if not player._try_interact_with_target() or not interactable.interacted:
 		_fail("Nearby interactable did not receive the player interaction")
 		return
+	if not player.can_interact_with(interactable):
+		_fail("Public interaction API rejected a valid nearby target")
+		return
+	interactable.global_position.y = player.interaction_vertical_tolerance + 2.0
+	if player.can_interact_with(interactable):
+		_fail("Public interaction API accepted a target outside vertical tolerance")
+		return
+	interactable.global_position.y = 0.0
 	var shop_world := TestShopWorld.new()
 	root.add_child(shop_world)
 	var shop_interactable := SHOP_INTERACTABLE_SCRIPT.new()
@@ -466,6 +474,15 @@ func _run_audit() -> void:
 		_fail("Guarding incorrectly regenerated stamina instead of draining it")
 		return
 	player.stamina_regeneration = 18.0
+	if not player.set_weapon_ammo(0, 2, 20) or not player.begin_reload():
+		_fail("Could not start reload before simulated vehicle entry")
+		return
+	player.start_guard()
+	player.set_driving(true)
+	if player.is_reloading() or player.guarding:
+		_fail("Vehicle entry did not clear reload and guard states")
+		return
+	player.set_driving(false)
 	player.guard_stamina_per_second = 12.0
 	if not player.set_defense_tuning(20.0, 3.0, 0.0, 8.0, 75.0):
 		_fail("Valid defense tuning profile was rejected")
