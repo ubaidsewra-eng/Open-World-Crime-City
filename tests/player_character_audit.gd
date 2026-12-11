@@ -434,6 +434,20 @@ func _run_audit() -> void:
 	player.damage_lock = 0.0
 	player.set_health(100)
 	player.set_shield(0.0)
+	player.set_armor(0.0)
+	player.velocity = Vector3.ZERO
+	var knockback_source := Node3D.new()
+	root.add_child(knockback_source)
+	knockback_source.global_position = player.global_position + Vector3.RIGHT
+	player.apply_damage(10.0, "physical", knockback_source)
+	if player.velocity.x >= 0.0 or player.last_damage_direction.x >= 0.0:
+		_fail("Damage from the right did not apply directional knockback")
+		return
+	knockback_source.queue_free()
+	player.damage_lock = 0.0
+	player.set_health(100)
+	player.velocity = Vector3.ZERO
+	player.set_shield(0.0)
 	player.set_damage_resistance("physical", 0.0)
 	if not player.start_guard() or not player.guarding:
 		_fail("Player could not enter the guard state")
