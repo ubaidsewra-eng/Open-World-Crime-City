@@ -80,6 +80,16 @@ func _run_audit() -> void:
 			_fail("Required gameplay input action is missing: " + action)
 			return
 
+	var player_source := FileAccess.get_file_as_string("res://scripts/player.gd")
+	for combat_marker in ["if not is_finite(delta) or delta <= 0.0:", "func _has_clear_combat_line(", "func _find_damage_receiver(", "\"bullet\", self", "elif not guarding:", "cancel_reload()"]:
+		if not player_source.contains(combat_marker):
+			_fail("Player Core combat safety integration is missing: " + combat_marker)
+			return
+	var player_audit_source := FileAccess.get_file_as_string("res://tests/player_character_audit.gd")
+	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina"]:
+		if not player_audit_source.contains(regression_marker):
+			_fail("Player Core regression coverage is missing: " + regression_marker)
+			return
 	var world_source := FileAccess.get_file_as_string("res://scripts/world.gd")
 	for lifecycle_hook in ["NOTIFICATION_APPLICATION_FOCUS_OUT", "NOTIFICATION_APPLICATION_PAUSED", "NOTIFICATION_WM_CLOSE_REQUEST", "NOTIFICATION_WM_GO_BACK_REQUEST", "save_writer.flush()"]:
 		if not world_source.contains(lifecycle_hook):
