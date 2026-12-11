@@ -94,8 +94,7 @@ func _write_snapshot(path: String, snapshot_text: String) -> int:
 		DirAccess.remove_absolute(temporary_path)
 		return promote_error
 
-	if FileAccess.file_exists(backup_path):
-		var cleanup_error := DirAccess.remove_absolute(backup_path)
-		if cleanup_error != OK:
-			last_error = cleanup_error
+	# Keep the previous complete snapshot as a rolling recovery point.
+	# It is replaced only at the next save, after the current primary has
+	# already been confirmed writable and can safely become the new backup.
 	return OK
