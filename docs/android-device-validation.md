@@ -1,9 +1,9 @@
 # Android device validation checklist
 
 ## Build artifact
-The Android CI workflow creates a **debug-only ARM64 APK** and performs an Android 14 emulator install/launch smoke test. It is not a Play Store release build and uses a temporary CI debug key.
+The Android CI workflow runs on pushes to `main` that change project, scene, script, asset or workflow files. It first runs the complete Godot 4.3 import, headless startup and regression suite, then creates a **debug-only APK containing ARM64 and x86_64 builds** and performs an Android 14 x86_64 emulator install/launch smoke test. The APK is not a Play Store release build and uses a temporary CI debug key.
 
-Download the `OpenWorldCrimeCity-Android-debug` artifact from the successful **Android debug APK and emulator smoke test** workflow run.
+Download the `OpenWorldCrimeCity-Android-debug` artifact only from a successful **Android debug APK and emulator smoke test** workflow run. Emulator diagnostics are uploaded separately when available.
 
 ## Physical-device installation
 1. Copy the APK to the Android phone.
