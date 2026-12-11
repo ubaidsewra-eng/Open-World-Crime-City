@@ -65,6 +65,10 @@ The damage pipeline applies configured damage-type resistance, front-facing guar
 
 Signals expose health, stamina, shield, armor, guard, parry, damage, reload, weapon, and ammunition changes to UI and other systems.
 
+## Vehicle occupancy
+
+The player vehicle reference is null while on foot and points to the actual vehicle only while seated as its driver. The world must not assign a nearby parked car to the player during spawn. `CityVehicle.enter_vehicle()` establishes the driver and player reference together; `exit_vehicle()` clears the reference before restoring on-foot control. This state is shared by police pursuit logic and vehicle-only side jobs.
+
 ## Interaction
 
 Interactables join the `player_interactables` group and implement `interact(player)`. They may also implement `get_interaction_prompt()`. Selection checks distance, vertical tolerance, and optional line of sight. Ray checks accept child colliders belonging to the intended target. The public `can_interact_with()` API applies the same range, height, and line-of-sight rules as normal interaction selection.
