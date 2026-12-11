@@ -94,7 +94,7 @@ func _run_audit() -> void:
 	DirAccess.remove_absolute(backup_path)
 
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 45 defensive input and backup-recovery checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 46 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
