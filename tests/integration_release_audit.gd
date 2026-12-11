@@ -31,7 +31,7 @@ const REQUIRED_CORE_FILES := [
 
 const REQUIRED_INPUT_ACTIONS := [
 	"move_forward", "move_back", "move_left", "move_right",
-	"jump", "sprint", "interact", "attack", "shoot", "garage"
+	"jump", "sprint", "interact", "attack", "shoot", "guard", "garage"
 ]
 
 const REQUIRED_AUDIT_FILES := [
@@ -86,6 +86,17 @@ func _run_audit() -> void:
 			_fail("Mobile lifecycle save protection is missing: " + lifecycle_hook)
 			return
 
+	var player_persistence_fields := ["health", "stamina", "shield", "armor"]
+	for field in player_persistence_fields:
+		var save_key := "save.set_value(\"player\", \"" + field + "\""
+		var load_key := "save.get_value(\"player\", \"" + field + "\""
+		if not world_source.contains(save_key) or not world_source.contains(load_key):
+			_fail("Player defensive state is not saved and restored: " + field)
+			return
+	var mobile_source := FileAccess.get_file_as_string("res://scripts/mobile_controls.gd")
+	if not mobile_source.contains("\"GUARD\", \"guard\""):
+		_fail("Dedicated mobile guard control is missing")
+		return
 	var main_scene_path := str(ProjectSettings.get_setting("application/run/main_scene", ""))
 	if main_scene_path.is_empty() or not ResourceLoader.exists(main_scene_path):
 		_fail("The configured main scene is missing or cannot be resolved: " + main_scene_path)
