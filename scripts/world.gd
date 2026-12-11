@@ -3325,7 +3325,7 @@ func _load_save() -> void:
 	player_xp = GUARD.safe_int(save.get_value("player", "xp", 0), 0, 0, 1000000000)
 	player_level = GUARD.safe_int(save.get_value("player", "level", 1), 1, 1, 50)
 	saved_mission_index = GUARD.safe_int(save.get_value("player", "mission_index", 0), 0, 0, 119)
-	saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
+	saved_missions_complete = GUARD.safe_bool(save.get_value("player", "missions_complete", false), false)
 	saved_mission_attempts = GUARD.safe_int(save.get_value("player", "mission_attempts", 1), 1, 1, 9999)
 	saved_campaign_stats = GUARD.safe_dictionary(save.get_value("player", "campaign_stats", {}))
 	saved_side_job_stats = GUARD.safe_dictionary(save.get_value("player", "side_job_stats", {}))
