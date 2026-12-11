@@ -32,8 +32,15 @@ func _run_audit() -> void:
 	if str(restored.get_value("audit", "payload", "")) != "latest complete snapshot":
 		_fail("Latest snapshot payload was incomplete")
 		return
-	if FileAccess.file_exists(save_path + ".tmp") or FileAccess.file_exists(save_path + ".bak"):
-		_fail("Successful save left temporary or backup files behind")
+	if FileAccess.file_exists(save_path + ".tmp"):
+		_fail("Successful save left a temporary file behind")
+		return
+	var previous_snapshot := ConfigFile.new()
+	if previous_snapshot.load(save_path + ".bak") != OK:
+		_fail("Successful save did not retain its previous complete snapshot")
+		return
+	if int(previous_snapshot.get_value("audit", "generation", 0)) != 1:
+		_fail("Rolling backup does not contain the previous generation")
 		return
 
 	# A failed write to a missing directory must not damage the last good save.
@@ -63,6 +70,10 @@ func _run_audit() -> void:
 		_fail("Successful retry did not produce a readable save")
 
 	DirAccess.remove_absolute(save_path)
+	if FileAccess.file_exists(save_path + ".bak"):
+		DirAccess.remove_absolute(save_path + ".bak")
+	if FileAccess.file_exists(save_path + ".tmp"):
+		DirAccess.remove_absolute(save_path + ".tmp")
 	print("ASYNC SAVE AUDIT PASSED")
 	print("Verified: background write, newest-snapshot coalescing, atomic temp/backup promotion, failure preservation and ConfigFile round-trip.")
 	quit(0)
