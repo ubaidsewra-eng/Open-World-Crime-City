@@ -59,6 +59,10 @@ var world_activities: CityWorldActivities
 var faction_manager: CityFactionManager
 var faction_label: Label
 var saved_ammo := 12
+var saved_player_health := 100
+var saved_player_stamina := 100.0
+var saved_player_shield := 100.0
+var saved_player_armor := 100.0
 var player_xp := 0
 var player_level := 1
 var progression_label: Label
@@ -1578,7 +1582,13 @@ func _use_city_shop() -> void:
 				_notify("MEDKIT: $100 — HEALTH MUST BE LOW")
 				return
 			cash_total -= 100
-			player.health = player.max_health
+			player.health = clampi(saved_player_health, 1, player.max_health)
+	player.set_max_stamina(100.0, true)
+	player.consume_stamina(maxf(0.0, 100.0 - saved_player_stamina))
+	player.set_max_shield(100.0, true)
+	player.set_shield(saved_player_shield)
+	player.set_armor_maximum(100.0, true)
+	player.set_armor(saved_player_armor)
 			_on_health_changed(player.health)
 			_notify("PHARMACY MEDKIT — HEALTH RESTORED")
 		"ammo":
@@ -3348,6 +3358,10 @@ func _load_save() -> void:
 			achievement_districts_seen.append(district_name)
 
 	saved_ammo = GUARD.safe_int(save.get_value("player", "ammo", 12), 12, 0, 12)
+	saved_player_health = GUARD.safe_int(save.get_value("player", "health", 100), 100, 1, 1000)
+	saved_player_stamina = GUARD.safe_float(save.get_value("player", "stamina", 100.0), 100.0, 0.0, 10000.0)
+	saved_player_shield = GUARD.safe_float(save.get_value("player", "shield", 100.0), 100.0, 0.0, 100000.0)
+	saved_player_armor = GUARD.safe_float(save.get_value("player", "armor", 100.0), 100.0, 0.0, 100000.0)
 	var loaded_weapon_ammo: Array = GUARD.safe_array(save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8]))
 	var loaded_weapon_reserve: Array = GUARD.safe_array(save.get_value("player", "weapon_reserve", [48, 180, 24]))
 	var capacities := [12, 60, 8]
@@ -3394,6 +3408,10 @@ func _save_game() -> void:
 		save.set_value("player", "achievements", achievement_manager.get_save_data())
 	save.set_value("world", "achievement_districts", achievement_districts_seen)
 	save.set_value("player", "ammo", saved_ammo)
+	save.set_value("player", "health", player.health if player else saved_player_health)
+	save.set_value("player", "stamina", player.stamina if player else saved_player_stamina)
+	save.set_value("player", "shield", player.shield if player else saved_player_shield)
+	save.set_value("player", "armor", player.armor_rating if player else saved_player_armor)
 	save.set_value("player", "weapon_ammo", saved_weapon_ammo)
 	save.set_value("player", "weapon_reserve", saved_weapon_reserve)
 	save.set_value("player", "weapon_index", player.weapon_index if player else saved_weapon_index)
