@@ -12,8 +12,12 @@ static func safe_int(value: Variant, fallback: int, minimum: int, maximum: int) 
 		var numeric := float(value)
 		if not is_finite(numeric):
 			return clampi(fallback, lower, upper)
-		# Clamp before integer conversion so enormous finite floats cannot overflow.
-		return int(clampf(numeric, float(lower), float(upper)))
+		# Return integer bounds before conversion so huge floats cannot overflow.
+		if numeric <= float(lower):
+			return lower
+		if numeric >= float(upper):
+			return upper
+		return int(numeric)
 	return clampi(int(value), lower, upper)
 
 static func safe_bool(value: Variant, fallback: bool = false) -> bool:
