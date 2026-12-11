@@ -657,6 +657,214 @@ func set_driving(value: bool) -> void:
 		mobile_controls.visible = true
 		mobile_controls.set_driving(value)
 
+
+# Stable public core API. These methods keep gameplay systems from modifying
+# player internals directly and make state changes straightforward to audit.
+func is_alive() -> bool:
+	return health > 0
+
+func can_act() -> bool:
+	return active and is_alive() and not is_instance_valid(vehicle)
+
+func get_health_ratio() -> float:
+	return clampf(float(health) / float(maxi(1, max_health)), 0.0, 1.0)
+
+func get_stamina_ratio() -> float:
+	return clampf(stamina / maxf(0.001, max_stamina), 0.0, 1.0)
+
+func set_max_health(value: int, refill: bool = false) -> void:
+	max_health = clampi(value, 1, 100000)
+	var next_health := max_health if refill else mini(health, max_health)
+	set_health(next_health)
+
+func set_max_stamina(value: float, refill: bool = false) -> void:
+	if not is_finite(value):
+		return
+	max_stamina = clampf(value, 1.0, 10000.0)
+	_set_stamina(max_stamina if refill else minf(stamina, max_stamina))
+
+func consume_stamina(amount: float) -> bool:
+	if not is_finite(amount) or amount < 0.0 or stamina + 0.0001 < amount:
+		return false
+	_set_stamina(stamina - amount)
+	return true
+
+func restore_stamina(amount: float) -> float:
+	if not is_finite(amount) or amount <= 0.0:
+		return 0.0
+	var before := stamina
+	_set_stamina(stamina + amount)
+	return stamina - before
+
+func set_movement_speeds(walk: float, sprint: float, crouch: float) -> bool:
+	if not is_finite(walk) or not is_finite(sprint) or not is_finite(crouch):
+		return false
+	if walk <= 0.0 or sprint < walk or crouch <= 0.0 or crouch > walk:
+		return false
+	walk_speed = clampf(walk, 0.5, 30.0)
+	sprint_speed = clampf(sprint, walk_speed, 40.0)
+	crouch_speed = clampf(crouch, 0.25, walk_speed)
+	return true
+
+func set_interaction_range(value: float) -> bool:
+	if not is_finite(value) or value <= 0.0:
+		return false
+	interaction_range = clampf(value, 0.5, 20.0)
+	return true
+
+func set_respawn_position(value: Vector3) -> bool:
+	if not _is_safe_world_position(value):
+		return false
+	respawn_position = value
+	return true
+
+func teleport_to(value: Vector3, clear_velocity: bool = true) -> bool:
+	if not _is_safe_world_position(value):
+		return false
+	global_position = value
+	if clear_velocity:
+		velocity = Vector3.ZERO
+	fall_peak_speed = 0.0
+	return true
+
+func _is_safe_world_position(value: Vector3) -> bool:
+	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z) and absf(value.x) <= 100000.0 and absf(value.y) <= 100000.0 and absf(value.z) <= 100000.0
+
+func respawn() -> void:
+	if not _is_safe_world_position(respawn_position):
+		respawn_position = Vector3(-3.0, 0.2, 5.0)
+	teleport_to(respawn_position)
+	set_health(maxi(1, max_health))
+	_set_stamina(max_stamina)
+	reset_movement_state()
+	clear_combat_cooldowns()
+	damage_lock = 0.0
+	hit_reaction_timer = 0.0
+	hit_flash_timer = 0.0
+	_update_hit_flash()
+
+func reset_movement_state() -> void:
+	velocity = Vector3.ZERO
+	coyote_timer = 0.0
+	jump_buffer_timer = 0.0
+	dodge_timer = 0.0
+	dodge_cooldown = 0.0
+	fall_peak_speed = 0.0
+	crouching = false
+	movement_state = "idle"
+	if player_collider != null:
+		var capsule := player_collider.shape as CapsuleShape3D
+		if capsule != null:
+			capsule.height = 1.8
+			player_collider.position.y = 0.9
+	if player_body_mesh != null:
+		player_body_mesh.scale.y = 1.0
+		player_body_mesh.position.y = 0.9
+		body_home_y = 0.9
+	if camera_pivot != null:
+		camera_home_y = 1.55
+		camera_pivot.position.y = camera_home_y
+
+func clear_combat_cooldowns() -> void:
+	attack_cooldown = 0.0
+	shoot_cooldown = 0.0
+	combo_window_timer = 0.0
+	combo_step = 0
+	attack_animation_timer = 0.0
+	shot_recoil_timer = 0.0
+
+func set_player_active(value: bool) -> void:
+	active = value
+	if not value:
+		velocity = Vector3.ZERO
+		jump_buffer_timer = 0.0
+		dodge_timer = 0.0
+
+func get_horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+func is_grounded() -> bool:
+	return is_on_floor()
+
+func can_sprint() -> bool:
+	return can_act() and stamina > 0.5 and sprint_recovery_lockout <= 0.0 and not crouching
+
+func can_dodge() -> bool:
+	return can_act() and is_on_floor() and stamina >= 20.0 and dodge_cooldown <= 0.0
+
+func can_interact_with(target: Node) -> bool:
+	if not is_instance_valid(target) or not target is Node3D or not target.has_method("interact"):
+		return false
+	return global_position.distance_to((target as Node3D).global_position) <= interaction_range
+
+func get_weapon_state(index: int = -1) -> Dictionary:
+	var slot := weapon_index if index < 0 else index
+	if slot < 0 or slot >= weapon_names.size() or slot >= weapon_capacity.size() or slot >= weapon_ammo.size() or slot >= weapon_reserve.size():
+		return {}
+	return {
+		"name": weapon_names[slot],
+		"magazine": clampi(weapon_ammo[slot], 0, maxi(0, weapon_capacity[slot])),
+		"capacity": maxi(0, weapon_capacity[slot]),
+		"reserve": maxi(0, weapon_reserve[slot]),
+		"equipped": slot == weapon_index
+	}
+
+func has_ammo(index: int = -1) -> bool:
+	var state := get_weapon_state(index)
+	return not state.is_empty() and int(state["magazine"]) > 0
+
+func add_magazine_ammo(amount: int, index: int = -1) -> int:
+	if amount <= 0:
+		return 0
+	var slot := weapon_index if index < 0 else index
+	if slot < 0 or slot >= weapon_ammo.size() or slot >= weapon_capacity.size():
+		return 0
+	var capacity := maxi(0, weapon_capacity[slot])
+	var before := clampi(weapon_ammo[slot], 0, capacity)
+	var added := mini(amount, capacity - before)
+	weapon_ammo[slot] = before + added
+	if slot == weapon_index:
+		ammo = weapon_ammo[slot]
+		if added > 0:
+			ammo_changed.emit(ammo)
+	return added
+
+func try_reload_weapon() -> bool:
+	var before := ammo
+	reload_weapon()
+	return ammo > before
+
+func get_movement_snapshot() -> Dictionary:
+	return {
+		"state": movement_state,
+		"horizontal_speed": get_horizontal_speed(),
+		"vertical_speed": velocity.y,
+		"grounded": is_grounded(),
+		"crouching": crouching,
+		"sprinting": can_sprint() and get_horizontal_speed() > walk_speed
+	}
+
+func get_combat_snapshot() -> Dictionary:
+	return {
+		"alive": is_alive(),
+		"health": health,
+		"max_health": maxi(1, max_health),
+		"weapon": get_weapon_state(),
+		"attack_ready": attack_cooldown <= 0.0,
+		"shoot_ready": shoot_cooldown <= 0.0 and has_ammo(),
+		"damage_locked": damage_lock > 0.0
+	}
+
+func get_player_snapshot() -> Dictionary:
+	return {
+		"active": active,
+		"position": global_position,
+		"health_ratio": get_health_ratio(),
+		"stamina_ratio": get_stamina_ratio(),
+		"movement": get_movement_snapshot(),
+		"combat": get_combat_snapshot()
+}
+
 func take_damage(amount: int) -> void:
 	# Reject invalid damage values; negative damage must never become free healing.
 	if amount <= 0 or damage_lock > 0.0 or health <= 0:
@@ -670,11 +878,7 @@ func take_damage(amount: int) -> void:
 	health_changed.emit(health)
 	if health == 0:
 		player_died.emit()
-		# Keep the existing immediate-respawn behaviour, but normalize the
-		# restored health in case a save or runtime modifier changed max_health.
-		global_position = respawn_position
-		health = safe_max_health
-		health_changed.emit(health)
+		respawn()
 
 
 func heal(amount: int) -> int:
