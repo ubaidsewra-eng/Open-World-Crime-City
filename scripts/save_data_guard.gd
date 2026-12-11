@@ -4,12 +4,17 @@ class_name CitySaveDataGuard
 ## values fall back to safe defaults instead of crashing world startup.
 
 static func safe_int(value: Variant, fallback: int, minimum: int, maximum: int) -> int:
+	var lower := mini(minimum, maximum)
+	var upper := maxi(minimum, maximum)
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
-		return clampi(fallback, minimum, maximum)
-	if typeof(value) == TYPE_FLOAT and not is_finite(float(value)):
-		return clampi(fallback, minimum, maximum)
-	var number := int(value)
-	return clampi(number, minimum, maximum)
+		return clampi(fallback, lower, upper)
+	if typeof(value) == TYPE_FLOAT:
+		var numeric := float(value)
+		if not is_finite(numeric):
+			return clampi(fallback, lower, upper)
+		# Clamp before integer conversion so enormous finite floats cannot overflow.
+		return int(clampf(numeric, float(lower), float(upper)))
+	return clampi(int(value), lower, upper)
 
 static func safe_bool(value: Variant, fallback: bool = false) -> bool:
 	if typeof(value) != TYPE_BOOL:
@@ -17,12 +22,15 @@ static func safe_bool(value: Variant, fallback: bool = false) -> bool:
 	return value
 
 static func safe_float(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
+	var lower := minf(minimum, maximum)
+	var upper := maxf(minimum, maximum)
+	var safe_fallback := fallback if is_finite(fallback) else 0.0
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
-		return clampf(fallback, minimum, maximum)
+		return clampf(safe_fallback, lower, upper)
 	var number := float(value)
 	if not is_finite(number):
-		return clampf(fallback, minimum, maximum)
-	return clampf(number, minimum, maximum)
+		return clampf(safe_fallback, lower, upper)
+	return clampf(number, lower, upper)
 
 static func safe_dictionary(value: Variant) -> Dictionary:
 	if value is Dictionary:
@@ -35,15 +43,19 @@ static func safe_array(value: Variant) -> Array:
 	return []
 
 static func safe_vector3(value: Variant, fallback: Vector3, world_limit: float = 10000.0) -> Vector3:
+	var safe_fallback := fallback
+	if not is_finite(safe_fallback.x) or not is_finite(safe_fallback.y) or not is_finite(safe_fallback.z):
+		safe_fallback = Vector3.ZERO
+	var limit := world_limit if is_finite(world_limit) and world_limit >= 0.0 else 10000.0
 	if not (value is Vector3):
-		return fallback
+		return safe_fallback
 	var candidate: Vector3 = value
 	if not is_finite(candidate.x) or not is_finite(candidate.y) or not is_finite(candidate.z):
-		return fallback
+		return safe_fallback
 	return Vector3(
-		clampf(candidate.x, -world_limit, world_limit),
-		clampf(candidate.y, -world_limit, world_limit),
-		clampf(candidate.z, -world_limit, world_limit)
+		clampf(candidate.x, -limit, limit),
+		clampf(candidate.y, -limit, limit),
+		clampf(candidate.z, -limit, limit)
 	)
 
 static func load_config_with_backup(primary_path: String, backup_path: String) -> Dictionary:
