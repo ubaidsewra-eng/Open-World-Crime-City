@@ -1343,21 +1343,50 @@ func attack() -> void:
 		combo_step = (combo_step + 1) % 3
 	combo_window_timer = 0.82
 	attack_animation_timer = 0.42
-	var start_position := global_position + Vector3.UP * melee_height
-	var finish := start_position - global_transform.basis.z * clampf(melee_range, 0.5, 6.0)
-	var query := PhysicsRayQueryParameters3D.create(start_position, finish)
+		_perform_melee_sweep()
+
+func _perform_melee_sweep() -> void:
+	var forward := -global_transform.basis.z.normalized()
+	var reach := clampf(melee_range, 0.5, 6.0)
+	var origin := global_position + Vector3.UP * clampf(melee_height, 0.2, 2.2)
+	var center := origin + forward * (reach * 0.62)
+	var sphere := SphereShape3D.new()
+	sphere.radius = clampf(0.58 + reach * 0.06, 0.6, 0.95)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.transform = Transform3D(Basis.IDENTITY, center)
 	query.exclude = [get_rid()]
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return
-	var target: Object = hit.get("collider")
-	if not is_instance_valid(target) or not target.has_method("take_damage"):
-		return
-	if target.has_method("set_combat_target"):
-		target.call("set_combat_target", self)
-	target.call("take_damage", get_attack_damage())
+	query.collision_mask = collision_mask
+	var hits := get_world_3d().direct_space_state.intersect_shape(query, 16)
+	var damaged_ids: Dictionary = {}
+	for hit in hits:
+		var receiver := _find_damage_receiver(hit.get("collider"))
+		if receiver == null:
+			continue
+		var receiver_id := receiver.get_instance_id()
+		if damaged_ids.has(receiver_id):
+			continue
+		damaged_ids[receiver_id] = true
+		if receiver.has_method("set_combat_target"):
+			receiver.call("set_combat_target", self)
+		if receiver.has_method("apply_damage"):
+			receiver.call("apply_damage", float(get_attack_damage()), "melee", self)
+		else:
+			receiver.call("take_damage", get_attack_damage())
+
+func _find_damage_receiver(candidate: Object) -> Node:
+	if not is_instance_valid(candidate) or not candidate is Node:
+		return null
+	var current := candidate as Node
+	var depth := 0
+	while current != null and depth < 5:
+		if current.has_method("apply_damage") or current.has_method("take_damage"):
+			return current
+		current = current.get_parent()
+		depth += 1
+	return null
 
 func shoot() -> void:
 	if not can_act() or shoot_cooldown > 0.0 or ammo <= 0:
