@@ -658,9 +658,11 @@ func set_driving(value: bool) -> void:
 		mobile_controls.set_driving(value)
 
 func take_damage(amount: int) -> void:
-	if damage_lock > 0.0 or health <= 0:
+	# Reject invalid damage values; negative damage must never become free healing.
+	if amount <= 0 or damage_lock > 0.0 or health <= 0:
 		return
-	health = maxi(0, health - amount)
+	var safe_max_health := maxi(1, max_health)
+	health = maxi(0, health - mini(amount, safe_max_health))
 	hit_reaction_timer = 0.28
 	hit_flash_timer = 0.16
 	_update_hit_flash()
@@ -668,9 +670,41 @@ func take_damage(amount: int) -> void:
 	health_changed.emit(health)
 	if health == 0:
 		player_died.emit()
+		# Keep the existing immediate-respawn behaviour, but normalize the
+		# restored health in case a save or runtime modifier changed max_health.
 		global_position = respawn_position
-		health = max_health
+		health = safe_max_health
 		health_changed.emit(health)
+
+
+func heal(amount: int) -> int:
+	if amount <= 0 or health <= 0:
+		return 0
+	var previous_health := health
+	health = mini(maxi(1, max_health), health + mini(amount, maxi(1, max_health)))
+	if health != previous_health:
+		health_changed.emit(health)
+	return health - previous_health
+
+
+func set_health(value: int) -> void:
+	var next_health := clampi(value, 0, maxi(1, max_health))
+	if next_health == health:
+		return
+	health = next_health
+	health_changed.emit(health)
+
+
+func add_reserve_ammo(amount: int, slot: int = -1) -> int:
+	if amount <= 0 or weapon_reserve.is_empty() or weapon_capacity.is_empty():
+		return 0
+	var target_slot := weapon_index if slot < 0 else slot
+	if target_slot < 0 or target_slot >= weapon_reserve.size() or target_slot >= weapon_capacity.size():
+		return 0
+	var reserve_limit := maxi(0, weapon_capacity[target_slot] * 10)
+	var previous_reserve := weapon_reserve[target_slot]
+	weapon_reserve[target_slot] = mini(reserve_limit, previous_reserve + mini(amount, reserve_limit))
+	return weapon_reserve[target_slot] - previous_reserve
 
 func attack() -> void:
 	if attack_cooldown > 0.0 or not active:
@@ -694,6 +728,10 @@ func attack() -> void:
 
 func shoot() -> void:
 	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
+		return
+	if weapon_index < 0 or weapon_index >= weapon_damage.size() or weapon_index >= weapon_range.size() or weapon_index >= weapon_fire_delay.size() or weapon_index >= weapon_ammo.size():
+		return
+	if follow_camera == null and weapon_model == null:
 		return
 	shoot_cooldown = weapon_fire_delay[weapon_index]
 	shot_recoil_timer = 0.13
@@ -720,15 +758,33 @@ func shoot() -> void:
 		hit.collider.take_damage(weapon_damage[weapon_index])
 
 func switch_weapon() -> void:
-	weapon_index = (weapon_index + 1) % weapon_names.size()
-	ammo = weapon_ammo[weapon_index]
+	if weapon_names.is_empty() or weapon_ammo.size() != weapon_names.size() or weapon_capacity.size() != weapon_names.size():
+		return
+	set_weapon((weapon_index + 1) % weapon_names.size())
+
+
+func set_weapon(index: int) -> bool:
+	if index < 0 or index >= weapon_names.size():
+		return false
+	if index >= weapon_ammo.size() or index >= weapon_capacity.size():
+		return false
+	if index == weapon_index:
+		return true
+	weapon_index = index
+	ammo = clampi(weapon_ammo[weapon_index], 0, maxi(0, weapon_capacity[weapon_index]))
 	if weapon_model:
 		weapon_model.scale = Vector3(1.0, 1.0, 1.0) if weapon_index == 0 else (Vector3(0.9, 0.9, 1.25) if weapon_index == 1 else Vector3(1.2, 1.0, 1.5))
 	weapon_changed.emit(weapon_names[weapon_index], ammo, weapon_capacity[weapon_index])
 	ammo_changed.emit(ammo)
+	return true
+
 
 func reload_weapon() -> void:
-	var missing_rounds: int = weapon_capacity[weapon_index] - ammo
+	if weapon_index < 0 or weapon_index >= weapon_capacity.size() or weapon_index >= weapon_reserve.size():
+		return
+	var capacity := maxi(0, weapon_capacity[weapon_index])
+	ammo = clampi(ammo, 0, capacity)
+	var missing_rounds: int = capacity - ammo
 	if missing_rounds <= 0 or weapon_reserve[weapon_index] <= 0:
 		return
 	var loaded_rounds: int = mini(missing_rounds, weapon_reserve[weapon_index])
