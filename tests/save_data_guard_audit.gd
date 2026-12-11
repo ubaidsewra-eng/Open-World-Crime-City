@@ -73,10 +73,9 @@ func _run_audit() -> void:
 	_expect(int(retained_backup.get_value("audit", "generation", 0)) == 7, "Recovery backup changed during repair")
 	DirAccess.remove_absolute(primary_path)
 	DirAccess.remove_absolute(backup_path)
-	DirAccess.remove_absolute(backup_path)
 
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 30 defensive input and backup-recovery checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 29 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
