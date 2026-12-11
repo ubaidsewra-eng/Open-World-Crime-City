@@ -86,7 +86,7 @@ func _run_audit() -> void:
 			_fail("Player Core combat safety integration is missing: " + combat_marker)
 			return
 	var player_audit_source := FileAccess.get_file_as_string("res://tests/player_character_audit.gd")
-	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina", "Public interaction API accepted a target outside vertical tolerance", "Vehicle entry did not clear reload and guard states"]:
+	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina", "Combat readiness snapshot did not reflect the active guard state", "Public interaction API accepted a target outside vertical tolerance", "Vehicle entry did not clear reload and guard states"]:
 		if not player_audit_source.contains(regression_marker):
 			_fail("Player Core regression coverage is missing: " + regression_marker)
 			return
