@@ -80,6 +80,12 @@ func _run_audit() -> void:
 			_fail("Required gameplay input action is missing: " + action)
 			return
 
+	var world_source := FileAccess.get_file_as_string("res://scripts/world.gd")
+	for lifecycle_hook in ["NOTIFICATION_APPLICATION_FOCUS_OUT", "NOTIFICATION_APPLICATION_PAUSED", "NOTIFICATION_WM_CLOSE_REQUEST", "save_writer.flush()"]:
+		if not world_source.contains(lifecycle_hook):
+			_fail("Mobile lifecycle save protection is missing: " + lifecycle_hook)
+			return
+
 	var main_scene_path := str(ProjectSettings.get_setting("application/run/main_scene", ""))
 	if main_scene_path.is_empty() or not ResourceLoader.exists(main_scene_path):
 		_fail("The configured main scene is missing or cannot be resolved: " + main_scene_path)
@@ -95,6 +101,7 @@ func _run_audit() -> void:
 	print("INTEGRATION RELEASE AUDIT PASSED")
 	print("Core files checked: " + str(REQUIRED_CORE_FILES.size()))
 	print("Required input actions checked: " + str(REQUIRED_INPUT_ACTIONS.size()))
+	print("Mobile lifecycle save hooks checked: 4")
 	print("Regression audit files checked: " + str(unique_audits.size()))
 	print("Scenes loaded: " + str(checked_scenes))
 	print("Scene/resource path references checked: " + str(checked_resource_references))
