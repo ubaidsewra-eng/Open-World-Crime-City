@@ -27,6 +27,9 @@ func _run_audit() -> void:
 	_expect(is_equal_approx(GUARD.safe_float(2.0, 0.0, 5.0, 1.0), 2.0), "Reversed float bounds were not normalized")
 	_expect(is_equal_approx(GUARD.safe_float(1.0, NAN, 0.0, 5.0), 1.0), "Valid float was rejected because its fallback was invalid")
 	_expect(is_equal_approx(GUARD.safe_float("bad", NAN, 0.0, 5.0), 0.0), "Invalid fallback did not resolve to a safe finite value")
+	_expect(is_equal_approx(GUARD.safe_float(4.0, 0.0, NAN, 5.0), 4.0), "NaN lower bound corrupted valid float input")
+	_expect(is_equal_approx(GUARD.safe_float(4.0, 0.0, 0.0, INF), 4.0), "Infinite upper bound corrupted valid float input")
+	_expect(is_equal_approx(GUARD.safe_float(4.0, 0.0, NAN, INF), 4.0), "Non-finite bounds corrupted valid float input")
 	_expect(GUARD.safe_dictionary({"cash": 10}).get("cash", 0) == 10, "Valid dictionary was not preserved")
 	_expect(GUARD.safe_dictionary(["not", "a", "dictionary"]).is_empty(), "Wrong dictionary type was not rejected")
 	_expect(GUARD.safe_array([1, 2, 3]).size() == 3, "Valid array was not preserved")
@@ -94,7 +97,7 @@ func _run_audit() -> void:
 	DirAccess.remove_absolute(backup_path)
 
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 46 defensive input and backup-recovery checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 49 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
