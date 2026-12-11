@@ -516,6 +516,43 @@ func _run_audit() -> void:
 	if melee_target.damage_received != float(player.get_attack_damage()) or melee_target.damage_kind != "melee":
 		_fail("Melee shape sweep did not damage the target collider")
 		return
+	# Physics guards must ignore invalid frame deltas without mutating timers.
+	var saved_attack_cooldown := player.attack_cooldown
+	var saved_stamina := player.stamina
+	player._physics_process(NAN)
+	if player.attack_cooldown != saved_attack_cooldown or player.stamina != saved_stamina:
+		_fail("Invalid physics delta changed player state")
+		return
+
+	# Physics child colliders must resolve to their parent combat receiver.
+	var nested_receiver := TestMeleeTarget.new()
+	var nested_area := Area3D.new()
+	var nested_shape := CollisionShape3D.new()
+	var nested_sphere := SphereShape3D.new()
+	nested_sphere.radius = 0.35
+	nested_shape.shape = nested_sphere
+	nested_area.add_child(nested_shape)
+	nested_receiver.add_child(nested_area)
+	root.add_child(nested_receiver)
+	if player._find_damage_receiver(nested_area) != nested_receiver:
+		_fail("Child Area3D collider did not resolve to its parent damage receiver")
+		return
+	nested_receiver.queue_free()
+
+	# A solid obstacle between the player and a melee target must block the hit.
+	var melee_blocker := StaticBody3D.new()
+	var blocker_shape := CollisionShape3D.new()
+	var blocker_sphere := SphereShape3D.new()
+	blocker_sphere.radius = 0.35
+	blocker_shape.shape = blocker_sphere
+	melee_blocker.add_child(blocker_shape)
+	root.add_child(melee_blocker)
+	melee_blocker.global_position = Vector3(0.0, 1.0, -0.8)
+	await physics_frame
+	if player._has_clear_combat_line(melee_target):
+		_fail("Melee line-of-sight check allowed an intervening obstacle")
+		return
+	melee_blocker.queue_free()
 	melee_target.queue_free()
 
 	# 100 deterministic boundary and round-trip cases for the player core API.
