@@ -59,11 +59,24 @@ func _run_audit() -> void:
 	if bool(preferred.get("ok", false)):
 		var preferred_config: ConfigFile = preferred["config"]
 		_expect(int(preferred_config.get_value("audit", "generation", 0)) == 8, "Primary snapshot was not selected")
+	# Restore a damaged primary from the backup without deleting the recovery copy.
+	var damaged_again := FileAccess.open(primary_path, FileAccess.WRITE)
+	if damaged_again != null:
+		damaged_again.store_string("[broken\\ninvalid")
+		damaged_again.close()
+	_expect(GUARD.restore_backup_to_primary(primary_path, backup_path), "Backup could not repair the primary save")
+	var repaired_primary := ConfigFile.new()
+	_expect(repaired_primary.load(primary_path) == OK, "Repaired primary was not readable")
+	_expect(int(repaired_primary.get_value("audit", "generation", 0)) == 7, "Repaired primary did not contain backup data")
+	var retained_backup := ConfigFile.new()
+	_expect(retained_backup.load(backup_path) == OK, "Recovery helper removed the backup")
+	_expect(int(retained_backup.get_value("audit", "generation", 0)) == 7, "Recovery backup changed during repair")
 	DirAccess.remove_absolute(primary_path)
+	DirAccess.remove_absolute(backup_path)
 	DirAccess.remove_absolute(backup_path)
 
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 26 defensive input and backup-recovery checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 30 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
