@@ -2459,7 +2459,7 @@ func _layout_mobile_scroll(scroll: ScrollContainer, controls: VBoxContainer) -> 
 func _notification(what: int) -> void:
 	# Android can suspend the process while the scene tree is still alive.
 	# Serialize current gameplay state and drain the writer before backgrounding.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_save_game()
 		if save_writer:
 			save_writer.flush()
