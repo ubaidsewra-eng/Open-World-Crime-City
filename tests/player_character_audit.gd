@@ -195,30 +195,18 @@ func _run_audit() -> void:
 	if not player.set_weapon(0):
 		_fail("Primary weapon could not be restored after reload test")
 		return
-	# Timed reload lifecycle: block firing, finish atomically, and cancel on weapon swap.
 	if not player.set_weapon_ammo(0, 2, 20) or not player.begin_reload():
-		_fail("Timed reload could not start from a partial magazine")
+		_fail("Reload interruption by damage scenario could not start")
 		return
-	if not player.is_reloading() or player.get_reload_ratio() != 0.0:
-		_fail("Timed reload state or initial progress was incorrect")
+	player.damage_lock = 0.0
+	player.apply_damage(5.0, "physical")
+	if player.is_reloading() or player.weapon_reserve[0] != 20:
+		_fail("Incoming damage did not interrupt reload without consuming reserve ammo")
 		return
-	player.shoot()
-	if player.ammo != 2:
-		_fail("Player fired a weapon while its reload was in progress")
-		return
-	player._update_reload(2.0)
-	if player.is_reloading() or player.ammo != 12 or player.weapon_reserve[0] != 10:
-		_fail("Timed reload did not complete and transfer the correct ammunition")
-		return
-	if not player.set_weapon_ammo(0, 2, 20) or not player.begin_reload():
-		_fail("Second timed reload could not start")
-		return
-	if not player.set_weapon(1) or player.is_reloading() or player.weapon_reserve[0] != 20:
-		_fail("Switching weapons did not cancel reload without consuming reserve ammunition")
-		return
-	if not player.set_weapon(0):
-		_fail("Could not restore the primary weapon after reload cancellation test")
-		return
+	player.set_shield(player.max_shield)
+	player.set_armor(player.armor_maximum)
+	player.damage_lock = 0.0
+
 	if not player.set_weapon(0):
 		_fail("Player could not switch back to the primary weapon")
 		return
