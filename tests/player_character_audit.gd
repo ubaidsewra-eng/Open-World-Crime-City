@@ -395,6 +395,19 @@ func _run_audit() -> void:
 	if player.get_defense_snapshot().is_empty() or player.get_damage_resistance("explosive") != 0.5:
 		_fail("Defense diagnostics or resistance lookup failed")
 		return
+	if player.get_shield_ratio() < 0.0 or player.get_shield_ratio() > 1.0 or player.get_armor_ratio() < 0.0 or player.get_armor_ratio() > 1.0:
+		_fail("Shield or armor ratio escaped the normalized range")
+		return
+	if player.get_defense_effectiveness() < 0.0 or player.get_defense_effectiveness() > 1.0:
+		_fail("Defense effectiveness score escaped the normalized range")
+		return
+	if not player.can_guard() or player.can_parry() or player.is_guarding():
+		_fail("Guard readiness diagnostics are incorrect before guarding")
+		return
+	if not player.start_guard() or not player.is_guarding() or not player.can_parry():
+		_fail("Guard and parry readiness diagnostics are incorrect during the parry window")
+		return
+	player.stop_guard()
 	if player.set_max_shield(-1.0) or player.set_armor_maximum(-1.0):
 		_fail("Negative shield or armor maximum was accepted")
 		return
@@ -479,7 +492,7 @@ func _run_audit() -> void:
 		_fail("Expected 100 core boundary cases, ran %d" % core_case_count)
 		return
 
-	print("PLAYER CHARACTER AUDIT PASSED: 100 additional core boundary cases")
+	print("PLAYER CHARACTER AUDIT PASSED: defense pipeline, parry, and 100 additional core boundary cases")
 	print("Verified: player initialization, expanded 22-bone humanoid Skeleton3D, hand/head/foot equipment sockets, player equipment API, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
