@@ -681,7 +681,8 @@ func heal(amount: int) -> int:
 	if amount <= 0 or health <= 0:
 		return 0
 	var previous_health := health
-	health = mini(maxi(1, max_health), health + mini(amount, maxi(1, max_health)))
+	var missing_health := maxi(0, maxi(1, max_health) - health)
+	health += mini(amount, missing_health)
 	if health != previous_health:
 		health_changed.emit(health)
 	return health - previous_health
@@ -701,10 +702,11 @@ func add_reserve_ammo(amount: int, slot: int = -1) -> int:
 	var target_slot := weapon_index if slot < 0 else slot
 	if target_slot < 0 or target_slot >= weapon_reserve.size() or target_slot >= weapon_capacity.size():
 		return 0
-	var reserve_limit := maxi(0, weapon_capacity[target_slot] * 10)
-	var previous_reserve := weapon_reserve[target_slot]
-	weapon_reserve[target_slot] = mini(reserve_limit, previous_reserve + mini(amount, reserve_limit))
-	return weapon_reserve[target_slot] - previous_reserve
+	var reserve_limit := mini(maxi(0, weapon_capacity[target_slot]), 99999) * 10
+	var previous_reserve := clampi(weapon_reserve[target_slot], 0, reserve_limit)
+	var added := mini(amount, maxi(0, reserve_limit - previous_reserve))
+	weapon_reserve[target_slot] = previous_reserve + added
+	return added
 
 func attack() -> void:
 	if attack_cooldown > 0.0 or not active:
