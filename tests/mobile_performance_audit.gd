@@ -20,6 +20,9 @@ func _run_audit() -> void:
 	if manager.select_quality_tier(3, 42.0) != 3:
 		_fail("Stable FPS inside the hysteresis band changed quality")
 		return
+	if manager.select_quality_tier(2, NAN) != 2 or manager.select_quality_tier(2, -1.0) != 2:
+		_fail("Invalid FPS input changed the selected quality tier")
+		return
 	# Require sustained FPS pressure so a single noisy sample cannot change quality.
 	manager.set_quality_tier(3)
 	if manager.record_fps_sample(30.0) != 3:
