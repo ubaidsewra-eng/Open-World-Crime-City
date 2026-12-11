@@ -1445,7 +1445,7 @@ func _has_clear_combat_line(target: Node3D) -> bool:
 	if not is_instance_valid(target):
 		return false
 	var origin := global_position + Vector3.UP * clampf(melee_height, 0.2, 2.2)
-	var destination := target.global_position + Vector3.UP * 0.8
+	var destination := target.global_position + Vector3.UP * 0.3
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [get_rid()]
 	query.collision_mask = collision_mask
