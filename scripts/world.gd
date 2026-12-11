@@ -1582,13 +1582,7 @@ func _use_city_shop() -> void:
 				_notify("MEDKIT: $100 — HEALTH MUST BE LOW")
 				return
 			cash_total -= 100
-			player.health = clampi(saved_player_health, 1, player.max_health)
-	player.set_max_stamina(100.0, true)
-	player.consume_stamina(maxf(0.0, 100.0 - saved_player_stamina))
-	player.set_max_shield(100.0, true)
-	player.set_shield(saved_player_shield)
-	player.set_armor_maximum(100.0, true)
-	player.set_armor(saved_player_armor)
+			player.health = player.max_health
 			_on_health_changed(player.health)
 			_notify("PHARMACY MEDKIT — HEALTH RESTORED")
 		"ammo":
@@ -1706,7 +1700,13 @@ func _spawn_player() -> void:
 	player.weapon_reserve = saved_weapon_reserve.duplicate()
 	player.weapon_index = clampi(saved_weapon_index, 0, 2)
 	player.max_health = 100 + (player_level - 1) * 5
-	player.health = player.max_health
+	player.health = clampi(saved_player_health, 1, player.max_health)
+	player.set_max_stamina(100.0, true)
+	player.consume_stamina(maxf(0.0, 100.0 - saved_player_stamina))
+	player.set_max_shield(100.0, true)
+	player.set_shield(saved_player_shield)
+	player.set_armor_maximum(100.0, true)
+	player.set_armor(saved_player_armor)
 	player.walk_speed = 6.0 + float(player_level - 1) * 0.05
 	player.sprint_speed = 9.0 + float(player_level - 1) * 0.15
 	player.ammo = player.weapon_ammo[player.weapon_index]
