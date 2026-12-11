@@ -102,6 +102,60 @@ func _run_audit() -> void:
 	if player.health != player.max_health:
 		_fail("Player health did not initialize at maximum")
 		return
+
+	# Core health/combat regression coverage: invalid damage, healing, clamps and respawn.
+	player.take_damage(-50)
+	if player.health != player.max_health:
+		_fail("Negative damage incorrectly healed or changed player health")
+		return
+	player.take_damage(25)
+	if player.health != player.max_health - 25:
+		_fail("Valid incoming damage was not applied")
+		return
+	player.damage_lock = 0.0
+	if player.heal(10) != 10 or player.health != player.max_health - 15:
+		_fail("Player healing did not restore the requested health")
+		return
+	if player.heal(999) != 15 or player.health != player.max_health:
+		_fail("Player healing exceeded maximum health")
+		return
+	player.set_health(-100)
+	if player.health != 0:
+		_fail("Explicit health setter did not clamp to zero")
+		return
+	player.set_health(999)
+	if player.health != player.max_health:
+		_fail("Explicit health setter did not clamp to maximum health")
+		return
+	var death_events := 0
+	player.player_died.connect(func() -> void: death_events += 1)
+	player.damage_lock = 0.0
+	player.take_damage(999999)
+	if death_events != 1 or player.health != player.max_health or player.global_position != player.respawn_position:
+		_fail("Lethal damage did not emit death and restore the player at the respawn point")
+		return
+
+	# Weapon inventory must reject invalid slots and never exceed bounded reserves.
+	if player.add_reserve_ammo(-10, 1) != 0 or player.add_reserve_ammo(5, 99) != 0:
+		_fail("Invalid reserve-ammo requests were accepted")
+		return
+	if player.add_reserve_ammo(5, 1) != 5:
+		_fail("Valid reserve-ammo pickup was not added")
+		return
+	if player.set_weapon(99):
+		_fail("Invalid weapon slot was accepted")
+		return
+	if not player.set_weapon(1) or player.ammo != player.weapon_capacity[1]:
+		_fail("Valid weapon selection did not synchronize the active magazine")
+		return
+	player.ammo = 50
+	player.reload_weapon()
+	if player.ammo != 60 or player.weapon_reserve[1] != 175:
+		_fail("Weapon reload did not transfer reserve ammunition correctly")
+		return
+	if not player.set_weapon(0):
+		_fail("Player could not switch back to the primary weapon")
+		return
 	if player.player_body_mesh == null or player.camera_pivot == null:
 		_fail("Player visual or camera hierarchy failed to initialize")
 		return
