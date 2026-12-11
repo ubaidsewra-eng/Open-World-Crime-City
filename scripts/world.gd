@@ -2457,7 +2457,13 @@ func _layout_mobile_scroll(scroll: ScrollContainer, controls: VBoxContainer) -> 
 					button.add_theme_font_size_override("font_size", 11 if compact else 13)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	# Android can suspend the process while the scene tree is still alive.
+	# Serialize current gameplay state and drain the writer before backgrounding.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_game()
+		if save_writer:
+			save_writer.flush()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		for button in get_tree().get_nodes_in_group("mobile_touch_buttons"):
 			if button is Button and button.has_meta("mobile_touch_action"):
 				Input.action_release(str(button.get_meta("mobile_touch_action")))
