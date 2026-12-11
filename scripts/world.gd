@@ -1,5 +1,6 @@
 extends Node3D
 
+const GUARD = preload("res://scripts/save_data_guard.gd")
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
@@ -3298,52 +3299,66 @@ func _on_health_changed(value: int) -> void:
 
 func _load_save() -> void:
 	var save := ConfigFile.new()
-	if save.load("user://city_save.cfg") == OK:
-		cash_total = int(save.get_value("player", "cash", 0))
-		player_xp = maxi(0, int(save.get_value("player", "xp", 0)))
-		player_level = clampi(int(save.get_value("player", "level", 1)), 1, 50)
-		saved_mission_index = clampi(int(save.get_value("player", "mission_index", 0)), 0, 119)
-		saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
-		saved_mission_attempts = clampi(int(save.get_value("player", "mission_attempts", 1)), 1, 9999)
-		saved_campaign_stats = save.get_value("player", "campaign_stats", {}) as Dictionary
-		saved_side_job_stats = save.get_value("player", "side_job_stats", {}) as Dictionary
-		saved_activity_career = save.get_value("player", "world_activity_career", {}) as Dictionary
-		saved_faction_data = save.get_value("player", "faction_standings", {}) as Dictionary
-		saved_business_portfolio = save.get_value("player", "business_portfolio", {}) as Dictionary
-		saved_player_appearance = save.get_value("player", "appearance", {}) as Dictionary
-		saved_achievement_data = save.get_value("player", "achievements", {}) as Dictionary
-		var loaded_districts: Array = save.get_value("world", "achievement_districts", [])
-		for district in loaded_districts:
-			var district_name := str(district)
-			if not achievement_districts_seen.has(district_name):
-				achievement_districts_seen.append(district_name)
-		saved_ammo = clampi(int(save.get_value("player", "ammo", 12)), 0, 12)
-		var loaded_weapon_ammo: Array = save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8])
-		var loaded_weapon_reserve: Array = save.get_value("player", "weapon_reserve", [48, 180, 24])
-		var capacities := [12, 60, 8]
-		for weapon_slot in range(mini(3, loaded_weapon_ammo.size())):
-			saved_weapon_ammo[weapon_slot] = clampi(int(loaded_weapon_ammo[weapon_slot]), 0, capacities[weapon_slot])
-		for reserve_slot in range(mini(3, loaded_weapon_reserve.size())):
-			saved_weapon_reserve[reserve_slot] = clampi(int(loaded_weapon_reserve[reserve_slot]), 0, 999)
-		saved_weapon_ammo[0] = saved_ammo
-		saved_weapon_index = clampi(int(save.get_value("player", "weapon_index", 0)), 0, 2)
-		world_clock = float(save.get_value("player", "clock", 0.25))
-		checkpoint_position = save.get_value("player", "checkpoint", checkpoint_position)
-		saved_fuel = clampf(float(save.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
-		saved_speed_upgrade = clampi(int(save.get_value("vehicle", "speed_upgrade", 0)), 0, 3)
-		saved_handling_upgrade = clampi(int(save.get_value("vehicle", "handling_upgrade", 0)), 0, 3)
-		paint_index = clampi(int(save.get_value("vehicle", "paint_index", 0)), 0, 4)
-		bank_balance = maxi(0, int(save.get_value("player", "bank", 0)))
-		var loaded_packages: Array = save.get_value("world", "packages", [])
-		for package_id in loaded_packages:
-			var safe_id := int(package_id)
-			if safe_id >= 0 and safe_id < package_total and not saved_packages.has(safe_id):
-				saved_packages.append(safe_id)
-		weather_mode = clampi(int(save.get_value("world", "weather", 0)), 0, 2)
+	if save.load("user://city_save.cfg") != OK:
+		return
+
+	# Keep backward compatibility with saves created before the schema marker.
+	var schema_version := GUARD.safe_int(save.get_value("meta", "schema_version", 1), 1, 1, 2)
+	if schema_version > 2:
+		push_warning("Save file was created by a newer game version; loading supported fields only.")
+
+	cash_total = GUARD.safe_int(save.get_value("player", "cash", 0), 0, 0, 2000000000)
+	player_xp = GUARD.safe_int(save.get_value("player", "xp", 0), 0, 0, 1000000000)
+	player_level = GUARD.safe_int(save.get_value("player", "level", 1), 1, 1, 50)
+	saved_mission_index = GUARD.safe_int(save.get_value("player", "mission_index", 0), 0, 0, 119)
+	saved_missions_complete = bool(save.get_value("player", "missions_complete", false))
+	saved_mission_attempts = GUARD.safe_int(save.get_value("player", "mission_attempts", 1), 1, 1, 9999)
+	saved_campaign_stats = GUARD.safe_dictionary(save.get_value("player", "campaign_stats", {}))
+	saved_side_job_stats = GUARD.safe_dictionary(save.get_value("player", "side_job_stats", {}))
+	saved_activity_career = GUARD.safe_dictionary(save.get_value("player", "world_activity_career", {}))
+	saved_faction_data = GUARD.safe_dictionary(save.get_value("player", "faction_standings", {}))
+	saved_business_portfolio = GUARD.safe_dictionary(save.get_value("player", "business_portfolio", {}))
+	saved_player_appearance = GUARD.safe_dictionary(save.get_value("player", "appearance", {}))
+	saved_achievement_data = GUARD.safe_dictionary(save.get_value("player", "achievements", {}))
+
+	achievement_districts_seen.clear()
+	for district in GUARD.safe_array(save.get_value("world", "achievement_districts", [])):
+		var district_name := str(district).strip_edges()
+		if not district_name.is_empty() and district_name.length() <= 80 and not achievement_districts_seen.has(district_name):
+			achievement_districts_seen.append(district_name)
+
+	saved_ammo = GUARD.safe_int(save.get_value("player", "ammo", 12), 12, 0, 12)
+	var loaded_weapon_ammo: Array = GUARD.safe_array(save.get_value("player", "weapon_ammo", [saved_ammo, 60, 8]))
+	var loaded_weapon_reserve: Array = GUARD.safe_array(save.get_value("player", "weapon_reserve", [48, 180, 24]))
+	var capacities := [12, 60, 8]
+	saved_weapon_ammo = [12, 60, 8]
+	saved_weapon_reserve = [48, 180, 24]
+	for weapon_slot in range(mini(3, loaded_weapon_ammo.size())):
+		saved_weapon_ammo[weapon_slot] = GUARD.safe_int(loaded_weapon_ammo[weapon_slot], saved_weapon_ammo[weapon_slot], 0, capacities[weapon_slot])
+	for reserve_slot in range(mini(3, loaded_weapon_reserve.size())):
+		saved_weapon_reserve[reserve_slot] = GUARD.safe_int(loaded_weapon_reserve[reserve_slot], saved_weapon_reserve[reserve_slot], 0, 999)
+	saved_weapon_ammo[0] = saved_ammo
+	saved_weapon_index = GUARD.safe_int(save.get_value("player", "weapon_index", 0), 0, 0, 2)
+
+	world_clock = fposmod(GUARD.safe_float(save.get_value("player", "clock", 0.25), 0.25, -100000.0, 100000.0), 1.0)
+	checkpoint_position = GUARD.safe_vector3(save.get_value("player", "checkpoint", checkpoint_position), checkpoint_position)
+	saved_fuel = GUARD.safe_float(save.get_value("vehicle", "fuel", 100.0), 100.0, 0.0, 100.0)
+	saved_speed_upgrade = GUARD.safe_int(save.get_value("vehicle", "speed_upgrade", 0), 0, 0, 3)
+	saved_handling_upgrade = GUARD.safe_int(save.get_value("vehicle", "handling_upgrade", 0), 0, 0, 3)
+	paint_index = GUARD.safe_int(save.get_value("vehicle", "paint_index", 0), 0, 0, 4)
+	bank_balance = GUARD.safe_int(save.get_value("player", "bank", 0), 0, 0, 2000000000)
+
+	saved_packages.clear()
+	for package_id in GUARD.safe_array(save.get_value("world", "packages", [])):
+		var safe_id := GUARD.safe_int(package_id, -1, -1, package_total - 1)
+		if safe_id >= 0 and not saved_packages.has(safe_id):
+			saved_packages.append(safe_id)
+	weather_mode = GUARD.safe_int(save.get_value("world", "weather", 0), 0, 0, 2)
 
 func _save_game() -> void:
 	var save := ConfigFile.new()
-	save.set_value("player", "cash", cash_total)
+	save.set_value("meta", "schema_version", 2)
+	save.set_value("player", "cash", maxi(0, cash_total))
 	save.set_value("player", "xp", player_xp)
 	save.set_value("player", "level", player_level)
 	save.set_value("player", "mission_index", saved_mission_index)
