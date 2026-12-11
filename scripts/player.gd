@@ -331,7 +331,7 @@ func _physics_process(delta: float) -> void:
 	if falling and is_on_floor():
 		if fall_peak_speed > fall_damage_threshold:
 			var fall_damage := mini(maximum_fall_damage, int((fall_peak_speed - fall_damage_threshold + 2.0) * fall_damage_scale))
-			take_damage(maxi(0, fall_damage))
+			apply_damage(float(maxi(0, fall_damage)), "fall", null)
 		fall_peak_speed = 0.0
 
 	if Input.is_action_just_pressed("interact"):
@@ -1272,6 +1272,31 @@ func get_defense_snapshot() -> Dictionary:
 		"shield_regeneration_delay": shield_regeneration_timer,
 		"health_regeneration_delay": health_regeneration_timer
 	}
+
+func can_guard() -> bool:
+	return can_act() and not guarding and stamina > 0.0
+
+func can_parry() -> bool:
+	return guarding and parry_window_timer > 0.0 and stamina >= parry_stamina_cost
+
+func is_guarding() -> bool:
+	return guarding
+
+func get_shield_ratio() -> float:
+	return clampf(shield / maxf(0.001, max_shield), 0.0, 1.0) if max_shield > 0.0 else 0.0
+
+func get_armor_ratio() -> float:
+	return clampf(armor_rating / maxf(0.001, armor_maximum), 0.0, 1.0) if armor_maximum > 0.0 else 0.0
+
+func get_defense_effectiveness() -> float:
+	var shield_value := get_shield_ratio() * 0.45
+	var armor_value := get_armor_ratio() * 0.35
+	var resistance_value := 0.0
+	for value in damage_resistances.values():
+		resistance_value += clampf(float(value), 0.0, 0.9)
+	var resistance_average := resistance_value / maxf(1.0, float(damage_resistances.size()))
+	var guard_value := 0.2 if guarding else 0.0
+	return clampf(shield_value + armor_value + resistance_average * 0.2 + guard_value, 0.0, 1.0)
 
 func get_damage_resistance(damage_type: String) -> float:
 	return clampf(float(damage_resistances.get(damage_type.strip_edges().to_lower(), 0.0)), -1.0, 0.9)
