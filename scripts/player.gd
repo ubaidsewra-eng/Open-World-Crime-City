@@ -1359,17 +1359,19 @@ func _perform_melee_sweep() -> void:
 	var forward := -global_transform.basis.z.normalized()
 	var reach := clampf(melee_range, 0.5, 6.0)
 	var origin := global_position + Vector3.UP * clampf(melee_height, 0.2, 2.2)
-	var center := origin + forward * (reach * 0.62)
 	var sphere := SphereShape3D.new()
 	sphere.radius = clampf(0.58 + reach * 0.06, 0.6, 0.95)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
-	query.transform = Transform3D(Basis.IDENTITY, center)
 	query.exclude = [get_rid()]
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
 	query.collision_mask = collision_mask
-	var hits := get_world_3d().direct_space_state.intersect_shape(query, 16)
+	var hits: Array = []
+	for fraction in [0.35, 0.65, 0.95]:
+		var sample_position := origin + forward * (reach * float(fraction))
+		query.transform = Transform3D(Basis.IDENTITY, sample_position)
+		hits.append_array(get_world_3d().direct_space_state.intersect_shape(query, 16))
 	var damaged_ids: Dictionary = {}
 	for hit in hits:
 		var receiver := _find_damage_receiver(hit.get("collider"))
