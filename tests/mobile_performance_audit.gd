@@ -20,6 +20,34 @@ func _run_audit() -> void:
 	if manager.select_quality_tier(3, 42.0) != 3:
 		_fail("Stable FPS inside the hysteresis band changed quality")
 		return
+	# Require sustained FPS pressure so a single noisy sample cannot change quality.
+	manager.set_quality_tier(3)
+	if manager.record_fps_sample(30.0) != 3:
+		_fail("One low-FPS sample changed quality too early")
+		return
+	if manager.record_fps_sample(34.0) != 2:
+		_fail("Two sustained low-FPS samples did not reduce quality")
+		return
+	manager.set_quality_tier(0)
+	manager.record_fps_sample(52.0)
+	manager.record_fps_sample(49.0)
+	if manager.quality_tier != 0:
+		_fail("Quality recovered before enough high-FPS windows")
+		return
+	manager.record_fps_sample(42.0)
+	manager.record_fps_sample(50.0)
+	manager.record_fps_sample(51.0)
+	if manager.quality_tier != 0:
+		_fail("A stable FPS window did not reset recovery confirmation")
+		return
+	if manager.record_fps_sample(52.0) != 1:
+		_fail("Three consecutive high-FPS windows did not recover one tier")
+		return
+	var tier_before_invalid_sample := manager.quality_tier
+	manager.record_fps_sample(NAN)
+	if manager.quality_tier != tier_before_invalid_sample:
+		_fail("Invalid FPS sample changed the quality tier")
+		return
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = BoxMesh.new()
@@ -56,7 +84,7 @@ func _run_audit() -> void:
 		_fail("Freed decorative batch remained in manager cache")
 		return
 	print("MOBILE PERFORMANCE AUDIT PASSED")
-	print("Verified: FPS tier selection, hysteresis, quality bounds, late batch discovery and freed-node cleanup.")
+	print("Verified: FPS tier selection, sustained-sample hysteresis, invalid-sample rejection, quality bounds, late batch discovery and freed-node cleanup.")
 	quit(0)
 
 func _fail(message: String) -> void:
