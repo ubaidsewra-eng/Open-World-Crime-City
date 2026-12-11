@@ -731,6 +731,10 @@ func _character_material(color: Color, metallic: float) -> StandardMaterial3D:
 
 func set_driving(value: bool) -> void:
 	active = not value
+	if value:
+		cancel_reload()
+		stop_guard()
+		dodge_timer = 0.0
 	if value and is_instance_valid(customization_ui):
 		customization_ui.hide_panel()
 	visible = not value
@@ -1049,7 +1053,13 @@ func can_dodge() -> bool:
 func can_interact_with(target: Node) -> bool:
 	if not is_instance_valid(target) or not target is Node3D or not target.has_method("interact"):
 		return false
-	return global_position.distance_to((target as Node3D).global_position) <= interaction_range
+	var target_3d := target as Node3D
+	var offset := target_3d.global_position - global_position
+	if offset.length() > interaction_range or absf(offset.y) > interaction_vertical_tolerance:
+		return false
+	if interaction_line_of_sight and not _has_clear_interaction_line(target_3d):
+		return false
+	return true
 
 func get_weapon_state(index: int = -1) -> Dictionary:
 	var slot := weapon_index if index < 0 else index
