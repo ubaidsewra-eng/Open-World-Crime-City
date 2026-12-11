@@ -55,6 +55,8 @@ func _process(delta: float) -> void:
 
 func select_quality_tier(current_tier: int, average_fps: float) -> int:
 	var current := clampi(current_tier, 0, QUALITY_FRACTIONS.size() - 1)
+	if not is_finite(average_fps) or average_fps < 0.0:
+		return current
 	if average_fps < LOW_FPS_THRESHOLD:
 		return maxi(0, current - 1)
 	if average_fps > HIGH_FPS_THRESHOLD:
