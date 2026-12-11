@@ -85,6 +85,7 @@ func _run_audit() -> void:
 		if not player_source.contains(combat_marker):
 			_fail("Player Core combat safety integration is missing: " + combat_marker)
 			return
+	var world_source := FileAccess.get_file_as_string("res://scripts/world.gd")
 	var vehicle_source := FileAccess.get_file_as_string("res://scripts/vehicle.gd")
 	if world_source.contains("player.vehicle = car") or not vehicle_source.contains("player.vehicle = self") or not vehicle_source.contains("old_driver.vehicle = null"):
 		_fail("Player occupied-vehicle ownership is not correctly wired")
@@ -94,7 +95,6 @@ func _run_audit() -> void:
 		if not player_audit_source.contains(regression_marker):
 			_fail("Player Core regression coverage is missing: " + regression_marker)
 			return
-	var world_source := FileAccess.get_file_as_string("res://scripts/world.gd")
 	for lifecycle_hook in ["NOTIFICATION_APPLICATION_FOCUS_OUT", "NOTIFICATION_APPLICATION_PAUSED", "NOTIFICATION_WM_CLOSE_REQUEST", "NOTIFICATION_WM_GO_BACK_REQUEST", "save_writer.flush()"]:
 		if not world_source.contains(lifecycle_hook):
 			_fail("Mobile lifecycle save protection is missing: " + lifecycle_hook)
