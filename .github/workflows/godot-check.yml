@@ -7,75 +7,38 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    name: Godot 4.3 headless validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    container:
+      image: barichello/godot-ci:4.3
     steps:
       - name: Check out game source
         uses: actions/checkout@v4
 
-      - name: Install Godot 4.3
-        uses: chickensoft-games/setup-godot@v2
+      - name: Confirm pinned Godot environment
+        run: |
+          godot --version
+          test -f project.godot
+          test -f tools/validate-godot.sh
+
+      - name: Import project and run complete regression suite
+        run: bash tools/validate-godot.sh
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          version: 4.3.0
-          use-dotnet: false
-
-      - name: Import project and validate scripts
-        run: |
-          set -o pipefail
-          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
-
-      - name: Run the game briefly in headless mode
-        run: |
-          set -o pipefail
-          godot --headless --path . --quit-after 5 2>&1 | tee /tmp/godot-run.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' /tmp/godot-run.log; then exit 1; fi
-
-      - name: Audit world bounds and complete GPS connectivity
-        run: godot --headless --path . --script res://tests/map_audit.gd
-
-      - name: Audit business gameplay and save persistence
-        run: godot --headless --path . --script res://tests/gameplay_audit.gd
-
-      - name: Audit achievement milestones and persistence
-        run: godot --headless --path . --script res://tests/achievement_audit.gd
-
-      - name: Audit side job career progression
-        run: godot --headless --path . --script res://tests/side_job_career_audit.gd
-
-      - name: Audit regional world activity career
-        run: godot --headless --path . --script res://tests/world_activity_career_audit.gd
-
-      - name: Audit regional faction reputation and persistence
-        run: godot --headless --path . --script res://tests/faction_system_audit.gd
-
-      - name: Audit mission checkpoint recovery
-        run: godot --headless --path . --script res://tests/mission_checkpoint_audit.gd
-
-      - name: Audit mission campaign records
-        run: |
-          set -o pipefail
-          godot --headless --path . --script res://tests/mission_campaign_records_audit.gd 2>&1 | tee /tmp/mission-records-audit.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|MISSION CAMPAIGN RECORDS AUDIT FAILED' /tmp/mission-records-audit.log; then exit 1; fi
-
-      - name: Audit branching heist gameplay
-        run: |
-          set -o pipefail
-          godot --headless --path . --script res://tests/mission_heist_branch_audit.gd 2>&1 | tee /tmp/mission-heist-audit.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|MISSION HEIST BRANCH AUDIT FAILED' /tmp/mission-heist-audit.log; then exit 1; fi
-
-      - name: Audit adaptive mobile performance
-        run: godot --headless --path . --script res://tests/mobile_performance_audit.gd
-
-      - name: Audit asynchronous save snapshots
-        run: godot --headless --path . --script res://tests/async_save_audit.gd
-
-      - name: Audit motorcycle, truck and fleet integration
-        run: godot --headless --path . --script res://tests/fleet_audit.gd
-
-      - name: Audit defensive save-data validation
-        run: godot --headless --path . --script res://tests/save_data_guard_audit.gd
-
-      - name: Audit integrated release structure and scene resources
-        run: godot --headless --path . --script res://tests/integration_release_audit.gd
+          name: godot-4.3-validation-logs
+          path: .validation-logs/
+          if-no-files-found: warn
+          retention-days: 14
