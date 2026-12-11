@@ -21,6 +21,15 @@ class TestParryTarget extends Node3D:
 	func apply_stun(duration: float) -> void:
 		stun_duration = duration
 
+class TestMeleeTarget extends StaticBody3D:
+	var damage_received := 0.0
+	var damage_kind := ""
+
+	func apply_damage(amount: float, kind: String = "physical", _source: Node = null) -> Dictionary:
+		damage_received += amount
+		damage_kind = kind
+		return {"accepted": true}
+
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
@@ -464,6 +473,24 @@ func _run_audit() -> void:
 	player.set_armor_maximum(50.0, true)
 	player.set_health(100)
 	player.damage_lock = 0.0
+
+	# Melee sweep must resolve a physics collider to its damage receiver.
+	player.global_position = Vector3.ZERO
+	player.rotation = Vector3.ZERO
+	var melee_target := TestMeleeTarget.new()
+	var melee_shape := CollisionShape3D.new()
+	var melee_sphere := SphereShape3D.new()
+	melee_sphere.radius = 0.4
+	melee_shape.shape = melee_sphere
+	melee_target.add_child(melee_shape)
+	root.add_child(melee_target)
+	melee_target.global_position = Vector3(0.0, 1.0, -1.7)
+	await physics_frame
+	player.attack()
+	if melee_target.damage_received <= 0.0 or melee_target.damage_kind != "melee":
+		_fail("Melee shape sweep did not damage the target collider")
+		return
+	melee_target.queue_free()
 
 	# 100 deterministic boundary and round-trip cases for the player core API.
 	var core_case_count := 0
