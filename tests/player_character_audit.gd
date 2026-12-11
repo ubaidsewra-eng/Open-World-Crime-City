@@ -237,6 +237,104 @@ func _run_audit() -> void:
 		_fail("Street preset could not be restored")
 		return
 
+
+	# Expanded public core API regression coverage.
+	if not player.is_alive() or not player.can_act():
+		_fail("Living active player should be able to act")
+		return
+	if not is_equal_approx(player.get_health_ratio(), 1.0) or not is_equal_approx(player.get_stamina_ratio(), 1.0):
+		_fail("Player health or stamina ratio is incorrect at full resources")
+		return
+	player.set_max_health(150, true)
+	if player.max_health != 150 or player.health != 150:
+		_fail("Maximum health increase/refill was not applied")
+		return
+	player.set_max_health(80)
+	if player.health != 80 or player.max_health != 80:
+		_fail("Maximum health reduction did not clamp current health")
+		return
+	player.set_max_stamina(150.0, true)
+	if not is_equal_approx(player.max_stamina, 150.0) or not is_equal_approx(player.stamina, 150.0):
+		_fail("Maximum stamina increase/refill was not applied")
+		return
+	player.set_max_stamina(80.0)
+	if player.stamina > 80.0:
+		_fail("Maximum stamina reduction did not clamp current stamina")
+		return
+	if player.consume_stamina(200.0) or not player.consume_stamina(20.0):
+		_fail("Stamina consumption did not enforce available stamina")
+		return
+	if player.restore_stamina(10.0) <= 0.0 or player.restore_stamina(-1.0) != 0.0:
+		_fail("Stamina restoration did not reject invalid amounts")
+		return
+	if player.set_movement_speeds(0.0, 10.0, 2.0) or player.set_movement_speeds(8.0, 7.0, 2.0):
+		_fail("Invalid movement speed profiles were accepted")
+		return
+	if not player.set_movement_speeds(5.0, 9.0, 2.5) or player.walk_speed != 5.0 or player.sprint_speed != 9.0:
+		_fail("Valid movement speed profile was not applied")
+		return
+	if player.set_interaction_range(-2.0) or not player.set_interaction_range(4.5):
+		_fail("Interaction range validation failed")
+		return
+	if player.set_respawn_position(Vector3(INF, 0.0, 0.0)) or not player.set_respawn_position(Vector3(2.0, 0.5, 3.0)):
+		_fail("Respawn position safety validation failed")
+		return
+	if player.teleport_to(Vector3(NAN, 0.0, 0.0)) or not player.teleport_to(Vector3(7.0, 1.0, 9.0)):
+		_fail("Safe teleport validation failed")
+		return
+	if player.global_position != Vector3(7.0, 1.0, 9.0) or player.velocity != Vector3.ZERO:
+		_fail("Teleport did not update position and clear velocity")
+		return
+	if player.get_weapon_state(999).size() != 0 or not player.has_ammo(0):
+		_fail("Weapon state query did not validate slots or detect ammunition")
+		return
+	var pistol_before: int = player.get_weapon_state(0)["magazine"]
+	if player.add_magazine_ammo(-5, 0) != 0 or player.add_magazine_ammo(999, 0) <= 0:
+		_fail("Magazine ammunition pickup did not validate or clamp")
+		return
+	if int(player.get_weapon_state(0)["magazine"]) > int(player.get_weapon_state(0)["capacity"]):
+		_fail("Magazine ammunition exceeded weapon capacity")
+		return
+	player.set_weapon(0)
+	if not player.try_reload_weapon() and player.ammo < player.weapon_capacity[0]:
+		_fail("Reload API reported failure despite a successful reload")
+		return
+	if player.get_movement_snapshot().is_empty() or player.get_combat_snapshot().is_empty() or player.get_player_snapshot().is_empty():
+		_fail("Player diagnostic snapshots were not generated")
+		return
+	player.set_player_active(false)
+	if player.can_act():
+		_fail("Inactive player was still allowed to act")
+		return
+	player.set_player_active(true)
+	if not player.can_act():
+		_fail("Reactivated player could not act")
+		return
+	player.velocity = Vector3(3.0, 4.0, 5.0)
+	player.reset_movement_state()
+	if player.velocity != Vector3.ZERO or player.crouching:
+		_fail("Movement reset did not clear velocity and crouch state")
+		return
+	player.attack_cooldown = 3.0
+	player.shoot_cooldown = 3.0
+	player.clear_combat_cooldowns()
+	if player.attack_cooldown != 0.0 or player.shoot_cooldown != 0.0:
+		_fail("Combat cooldown reset did not clear active cooldowns")
+		return
+	player.set_respawn_position(Vector3(-3.0, 0.2, 5.0))
+	player.health = 1
+	player.damage_lock = 0.0
+	player.take_damage(999)
+	if player.health != player.max_health or player.global_position != player.respawn_position or player.stamina != player.max_stamina:
+		_fail("Respawn did not restore core health, stamina and position")
+		return
+	if player._is_safe_world_position(Vector3(100001.0, 0.0, 0.0)):
+		_fail("Out-of-bounds world position was accepted")
+		return
+	if player.get_horizontal_speed() < 0.0 or player.get_health_ratio() > 1.0 or player.get_stamina_ratio() > 1.0:
+		_fail("Player diagnostic ratios or speed returned invalid values")
+		return
+
 	print("PLAYER CHARACTER AUDIT PASSED")
 	print("Verified: player initialization, expanded 22-bone humanoid Skeleton3D, hand/head/foot equipment sockets, player equipment API, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
