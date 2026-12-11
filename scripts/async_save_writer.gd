@@ -63,9 +63,42 @@ func _finish_active() -> void:
 		last_error = result
 
 func _write_snapshot(path: String, snapshot_text: String) -> int:
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	# Never truncate the last good save directly. Write a complete sibling file,
+	# rotate the current file to a backup, then promote the finished snapshot.
+	var temporary_path := path + ".tmp"
+	var backup_path := path + ".bak"
+	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	file.store_string(snapshot_text)
 	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(temporary_path)
+		return write_error
+
+	var had_previous_save := FileAccess.file_exists(path)
+	if had_previous_save:
+		if FileAccess.file_exists(backup_path):
+			var remove_backup_error := DirAccess.remove_absolute(backup_path)
+			if remove_backup_error != OK:
+				DirAccess.remove_absolute(temporary_path)
+				return remove_backup_error
+		var backup_error := DirAccess.rename_absolute(path, backup_path)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temporary_path)
+			return backup_error
+
+	var promote_error := DirAccess.rename_absolute(temporary_path, path)
+	if promote_error != OK:
+		if had_previous_save and FileAccess.file_exists(backup_path):
+			DirAccess.rename_absolute(backup_path, path)
+		DirAccess.remove_absolute(temporary_path)
+		return promote_error
+
+	if FileAccess.file_exists(backup_path):
+		var cleanup_error := DirAccess.remove_absolute(backup_path)
+		if cleanup_error != OK:
+			last_error = cleanup_error
 	return OK
