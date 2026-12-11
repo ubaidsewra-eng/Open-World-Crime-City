@@ -335,7 +335,62 @@ func _run_audit() -> void:
 		_fail("Player diagnostic ratios or speed returned invalid values")
 		return
 
-	print("PLAYER CHARACTER AUDIT PASSED")
+
+	# 100 deterministic boundary and round-trip cases for the player core API.
+	var core_case_count := 0
+	for case_index in range(20):
+		var health_limit := 60 + case_index * 5
+		player.set_max_health(health_limit, true)
+		var health_target := int(float(health_limit) * float(case_index + 1) / 20.0)
+		player.set_health(health_target)
+		if player.health != health_target or player.get_health_ratio() < 0.0 or player.get_health_ratio() > 1.0:
+			_fail("Core health boundary case %d failed" % case_index)
+			return
+		core_case_count += 1
+
+		var stamina_limit := 50.0 + float(case_index) * 3.0
+		player.set_max_stamina(stamina_limit, true)
+		var stamina_cost := stamina_limit / float(case_index + 2)
+		if not player.consume_stamina(stamina_cost):
+			_fail("Core stamina consumption case %d failed" % case_index)
+			return
+		player.restore_stamina(stamina_cost)
+		if player.stamina > player.max_stamina or player.stamina < 0.0:
+			_fail("Core stamina bounds case %d failed" % case_index)
+			return
+		core_case_count += 1
+
+		var walk_value := 3.0 + float(case_index) * 0.25
+		var sprint_value := walk_value + 2.0 + float(case_index) * 0.1
+		var crouch_value := walk_value * 0.4
+		if not player.set_movement_speeds(walk_value, sprint_value, crouch_value):
+			_fail("Core movement profile case %d was rejected" % case_index)
+			return
+		if not is_equal_approx(player.walk_speed, walk_value) or player.sprint_speed < player.walk_speed or player.crouch_speed > player.walk_speed:
+			_fail("Core movement profile case %d produced invalid speeds" % case_index)
+			return
+		core_case_count += 1
+
+		var range_value := 1.0 + float(case_index) * 0.5
+		if not player.set_interaction_range(range_value) or not is_equal_approx(player.interaction_range, range_value):
+			_fail("Core interaction range case %d failed" % case_index)
+			return
+		core_case_count += 1
+
+		var safe_position := Vector3(float(case_index) - 10.0, 0.5 + float(case_index) * 0.1, 10.0 - float(case_index))
+		if not player.set_respawn_position(safe_position) or not player.teleport_to(safe_position):
+			_fail("Core position round-trip case %d failed" % case_index)
+			return
+		if player.global_position.distance_to(safe_position) > 0.001:
+			_fail("Core position round-trip case %d did not preserve position" % case_index)
+			return
+		core_case_count += 1
+
+	if core_case_count != 100:
+		_fail("Expected 100 core boundary cases, ran %d" % core_case_count)
+		return
+
+	print("PLAYER CHARACTER AUDIT PASSED: 100 additional core boundary cases")
 	print("Verified: player initialization, expanded 22-bone humanoid Skeleton3D, hand/head/foot equipment sockets, player equipment API, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
