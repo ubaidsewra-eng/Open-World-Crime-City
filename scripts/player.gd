@@ -323,7 +323,7 @@ func _physics_process(delta: float) -> void:
 		_set_stamina(stamina - sprint_stamina_cost * delta)
 		if stamina <= 0.01:
 			sprint_recovery_lockout = maxf(sprint_recovery_lockout, 1.0)
-	else:
+	elif not guarding:
 		_set_stamina(stamina + stamina_regeneration * delta)
 
 	if Input.is_action_just_pressed("dodge"):
@@ -1028,6 +1028,7 @@ func clear_combat_cooldowns() -> void:
 func set_player_active(value: bool) -> void:
 	active = value
 	if not value:
+		cancel_reload()
 		stop_guard()
 		velocity = Vector3.ZERO
 		jump_buffer_timer = 0.0
@@ -1211,6 +1212,7 @@ func _is_source_in_front(source: Node3D) -> bool:
 func start_guard() -> bool:
 	if not can_act() or guarding or stamina <= 0.0:
 		return false
+	cancel_reload()
 	guarding = true
 	guard_timer = 0.0
 	parry_window_timer = clampf(parry_window_duration, 0.0, 1.0)
@@ -1227,7 +1229,7 @@ func stop_guard() -> void:
 	guard_state_changed.emit(false)
 
 func _update_defensive_regeneration(delta: float) -> void:
-	if not guarding and shield_regeneration_timer <= 0.0 and shield < max_shield and shield_regeneration > 0.0:
+	if is_alive() and not guarding and shield_regeneration_timer <= 0.0 and shield < max_shield and shield_regeneration > 0.0:
 		set_shield(shield + shield_regeneration * delta)
 	if not guarding and health_regeneration_timer <= 0.0 and health_regeneration > 0.0 and health < max_health and is_alive():
 		health_regeneration_accumulator += health_regeneration * delta
