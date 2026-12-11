@@ -22,7 +22,11 @@ const REQUIRED_CORE_FILES := [
 	"res://scripts/mobile_performance.gd",
 	"res://scripts/fleet_manager.gd",
 	"res://scripts/motorcycle.gd",
-	"res://scripts/truck.gd"
+	"res://scripts/truck.gd",
+	"res://scripts/traffic_director.gd",
+	"res://scripts/side_jobs.gd",
+	"res://scripts/world_activities.gd",
+	"res://scripts/achievements.gd"
 ]
 
 const REQUIRED_INPUT_ACTIONS := [
@@ -42,9 +46,10 @@ const REQUIRED_AUDIT_FILES := [
 	"res://tests/mission_checkpoint_audit.gd",
 	"res://tests/mission_campaign_records_audit.gd",
 	"res://tests/mission_heist_branch_audit.gd",
-	"res://tests/mission_campaign_records_audit.gd",
 	"res://tests/mobile_performance_audit.gd",
-	"res://tests/fleet_audit.gd"
+	"res://tests/fleet_audit.gd",
+	"res://tests/graphics_asset_audit.gd",
+	"res://tests/player_character_audit.gd"
 ]
 
 var checked_scenes := 0
@@ -60,7 +65,12 @@ func _run_audit() -> void:
 			_fail("Required core project file is missing: " + path)
 			return
 
+	var unique_audits: Dictionary = {}
 	for path in REQUIRED_AUDIT_FILES:
+		if unique_audits.has(path):
+			_fail("A regression audit is listed more than once: " + path)
+			return
+		unique_audits[path] = true
 		if not FileAccess.file_exists(path):
 			_fail("A regression audit referenced by the release suite is missing: " + path)
 			return
@@ -85,7 +95,7 @@ func _run_audit() -> void:
 	print("INTEGRATION RELEASE AUDIT PASSED")
 	print("Core files checked: " + str(REQUIRED_CORE_FILES.size()))
 	print("Required input actions checked: " + str(REQUIRED_INPUT_ACTIONS.size()))
-	print("Regression audit files checked: " + str(REQUIRED_AUDIT_FILES.size()))
+	print("Regression audit files checked: " + str(unique_audits.size()))
 	print("Scenes loaded: " + str(checked_scenes))
 	print("Scene/resource path references checked: " + str(checked_resource_references))
 	quit(0)
