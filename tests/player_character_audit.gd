@@ -572,7 +572,7 @@ func _run_audit() -> void:
 		_fail("Expected 100 core boundary cases, ran %d" % core_case_count)
 		return
 
-	print("PLAYER CHARACTER AUDIT PASSED: defense pipeline, parry, and 100 additional core boundary cases")
+	print("PLAYER CHARACTER AUDIT PASSED: melee sweep, timed reload, damage knockback, defense/parry, and 100 core boundary cases")
 	print("Verified: player initialization, expanded 22-bone humanoid Skeleton3D, hand/head/foot equipment sockets, player equipment API, blended locomotion, crouch/dodge poses, articulated combat forearms, neutral-pose reset, procedural mesh animation, customization panel, preset wiring, profile persistence, generic interaction, and shop purchase routing.")
 	quit(0)
 
