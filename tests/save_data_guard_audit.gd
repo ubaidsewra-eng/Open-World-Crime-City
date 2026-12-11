@@ -38,9 +38,14 @@ func _run_audit() -> void:
 	_expect(GUARD.safe_vector3(Vector3(8, 0, -8), Vector3.ZERO, -5.0) == Vector3(8, 0, -8), "Invalid negative world limit corrupted checkpoint coordinates")
 	_expect(GUARD.safe_vector3(Vector3(8, 0, -8), Vector3(NAN, 0, 0)) == Vector3(8, 0, -8), "Finite checkpoint was rejected by invalid fallback")
 	_expect(GUARD.safe_vector3("bad", Vector3(NAN, 0, 0)) == Vector3.ZERO, "Invalid checkpoint and fallback did not resolve to world origin")
-	var copied: Dictionary = GUARD.safe_dictionary({"nested": {"value": 1}})
+	var source_dictionary := {"nested": {"value": 1}}
+	var copied: Dictionary = GUARD.safe_dictionary(source_dictionary)
 	copied["nested"]["value"] = 9
-	_expect(int(GUARD.safe_dictionary({"nested": {"value": 1}})["nested"]["value"]) == 1, "Dictionary copy leaked mutations")
+	_expect(int(source_dictionary["nested"]["value"]) == 1, "Dictionary copy leaked nested mutations")
+	var source_array := [{"value": 2}]
+	var copied_array: Array = GUARD.safe_array(source_array)
+	copied_array[0]["value"] = 8
+	_expect(int(source_array[0]["value"]) == 2, "Array copy leaked nested mutations")
 	# Simulate an interrupted promotion: corrupt primary, retain a valid backup.
 	var primary_path := ProjectSettings.globalize_path("user://save_guard_primary.cfg")
 	var backup_path := ProjectSettings.globalize_path("user://save_guard_primary.cfg.bak")
@@ -89,7 +94,7 @@ func _run_audit() -> void:
 	DirAccess.remove_absolute(backup_path)
 
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 32 defensive input and backup-recovery checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 45 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
