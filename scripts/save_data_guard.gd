@@ -56,3 +56,9 @@ static func load_config_with_backup(primary_path: String, backup_path: String) -
 	if backup_error == OK:
 		return {"ok": true, "config": backup, "recovered": true, "error": primary_error}
 	return {"ok": false, "config": null, "recovered": false, "error": primary_error, "backup_error": backup_error}
+
+static func restore_backup_to_primary(primary_path: String, backup_path: String) -> bool:
+	var backup := ConfigFile.new()
+	if backup.load(backup_path) != OK:
+		return false
+	return backup.save(primary_path) == OK
