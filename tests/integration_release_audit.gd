@@ -85,8 +85,12 @@ func _run_audit() -> void:
 		if not player_source.contains(combat_marker):
 			_fail("Player Core combat safety integration is missing: " + combat_marker)
 			return
+	var vehicle_source := FileAccess.get_file_as_string("res://scripts/vehicle.gd")
+	if world_source.contains("player.vehicle = car") or not vehicle_source.contains("player.vehicle = self") or not vehicle_source.contains("old_driver.vehicle = null"):
+		_fail("Player occupied-vehicle ownership is not correctly wired")
+		return
 	var player_audit_source := FileAccess.get_file_as_string("res://tests/player_character_audit.gd")
-	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina", "Combat readiness snapshot did not reflect the active guard state", "Public interaction API accepted a target outside vertical tolerance", "Vehicle entry did not clear reload and guard states"]:
+	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina", "Combat readiness snapshot did not reflect the active guard state", "Public interaction API accepted a target outside vertical tolerance", "Vehicle entry did not clear reload and guard states", "New player did not initialize in the on-foot state", "Entering a vehicle did not establish the occupied-vehicle state", "Exiting a vehicle did not restore the on-foot player state"]:
 		if not player_audit_source.contains(regression_marker):
 			_fail("Player Core regression coverage is missing: " + regression_marker)
 			return
