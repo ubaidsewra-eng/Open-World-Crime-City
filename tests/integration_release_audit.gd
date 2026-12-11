@@ -93,6 +93,10 @@ func _run_audit() -> void:
 		if not world_source.contains(save_key) or not world_source.contains(load_key):
 			_fail("Player defensive state is not saved and restored: " + field)
 			return
+	for restore_marker in ["player.health = clampi(saved_player_health", "player.consume_stamina(", "player.set_shield(saved_player_shield)", "player.set_armor(saved_player_armor)"]:
+		if not world_source.contains(restore_marker):
+			_fail("Player saved state is not restored during spawn: " + restore_marker)
+			return
 	var mobile_source := FileAccess.get_file_as_string("res://scripts/mobile_controls.gd")
 	if not mobile_source.contains("\"GUARD\", \"guard\""):
 		_fail("Dedicated mobile guard control is missing")
