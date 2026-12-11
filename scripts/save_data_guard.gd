@@ -40,3 +40,14 @@ static func safe_vector3(value: Variant, fallback: Vector3, world_limit: float =
 		clampf(candidate.y, -world_limit, world_limit),
 		clampf(candidate.z, -world_limit, world_limit)
 	)
+
+static func load_config_with_backup(primary_path: String, backup_path: String) -> Dictionary:
+	var primary := ConfigFile.new()
+	var primary_error := primary.load(primary_path)
+	if primary_error == OK:
+		return {"ok": true, "config": primary, "recovered": false, "error": OK}
+	var backup := ConfigFile.new()
+	var backup_error := backup.load(backup_path)
+	if backup_error == OK:
+		return {"ok": true, "config": backup, "recovered": true, "error": primary_error}
+	return {"ok": false, "config": null, "recovered": false, "error": primary_error, "backup_error": backup_error}
