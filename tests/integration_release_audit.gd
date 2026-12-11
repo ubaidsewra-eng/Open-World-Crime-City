@@ -81,12 +81,12 @@ func _run_audit() -> void:
 			return
 
 	var player_source := FileAccess.get_file_as_string("res://scripts/player.gd")
-	for combat_marker in ["if not is_finite(delta) or delta <= 0.0:", "func _has_clear_combat_line(", "func _find_damage_receiver(", "\"bullet\", self", "elif not guarding:", "cancel_reload()"]:
+	for combat_marker in ["if not is_finite(delta) or delta <= 0.0:", "func _has_clear_combat_line(", "func _find_damage_receiver(", "\"bullet\", self", "elif not guarding:", "cancel_reload()", "func can_interact_with(target: Node)", "func set_driving(value: bool)"]:
 		if not player_source.contains(combat_marker):
 			_fail("Player Core combat safety integration is missing: " + combat_marker)
 			return
 	var player_audit_source := FileAccess.get_file_as_string("res://tests/player_character_audit.gd")
-	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina"]:
+	for regression_marker in ["Invalid physics delta changed player state", "Child Area3D collider did not resolve", "intervening obstacle", "Guarding incorrectly regenerated stamina", "Public interaction API accepted a target outside vertical tolerance", "Vehicle entry did not clear reload and guard states"]:
 		if not player_audit_source.contains(regression_marker):
 			_fail("Player Core regression coverage is missing: " + regression_marker)
 			return
