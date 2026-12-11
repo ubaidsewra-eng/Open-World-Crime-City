@@ -448,6 +448,10 @@ func _run_audit() -> void:
 	if not player.start_guard() or not player.guarding:
 		_fail("Player could not enter the guard state")
 		return
+	var guard_snapshot: Dictionary = player.get_combat_snapshot()
+	if bool(guard_snapshot.get("attack_ready", true)) or bool(guard_snapshot.get("shoot_ready", true)) or player.can_sprint():
+		_fail("Combat readiness snapshot did not reflect the active guard state")
+		return
 	var guarded_hit: Dictionary = player.apply_damage(20.0, "physical")
 	if int(guarded_hit.get("health_lost", 0)) != 7:
 		_fail("Guard damage reduction did not mitigate frontal/unsourced damage")
