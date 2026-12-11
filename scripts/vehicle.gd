@@ -1123,9 +1123,10 @@ func refuel() -> void:
 	fuel_warning_sent = false
 
 func enter_vehicle(player: CityPlayer) -> void:
-	if driver != null:
+	if driver != null or player == null or not is_instance_valid(player) or not player.can_act():
 		return
 	driver = player
+	player.vehicle = self
 	interact_lock = 0.25
 	player.set_driving(true)
 	camera.current = true
@@ -1144,6 +1145,8 @@ func exit_vehicle() -> void:
 	steering_input = 0.0
 	previous_horizontal_velocity = Vector3.ZERO
 	old_driver.global_position = global_position + global_transform.basis.x * 2.0 + Vector3.UP * 0.2
+	if old_driver.vehicle == self:
+		old_driver.vehicle = null
 	old_driver.set_driving(false)
 	var player_camera := old_driver.get_node_or_null("CameraPivot/Camera3D")
 	if player_camera is Camera3D:
