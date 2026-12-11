@@ -32,9 +32,27 @@ func _run_audit() -> void:
 	if str(restored.get_value("audit", "payload", "")) != "latest complete snapshot":
 		_fail("Latest snapshot payload was incomplete")
 		return
+	if FileAccess.file_exists(save_path + ".tmp") or FileAccess.file_exists(save_path + ".bak"):
+		_fail("Successful save left temporary or backup files behind")
+		return
+
+	# A failed write to a missing directory must not damage the last good save.
+	var invalid_path := ProjectSettings.globalize_path("user://missing-save-directory/nested/save.cfg")
+	writer.request_save(invalid_path, "this write must fail")
+	while writer.is_busy():
+		writer.poll()
+		await process_frame
+	if writer.last_error == OK:
+		_fail("Invalid destination unexpectedly reported a successful write")
+		return
+	var preserved := ConfigFile.new()
+	if preserved.load(save_path) != OK or int(preserved.get_value("audit", "generation", 0)) != 2:
+		_fail("Failed write damaged the previous valid save")
+		return
+
 	DirAccess.remove_absolute(save_path)
 	print("ASYNC SAVE AUDIT PASSED")
-	print("Verified: background write, newest-snapshot coalescing, ConfigFile round-trip and error status.")
+	print("Verified: background write, newest-snapshot coalescing, atomic temp/backup promotion, failure preservation and ConfigFile round-trip.")
 	quit(0)
 
 func _fail(message: String) -> void:
