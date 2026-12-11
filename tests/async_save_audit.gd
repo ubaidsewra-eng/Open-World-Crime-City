@@ -50,6 +50,18 @@ func _run_audit() -> void:
 		_fail("Failed write damaged the previous valid save")
 		return
 
+	# A later successful write must clear the previous I/O error state.
+	writer.request_save(save_path, latest.encode_to_text())
+	while writer.is_busy():
+		writer.poll()
+		await process_frame
+	if writer.last_error != OK:
+		_fail("Successful retry did not clear the previous I/O error")
+		return
+	var retried := ConfigFile.new()
+	if retried.load(save_path) != OK or int(retried.get_value("audit", "generation", 0)) != 2:
+		_fail("Successful retry did not produce a readable save")
+
 	DirAccess.remove_absolute(save_path)
 	print("ASYNC SAVE AUDIT PASSED")
 	print("Verified: background write, newest-snapshot coalescing, atomic temp/backup promotion, failure preservation and ConfigFile round-trip.")
