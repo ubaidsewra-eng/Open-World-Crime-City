@@ -1698,7 +1698,7 @@ func _spawn_vehicle() -> void:
 func _spawn_player() -> void:
 	player = PLAYER_SCRIPT.new()
 	player.position = Vector3(-3, 0.2, 5)
-	player.vehicle = car
+	# The player.vehicle reference is reserved for an occupied vehicle; parked cars are not player state.
 	player.respawn_position = checkpoint_position
 	player.weapon_ammo = saved_weapon_ammo.duplicate()
 	player.weapon_reserve = saved_weapon_reserve.duplicate()
