@@ -754,7 +754,7 @@ func try_jump() -> bool:
 	return true
 
 func try_dodge(direction: Vector3 = Vector3.ZERO) -> bool:
-	if not can_act() or not is_on_floor() or dodge_cooldown > 0.0 or dodge_timer > 0.0:
+	if not can_act() or guarding or not is_on_floor() or dodge_cooldown > 0.0 or dodge_timer > 0.0:
 		return false
 	if not is_finite(dodge_stamina_cost) or dodge_stamina_cost < 0.0 or stamina < dodge_stamina_cost:
 		return false
@@ -1047,10 +1047,10 @@ func is_grounded() -> bool:
 	return is_on_floor()
 
 func can_sprint() -> bool:
-	return can_act() and stamina > 0.5 and sprint_recovery_lockout <= 0.0 and not crouching
+	return can_act() and not guarding and stamina > 0.5 and sprint_recovery_lockout <= 0.0 and not crouching
 
 func can_dodge() -> bool:
-	return can_act() and is_on_floor() and stamina >= 20.0 and dodge_cooldown <= 0.0
+	return can_act() and not guarding and is_on_floor() and is_finite(dodge_stamina_cost) and stamina >= maxf(0.0, dodge_stamina_cost) and dodge_cooldown <= 0.0
 
 func can_interact_with(target: Node) -> bool:
 	if not is_instance_valid(target) or not target is Node3D or not target.has_method("interact"):
@@ -1116,8 +1116,10 @@ func get_combat_snapshot() -> Dictionary:
 		"health": health,
 		"max_health": maxi(1, max_health),
 		"weapon": get_weapon_state(),
-		"attack_ready": attack_cooldown <= 0.0,
-		"shoot_ready": shoot_cooldown <= 0.0 and has_ammo(),
+		"attack_ready": can_act() and not guarding and not is_reloading() and attack_cooldown <= 0.0,
+		"shoot_ready": can_act() and not guarding and not is_reloading() and shoot_cooldown <= 0.0 and has_ammo(),
+		"reload_ready": can_act() and not guarding and is_reloading_possible(),
+		"dodge_ready": can_dodge(),
 		"damage_locked": damage_lock > 0.0,
 		"guarding": guarding,
 		"reloading": is_reloading(),
