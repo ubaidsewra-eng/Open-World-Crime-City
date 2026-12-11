@@ -41,8 +41,7 @@ func flush() -> void:
 		_pending_path = ""
 		_pending_text = ""
 		var result := _write_snapshot(path, snapshot)
-		if result != OK:
-			last_error = result
+		last_error = result
 
 func _start_write(path: String, snapshot_text: String) -> void:
 	_thread = Thread.new()
@@ -51,16 +50,14 @@ func _start_write(path: String, snapshot_text: String) -> void:
 		_thread = null
 		last_error = result
 		var fallback_result := _write_snapshot(path, snapshot_text)
-		if fallback_result != OK:
-			last_error = fallback_result
+		last_error = fallback_result
 
 func _finish_active() -> void:
 	if _thread == null:
 		return
 	var result: int = int(_thread.wait_to_finish())
 	_thread = null
-	if result != OK:
-		last_error = result
+	last_error = result
 
 func _write_snapshot(path: String, snapshot_text: String) -> int:
 	# Never truncate the last good save directly. Write a complete sibling file,
