@@ -79,6 +79,7 @@ var speed_label: Label
 var transmission_label: Label
 var district_label: Label
 var stamina_label: Label
+var combat_label: Label
 var status_label: Label
 var sun: DirectionalLight3D
 var world_clock := 0.25
@@ -319,6 +320,9 @@ func _process(delta: float) -> void:
 			transmission_label.text = "DRIVE: --"
 	if player and stamina_label:
 		stamina_label.text = "STAMINA: " + str(int(player.stamina)) + "%"
+	if player and combat_label:
+		var reload_status := "RELOAD %d%%" % int(round(player.get_reload_ratio() * 100.0)) if player.is_reloading() else "RELOAD READY"
+		combat_label.text = "SHIELD %d/%d | ARMOR %d | %s" % [int(player.shield), int(player.max_shield), int(player.armor_rating), reload_status]
 	if player and district_label:
 		district_label.text = _district_name(player.global_position)
 	_update_police_pursuit(delta)
@@ -2193,7 +2197,7 @@ func _build_hud() -> void:
 	interaction_prompt_label = Label.new()
 	interaction_prompt_label.name = "PlayerInteractionPrompt"
 	interaction_prompt_label.text = ""
-	interaction_prompt_label.position = Vector2(18, 430)
+	interaction_prompt_label.position = Vector2(18, 458)
 	interaction_prompt_label.add_theme_font_size_override("font_size", 17)
 	interaction_prompt_label.visible = false
 	layer.add_child(interaction_prompt_label)
@@ -2202,6 +2206,11 @@ func _build_hud() -> void:
 	stamina_label.position = Vector2(18, 302)
 	stamina_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(stamina_label)
+	combat_label = Label.new()
+	combat_label.text = "SHIELD 100/100 | ARMOR 100 | RELOAD READY"
+	combat_label.position = Vector2(18, 432)
+	combat_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(combat_label)
 	status_label = Label.new()
 	status_label.text = "C GARAGE | 1 SPEED | 2 HANDLING | 3 PAINT | 4 FUEL"
 	status_label.position = Vector2(340, 572)
