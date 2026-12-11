@@ -19,6 +19,9 @@ signal armor_changed(value: float)
 signal damage_received(amount: float, health_lost: int, damage_type: String, source: Node)
 signal guard_state_changed(guarding: bool)
 signal parry_succeeded(source: Node)
+signal reload_started(weapon_name: String, duration: float)
+signal reload_completed(weapon_name: String, rounds_loaded: int)
+signal reload_cancelled(weapon_name: String)
 
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
@@ -58,6 +61,9 @@ var weapon_fire_delay: Array[float] = [0.28, 0.11, 0.82]
 var weapon_range: Array[float] = [45.0, 38.0, 26.0]
 var weapon_ammo: Array[int] = [12, 60, 8]
 var weapon_reserve: Array[int] = [48, 180, 24]
+var weapon_reload_duration: Array[float] = [1.15, 1.55, 1.35]
+var reload_timer := 0.0
+var reload_weapon_index := -1
 var stamina := 100.0
 var weapon_model: Node3D
 var respawn_position := Vector3(-3, 0.2, 5)
@@ -233,6 +239,7 @@ func _physics_process(delta: float) -> void:
 	guard_timer = maxf(0.0, guard_timer - delta)
 	parry_window_timer = maxf(0.0, parry_window_timer - delta)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	_update_reload(delta)
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
@@ -267,7 +274,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_pressed("shoot"):
 		shoot()
 	if Input.is_action_just_pressed("reload"):
-		reload_weapon()
+		begin_reload()
 	if Input.is_action_just_pressed("weapon_next"):
 		switch_weapon()
 
@@ -1004,6 +1011,7 @@ func reset_movement_state() -> void:
 		camera_pivot.position.y = camera_home_y
 
 func clear_combat_cooldowns() -> void:
+	cancel_reload()
 	attack_cooldown = 0.0
 	shoot_cooldown = 0.0
 	combo_window_timer = 0.0
@@ -1093,6 +1101,8 @@ func get_combat_snapshot() -> Dictionary:
 		"shoot_ready": shoot_cooldown <= 0.0 and has_ammo(),
 		"damage_locked": damage_lock > 0.0,
 		"guarding": guarding,
+		"reloading": is_reloading(),
+		"reload_ratio": get_reload_ratio(),
 		"combat_readiness": get_combat_readiness()
 	}
 
@@ -1334,7 +1344,7 @@ func add_reserve_ammo(amount: int, slot: int = -1) -> int:
 	return added
 
 func attack() -> void:
-	if not can_act() or attack_cooldown > 0.0:
+	if not can_act() or is_reloading() or attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.55
 	if combo_window_timer <= 0.0:
@@ -1389,7 +1399,7 @@ func _find_damage_receiver(candidate: Object) -> Node:
 	return null
 
 func shoot() -> void:
-	if not can_act() or shoot_cooldown > 0.0 or ammo <= 0:
+	if not can_act() or is_reloading() or shoot_cooldown > 0.0 or ammo <= 0:
 		return
 	if weapon_index < 0 or weapon_index >= weapon_names.size() or weapon_index >= weapon_damage.size() or weapon_index >= weapon_range.size() or weapon_index >= weapon_fire_delay.size() or weapon_index >= weapon_ammo.size():
 		return
@@ -1436,6 +1446,8 @@ func set_weapon(index: int) -> bool:
 		return false
 	if index == weapon_index:
 		return true
+	if is_reloading():
+		cancel_reload()
 	weapon_index = index
 	ammo = clampi(weapon_ammo[weapon_index], 0, maxi(0, weapon_capacity[weapon_index]))
 	if weapon_model:
@@ -1445,7 +1457,70 @@ func set_weapon(index: int) -> bool:
 	return true
 
 
+func begin_reload() -> bool:
+	if not can_act() or is_reloading() or not is_reloading_possible():
+		return false
+	if weapon_index < 0 or weapon_index >= weapon_reload_duration.size():
+		return false
+	var duration := weapon_reload_duration[weapon_index]
+	if not is_finite(duration) or duration <= 0.0:
+		return false
+	reload_weapon_index = weapon_index
+	reload_timer = clampf(duration, 0.1, 8.0)
+	reload_started.emit(weapon_names[weapon_index], reload_timer)
+	return true
+
+func is_reloading() -> bool:
+	return reload_timer > 0.0 and reload_weapon_index >= 0
+
+func get_reload_ratio() -> float:
+	if not is_reloading() or reload_weapon_index >= weapon_reload_duration.size():
+		return 0.0
+	return clampf(1.0 - reload_timer / maxf(0.001, weapon_reload_duration[reload_weapon_index]), 0.0, 1.0)
+
+func cancel_reload() -> bool:
+	if not is_reloading():
+		reload_timer = 0.0
+		reload_weapon_index = -1
+		return false
+	var label := weapon_names[reload_weapon_index] if reload_weapon_index < weapon_names.size() else "UNKNOWN"
+	reload_timer = 0.0
+	reload_weapon_index = -1
+	reload_cancelled.emit(label)
+	return true
+
+func _update_reload(delta: float) -> void:
+	if not is_reloading():
+		return
+	if not can_act() or reload_weapon_index != weapon_index:
+		cancel_reload()
+		return
+	reload_timer = maxf(0.0, reload_timer - delta)
+	if reload_timer <= 0.0:
+		_finish_reload()
+
+func _finish_reload() -> void:
+	if not is_reloading():
+		return
+	var slot := reload_weapon_index
+	if slot < 0 or slot >= weapon_capacity.size() or slot >= weapon_reserve.size() or slot >= weapon_names.size():
+		cancel_reload()
+		return
+	var capacity := maxi(0, weapon_capacity[slot])
+	var current_magazine := clampi(weapon_ammo[slot], 0, capacity)
+	var loaded := mini(maxi(0, capacity - current_magazine), maxi(0, weapon_reserve[slot]))
+	weapon_ammo[slot] = current_magazine + loaded
+	weapon_reserve[slot] -= loaded
+	ammo = weapon_ammo[slot]
+	var label := weapon_names[slot]
+	reload_timer = 0.0
+	reload_weapon_index = -1
+	ammo_changed.emit(ammo)
+	reload_completed.emit(label, loaded)
+
 func reload_weapon() -> void:
+	if is_reloading():
+		return
 	if weapon_index < 0 or weapon_index >= weapon_capacity.size() or weapon_index >= weapon_reserve.size():
 		return
 	var capacity := maxi(0, weapon_capacity[weapon_index])
