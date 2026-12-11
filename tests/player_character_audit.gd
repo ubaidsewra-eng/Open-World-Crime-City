@@ -513,7 +513,7 @@ func _run_audit() -> void:
 	melee_target.global_position = Vector3(0.0, 1.0, -1.7)
 	await physics_frame
 	player.attack()
-	if melee_target.damage_received <= 0.0 or melee_target.damage_kind != "melee":
+	if melee_target.damage_received != float(player.get_attack_damage()) or melee_target.damage_kind != "melee":
 		_fail("Melee shape sweep did not damage the target collider")
 		return
 	melee_target.queue_free()
