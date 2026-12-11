@@ -32,6 +32,7 @@ class TestMeleeTarget extends StaticBody3D:
 
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const VEHICLE_SCRIPT = preload("res://scripts/vehicle.gd")
 const SHOP_INTERACTABLE_SCRIPT = preload("res://scripts/player_shop_interactable.gd")
 
 func _initialize() -> void:
@@ -43,6 +44,24 @@ func _run_audit() -> void:
 	if not InputMap.has_action("guard"):
 		_fail("Player guard input action is missing")
 		return
+	await process_frame
+
+	# A parked vehicle must not disable the player's on-foot controller.
+	if player.vehicle != null or not player.can_act() or not player.is_physics_processing():
+		_fail("New player did not initialize in the on-foot state")
+		return
+	var test_vehicle := VEHICLE_SCRIPT.new() as CityVehicle
+	root.add_child(test_vehicle)
+	await process_frame
+	test_vehicle.enter_vehicle(player)
+	if test_vehicle.driver != player or player.vehicle != test_vehicle or player.can_act() or player.is_physics_processing():
+		_fail("Entering a vehicle did not establish the occupied-vehicle state")
+		return
+	test_vehicle.exit_vehicle()
+	if test_vehicle.driver != null or player.vehicle != null or not player.can_act() or not player.is_physics_processing():
+		_fail("Exiting a vehicle did not restore the on-foot player state")
+		return
+	test_vehicle.queue_free()
 	await process_frame
 
 	if not player.has_method("apply_character_preset") or not player.has_method("get_customization_data"):
