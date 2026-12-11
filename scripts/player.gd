@@ -129,6 +129,8 @@ var interaction_range := 3.0
 @export var armor_maximum := 100.0
 @export var guard_damage_multiplier := 0.35
 @export var guard_stamina_per_second := 12.0
+@export var damage_knockback := 4.0
+@export var damage_vertical_knockback := 1.2
 @export var parry_window_duration := 0.22
 @export var parry_stamina_cost := 8.0
 @export var parry_damage_multiplier := 0.0
@@ -148,6 +150,7 @@ var guarding := false
 var guard_timer := 0.0
 var parry_window_timer := 0.0
 var last_damage_type := "physical"
+var last_damage_direction := Vector3.ZERO
 var last_damage_source: Node
 var character_materials: Dictionary = {}
 var character_customization: Dictionary = {
@@ -1154,6 +1157,7 @@ func apply_damage(amount: float, damage_type: String = "physical", source: Node 
 		health -= health_loss
 		health_changed.emit(health)
 		health_regeneration_accumulator = 0.0
+		_apply_damage_knockback(source)
 	health_regeneration_timer = maxf(health_regeneration_timer, health_regeneration_delay)
 	last_damage_type = safe_type
 	last_damage_source = source
@@ -1174,6 +1178,21 @@ func apply_damage(amount: float, damage_type: String = "physical", source: Node 
 		"parried": parried,
 		"remaining_health": health
 	}
+
+func _apply_damage_knockback(source: Node) -> void:
+	if is_instance_valid(vehicle) or not is_finite(damage_knockback) or damage_knockback <= 0.0:
+		return
+	var direction := -global_transform.basis.z
+	if source is Node3D and is_instance_valid(source):
+		direction = global_position - (source as Node3D).global_position
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		direction = -global_transform.basis.z
+	last_damage_direction = direction.normalized()
+	velocity.x += last_damage_direction.x * clampf(damage_knockback, 0.0, 30.0)
+	velocity.z += last_damage_direction.z * clampf(damage_knockback, 0.0, 30.0)
+	if is_finite(damage_vertical_knockback):
+		velocity.y = maxf(velocity.y, clampf(damage_vertical_knockback, 0.0, 12.0))
 
 func _is_source_in_front(source: Node3D) -> bool:
 	if not is_instance_valid(source):
@@ -1278,6 +1297,7 @@ func get_defense_snapshot() -> Dictionary:
 		"armor": armor_rating,
 		"armor_maximum": armor_maximum,
 		"guarding": guarding,
+		"last_damage_direction": last_damage_direction,
 		"parry_window": parry_window_timer,
 		"shield_regeneration_delay": shield_regeneration_timer,
 		"health_regeneration_delay": health_regeneration_timer
