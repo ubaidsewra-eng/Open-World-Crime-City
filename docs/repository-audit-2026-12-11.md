@@ -37,10 +37,10 @@ The repository has a shared validation script at `tools/validate-godot.sh`. It p
 2. Headless main-scene startup.
 3. Sixteen regression audits covering maps, gameplay, achievements, careers, factions, missions, mobile performance, saves, fleet, graphics, player behavior, and release integration.
 
-The latest workflows triggered by the audit fix were:
+The latest workflows triggered by the follow-up audit correction were:
 
-- Godot project validation: run `48825642951`.
-- Godot 4.3 graphics validation: run `48825642840`.
+- Godot project validation: run `48827542223`.
+- Godot 4.3 graphics validation: run `48827542384`.
 
 Both runs failed with no job steps executed and no runner assigned. This is a GitHub Actions runner-allocation failure, not a reported GDScript compile or test failure. It means the code has not been validated by those runs. Do not treat the workflow failure as a passing test or as proof of a source-code defect.
 
@@ -73,3 +73,12 @@ This is a significant release-quality gap: functional systems and procedural geo
 No replacement player movement script is currently required. The repository already contains a substantial movement controller with acceleration, air control, sprint stamina, jump buffering, coyote time, crouch clearance, dodge, camera look, and movement presentation. The immediate blocker was the incorrect vehicle-occupancy reference, now fixed.
 
 Only request external movement code if a successful runtime test exposes a specific remaining movement defect. Any replacement should be reviewed and integrated selectively; do not overwrite the existing controller wholesale.
+
+
+## Follow-up audit correction — 11 December 2026
+
+A deeper read of `tests/integration_release_audit.gd` found that the occupied-vehicle ownership check referenced `world_source` before the local variable was declared. The world source was being loaded later in the function, so the release audit itself had an invalid declaration/use order.
+
+Corrected in commit `a3b9443ab8cd9fb11461067f34b2f9bc1f20a1c2` by loading `world_source` before the ownership check and removing the later duplicate declaration. A post-commit source verification confirmed that both source variables are declared before their first use, the world variable is declared exactly once, and the mobile lifecycle checks remain present.
+
+The new workflows triggered by this correction still failed before starting any steps: both jobs report an empty runner name and zero executed steps. Godot engine validation therefore remains outstanding. The source-order verification is not represented as a Godot runtime test.
