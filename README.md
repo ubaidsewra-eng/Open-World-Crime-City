@@ -577,3 +577,6 @@ The drivable vehicle controller supports five selectable-by-configuration handli
 ## Player Core
 
 The on-foot controller includes buffered movement, melee collision sweeps, firearms, timed reloads, shield and armor defense, guarding and parrying, directional damage reactions, and shared keyboard/mobile actions. See [Player Core documentation](docs/player-core.md) for controls, system behavior, APIs, save integration, and validation instructions.
+## Technical audit
+
+The [11 December 2026 repository audit](docs/repository-audit-2026-12-11.md) records the current source-level findings, the player/vehicle ownership fix, validation limitations, asset gaps, and the recommended completion order.
