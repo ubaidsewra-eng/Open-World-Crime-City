@@ -1353,7 +1353,7 @@ func attack() -> void:
 		combo_step = (combo_step + 1) % 3
 	combo_window_timer = 0.82
 	attack_animation_timer = 0.42
-		_perform_melee_sweep()
+	_perform_melee_sweep()
 
 func _perform_melee_sweep() -> void:
 	var forward := -global_transform.basis.z.normalized()
