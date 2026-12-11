@@ -7,6 +7,8 @@ const RESCAN_INTERVAL := 12.0
 const STARTUP_GRACE_SECONDS := 2.0
 const LOW_FPS_THRESHOLD := 36.0
 const HIGH_FPS_THRESHOLD := 48.0
+const LOW_WINDOWS_TO_DOWNGRADE := 2
+const HIGH_WINDOWS_TO_UPGRADE := 3
 const QUALITY_FRACTIONS: Array[float] = [0.25, 0.50, 0.75, 1.0]
 
 var sample_timer := 0.0
@@ -18,6 +20,9 @@ var quality_tier := 2
 var managed_batches: Array[MultiMeshInstance3D] = []
 var last_average_fps := 0.0
 var quality_changes := 0
+var low_fps_windows := 0
+var high_fps_windows := 0
+var _last_applied_quality_tier := 2
 
 func _ready() -> void:
 	if not OS.has_feature("mobile"):
@@ -46,11 +51,7 @@ func _process(delta: float) -> void:
 	sample_timer = 0.0
 	fps_total = 0.0
 	fps_samples = 0
-	var target_tier := select_quality_tier(quality_tier, last_average_fps)
-	if target_tier != quality_tier:
-		quality_tier = target_tier
-		quality_changes += 1
-		_apply_quality()
+	record_fps_sample(last_average_fps)
 
 func select_quality_tier(current_tier: int, average_fps: float) -> int:
 	var current := clampi(current_tier, 0, QUALITY_FRACTIONS.size() - 1)
@@ -60,13 +61,43 @@ func select_quality_tier(current_tier: int, average_fps: float) -> int:
 		return mini(QUALITY_FRACTIONS.size() - 1, current + 1)
 	return current
 
+func record_fps_sample(average_fps: float) -> int:
+	# Ignore invalid samples and require sustained pressure/recovery before
+	# changing decorative density. This prevents quality oscillation on phones.
+	if not is_finite(average_fps) or average_fps < 0.0:
+		return quality_tier
+	if average_fps < LOW_FPS_THRESHOLD:
+		low_fps_windows += 1
+		high_fps_windows = 0
+		if low_fps_windows >= LOW_WINDOWS_TO_DOWNGRADE:
+			quality_tier = maxi(0, quality_tier - 1)
+			low_fps_windows = 0
+	elif average_fps > HIGH_FPS_THRESHOLD:
+		high_fps_windows += 1
+		low_fps_windows = 0
+		if high_fps_windows >= HIGH_WINDOWS_TO_UPGRADE:
+			quality_tier = mini(QUALITY_FRACTIONS.size() - 1, quality_tier + 1)
+			high_fps_windows = 0
+	else:
+		low_fps_windows = 0
+		high_fps_windows = 0
+
+	if quality_tier != _last_applied_quality_tier:
+		quality_changes += 1
+		_apply_quality()
+		_last_applied_quality_tier = quality_tier
+	return quality_tier
+
 func set_quality_tier(value: int) -> void:
 	var next_tier := clampi(value, 0, QUALITY_FRACTIONS.size() - 1)
 	if next_tier == quality_tier:
 		return
 	quality_tier = next_tier
+	low_fps_windows = 0
+	high_fps_windows = 0
 	quality_changes += 1
 	_apply_quality()
+	_last_applied_quality_tier = quality_tier
 
 func _refresh_batches() -> void:
 	var known: Dictionary = {}
