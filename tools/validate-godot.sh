@@ -54,6 +54,8 @@ AUDITS=(
   tests/fleet_audit.gd
   tests/save_data_guard_audit.gd
   tests/integration_release_audit.gd
+  tests/graphics_asset_audit.gd
+  tests/player_character_audit.gd
 )
 
 for audit in "${AUDITS[@]}"; do
