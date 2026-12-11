@@ -95,6 +95,20 @@ var sprint_recovery_lockout := 0.0
 var movement_state := "idle"
 var current_interaction_target: Node
 var interaction_range := 3.0
+@export var melee_damage := 35
+@export var melee_range := 2.8
+@export var melee_height := 1.0
+@export var melee_combo_damage_bonus := 5
+@export var dodge_speed := 15.0
+@export var dodge_duration := 0.22
+@export var dodge_stamina_cost := 20.0
+@export var dodge_invulnerability := 0.35
+@export var dodge_cooldown_duration := 1.15
+@export var fall_damage_threshold := 14.0
+@export var fall_damage_scale := 3.0
+@export var maximum_fall_damage := 45
+@export var interaction_line_of_sight := false
+@export var interaction_vertical_tolerance := 2.5
 var character_materials: Dictionary = {}
 var character_customization: Dictionary = {
 	"jacket": Color(0.055, 0.12, 0.24),
@@ -172,8 +186,11 @@ func _on_touch_look(delta: Vector2) -> void:
 		_apply_camera_look(delta, touch_look_sensitivity)
 
 func _apply_camera_look(delta: Vector2, sensitivity: float) -> void:
-	rotation.y -= delta.x * sensitivity
-	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - delta.y * sensitivity, deg_to_rad(-55.0), deg_to_rad(25.0))
+	if camera_pivot == null or not is_finite(delta.x) or not is_finite(delta.y) or not is_finite(sensitivity):
+		return
+	var safe_sensitivity := clampf(sensitivity, 0.0001, 0.05)
+	rotation.y = wrapf(rotation.y - delta.x * safe_sensitivity, -PI, PI)
+	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - delta.y * safe_sensitivity, deg_to_rad(-65.0), deg_to_rad(35.0))
 
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
@@ -190,7 +207,9 @@ func _physics_process(delta: float) -> void:
 	hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
 	_update_hit_flash()
 	sprint_recovery_lockout = maxf(0.0, sprint_recovery_lockout - delta)
-	if not active:
+	if not active or not is_alive() or is_instance_valid(vehicle):
+		return
+	if not is_finite(delta) or delta <= 0.0:
 		return
 
 	_set_crouch(Input.is_action_pressed("crouch"))
@@ -218,9 +237,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.5
 
 	if jump_buffer_timer > 0.0 and coyote_timer > 0.0 and not crouching:
-		velocity.y = jump_velocity
-		jump_buffer_timer = 0.0
-		coyote_timer = 0.0
+		try_jump()
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -250,15 +267,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_set_stamina(stamina + stamina_regeneration * delta)
 
-	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and stamina >= 20.0 and is_on_floor():
-		dodge_direction = direction if has_move_input else -global_transform.basis.z
-		dodge_timer = 0.22
-		dodge_cooldown = 1.15
-		_set_stamina(stamina - 20.0)
-		damage_lock = maxf(damage_lock, 0.35)
+	if Input.is_action_just_pressed("dodge"):
+		try_dodge(direction if has_move_input else -global_transform.basis.z)
 	if dodge_timer > 0.0:
-		velocity.x = dodge_direction.x * 15.0
-		velocity.z = dodge_direction.z * 15.0
+		velocity.x = dodge_direction.x * dodge_speed
+		velocity.z = dodge_direction.z * dodge_speed
 
 	var falling := not is_on_floor()
 	if falling:
@@ -267,8 +280,9 @@ func _physics_process(delta: float) -> void:
 	_update_movement_presentation(delta)
 	_update_interaction_hint()
 	if falling and is_on_floor():
-		if fall_peak_speed > 14.0:
-			take_damage(mini(45, int((fall_peak_speed - 12.0) * 3.0)))
+		if fall_peak_speed > fall_damage_threshold:
+			var fall_damage := mini(maximum_fall_damage, int((fall_peak_speed - fall_damage_threshold + 2.0) * fall_damage_scale))
+			take_damage(maxi(0, fall_damage))
 		fall_peak_speed = 0.0
 
 	if Input.is_action_just_pressed("interact"):
@@ -579,10 +593,17 @@ func _find_nearest_interactable() -> Node:
 	for candidate in get_tree().get_nodes_in_group("player_interactables"):
 		if not is_instance_valid(candidate) or not candidate is Node3D or not candidate.has_method("interact"):
 			continue
-		var distance := global_position.distance_to((candidate as Node3D).global_position)
-		if distance <= nearest_distance:
-			nearest = candidate
-			nearest_distance = distance
+		var candidate_3d := candidate as Node3D
+		var offset := candidate_3d.global_position - global_position
+		if absf(offset.y) > interaction_vertical_tolerance:
+			continue
+		var distance := offset.length()
+		if distance > nearest_distance:
+			continue
+		if interaction_line_of_sight and not _has_clear_interaction_line(candidate_3d):
+			continue
+		nearest = candidate
+		nearest_distance = distance
 	return nearest
 
 
@@ -599,7 +620,11 @@ func _update_interaction_hint() -> void:
 
 func _try_interact_with_target() -> bool:
 	var target := _find_nearest_interactable()
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or not can_act():
+		return false
+	if not target is Node3D or not target.has_method("interact"):
+		return false
+	if not can_interact_with(target):
 		return false
 	target.call("interact", self)
 	return true
@@ -649,14 +674,169 @@ func set_driving(value: bool) -> void:
 	active = not value
 	if value and is_instance_valid(customization_ui):
 		customization_ui.hide_panel()
-	if value and is_instance_valid(customization_ui):
-		customization_ui.hide_panel()
 	visible = not value
 	set_physics_process(not value)
 	if mobile_controls:
 		mobile_controls.visible = true
 		mobile_controls.set_driving(value)
 
+
+# Core action helpers centralize jump, dodge, aiming and interaction rules.
+func try_jump() -> bool:
+	if not can_act() or crouching or (not is_on_floor() and coyote_timer <= 0.0):
+		return false
+	velocity.y = clampf(jump_velocity, 1.0, 20.0)
+	jump_buffer_timer = 0.0
+	coyote_timer = 0.0
+	return true
+
+func try_dodge(direction: Vector3 = Vector3.ZERO) -> bool:
+	if not can_act() or not is_on_floor() or dodge_cooldown > 0.0 or dodge_timer > 0.0:
+		return false
+	if not is_finite(dodge_stamina_cost) or dodge_stamina_cost < 0.0 or stamina < dodge_stamina_cost:
+		return false
+	var flat_direction := Vector3(direction.x, 0.0, direction.z)
+	if flat_direction.length_squared() < 0.0001:
+		flat_direction = -global_transform.basis.z
+	dodge_direction = flat_direction.normalized()
+	dodge_timer = clampf(dodge_duration, 0.05, 1.0)
+	dodge_cooldown = clampf(dodge_cooldown_duration, dodge_timer, 10.0)
+	_set_stamina(stamina - dodge_stamina_cost)
+	damage_lock = maxf(damage_lock, clampf(dodge_invulnerability, 0.0, 1.0))
+	return true
+
+func set_combat_tuning(new_melee_damage: int, new_melee_range: float, new_combo_bonus: int) -> bool:
+	if new_melee_damage <= 0 or new_combo_bonus < 0 or not is_finite(new_melee_range) or new_melee_range <= 0.0:
+		return false
+	melee_damage = clampi(new_melee_damage, 1, 10000)
+	melee_range = clampf(new_melee_range, 0.5, 6.0)
+	melee_combo_damage_bonus = clampi(new_combo_bonus, 0, 1000)
+	return true
+
+func set_dodge_tuning(speed: float, duration: float, stamina_cost: float, cooldown: float, invulnerability: float) -> bool:
+	for value in [speed, duration, stamina_cost, cooldown, invulnerability]:
+		if not is_finite(value):
+			return false
+	if speed <= 0.0 or duration <= 0.0 or stamina_cost < 0.0 or cooldown < duration or invulnerability < 0.0:
+		return false
+	dodge_speed = clampf(speed, 1.0, 40.0)
+	dodge_duration = clampf(duration, 0.05, 1.0)
+	dodge_stamina_cost = clampf(stamina_cost, 0.0, max_stamina)
+	dodge_cooldown_duration = clampf(cooldown, dodge_duration, 10.0)
+	dodge_invulnerability = clampf(invulnerability, 0.0, 1.0)
+	return true
+
+func get_ammo_snapshot() -> Dictionary:
+	var result := {}
+	for index in range(weapon_names.size()):
+		if index >= weapon_ammo.size() or index >= weapon_capacity.size() or index >= weapon_reserve.size():
+			continue
+		result[weapon_names[index]] = {
+			"magazine": clampi(weapon_ammo[index], 0, maxi(0, weapon_capacity[index])),
+			"capacity": maxi(0, weapon_capacity[index]),
+			"reserve": maxi(0, weapon_reserve[index])
+		}
+	return result
+
+func get_weapon_count() -> int:
+	return mini(weapon_names.size(), mini(weapon_ammo.size(), mini(weapon_capacity.size(), weapon_reserve.size())))
+
+func has_weapon(index: int) -> bool:
+	return index >= 0 and index < get_weapon_count() and not weapon_names[index].is_empty()
+
+func get_current_weapon_name() -> String:
+	return weapon_names[weapon_index] if has_weapon(weapon_index) else ""
+
+func get_reserve_ammo(index: int = -1) -> int:
+	var slot := weapon_index if index < 0 else index
+	return maxi(0, weapon_reserve[slot]) if slot >= 0 and slot < weapon_reserve.size() else 0
+
+func get_magazine_ammo(index: int = -1) -> int:
+	var slot := weapon_index if index < 0 else index
+	return clampi(weapon_ammo[slot], 0, maxi(0, weapon_capacity[slot])) if slot >= 0 and slot < weapon_ammo.size() and slot < weapon_capacity.size() else 0
+
+func set_weapon_ammo(index: int, magazine: int, reserve: int) -> bool:
+	if not has_weapon(index) or magazine < 0 or reserve < 0:
+		return false
+	weapon_ammo[index] = mini(magazine, maxi(0, weapon_capacity[index]))
+	weapon_reserve[index] = mini(reserve, maxi(0, weapon_capacity[index]) * 10)
+	if index == weapon_index:
+		ammo = weapon_ammo[index]
+		ammo_changed.emit(ammo)
+	return true
+
+func refill_all_ammunition() -> void:
+	for index in range(get_weapon_count()):
+		weapon_ammo[index] = maxi(0, weapon_capacity[index])
+		weapon_reserve[index] = maxi(0, weapon_capacity[index]) * 3
+	if has_weapon(weapon_index):
+		ammo = weapon_ammo[weapon_index]
+		ammo_changed.emit(ammo)
+
+func get_combat_readiness() -> float:
+	if not is_alive():
+		return 0.0
+	var health_part := get_health_ratio() * 0.4
+	var stamina_part := get_stamina_ratio() * 0.3
+	var ammo_part := 0.3 if has_ammo() else 0.0
+	return clampf(health_part + stamina_part + ammo_part, 0.0, 1.0)
+
+func is_dodging() -> bool:
+	return dodge_timer > 0.0
+
+func is_sprinting() -> bool:
+	return can_sprint() and get_horizontal_speed() > walk_speed
+
+func is_crouching() -> bool:
+	return crouching
+
+func is_reloading_possible() -> bool:
+	return has_weapon(weapon_index) and get_magazine_ammo() < weapon_capacity[weapon_index] and get_reserve_ammo() > 0
+
+func get_attack_damage() -> int:
+	return maxi(1, melee_damage + combo_step * melee_combo_damage_bonus)
+
+func get_attack_cooldown_ratio() -> float:
+	return clampf(attack_cooldown / 0.55, 0.0, 1.0)
+
+func get_dodge_cooldown_ratio() -> float:
+	return clampf(dodge_cooldown / maxf(0.001, dodge_cooldown_duration), 0.0, 1.0)
+
+func get_sprint_energy_seconds() -> float:
+	return stamina / maxf(0.001, sprint_stamina_cost)
+
+func set_sprint_tuning(cost_per_second: float, recovery_per_second: float) -> bool:
+	if not is_finite(cost_per_second) or not is_finite(recovery_per_second) or cost_per_second <= 0.0 or recovery_per_second < 0.0:
+		return false
+	sprint_stamina_cost = clampf(cost_per_second, 0.1, 200.0)
+	stamina_regeneration = clampf(recovery_per_second, 0.0, 200.0)
+	return true
+
+func set_jump_tuning(speed: float, coyote: float, buffer: float) -> bool:
+	if not is_finite(speed) or not is_finite(coyote) or not is_finite(buffer) or speed <= 0.0 or coyote < 0.0 or buffer < 0.0:
+		return false
+	jump_velocity = clampf(speed, 1.0, 20.0)
+	coyote_duration = clampf(coyote, 0.0, 0.5)
+	jump_buffer_duration = clampf(buffer, 0.0, 0.5)
+	return true
+
+func set_fall_damage_tuning(threshold: float, scale: float, maximum: int) -> bool:
+	if not is_finite(threshold) or not is_finite(scale) or threshold < 0.0 or scale < 0.0 or maximum < 0:
+		return false
+	fall_damage_threshold = clampf(threshold, 0.0, 100.0)
+	fall_damage_scale = clampf(scale, 0.0, 100.0)
+	maximum_fall_damage = clampi(maximum, 0, 100000)
+	return true
+
+func _has_clear_interaction_line(target: Node3D) -> bool:
+	if not is_instance_valid(target):
+		return false
+	var origin := global_position + Vector3.UP * 1.0
+	var destination := target.global_position + Vector3.UP * 0.8
+	var query := PhysicsRayQueryParameters3D.create(origin, destination)
+	query.exclude = [get_rid()]
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	return result.is_empty() or result.get("collider") == target
 
 # Stable public core API. These methods keep gameplay systems from modifying
 # player internals directly and make state changes straightforward to audit.
@@ -913,7 +1093,7 @@ func add_reserve_ammo(amount: int, slot: int = -1) -> int:
 	return added
 
 func attack() -> void:
-	if attack_cooldown > 0.0 or not active:
+	if not can_act() or attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.55
 	if combo_window_timer <= 0.0:
@@ -922,20 +1102,28 @@ func attack() -> void:
 		combo_step = (combo_step + 1) % 3
 	combo_window_timer = 0.82
 	attack_animation_timer = 0.42
-	var start := global_position + Vector3.UP * 1.0
-	var finish := start - global_transform.basis.z * 2.8
-	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	var start_position := global_position + Vector3.UP * melee_height
+	var finish := start_position - global_transform.basis.z * clampf(melee_range, 0.5, 6.0)
+	var query := PhysicsRayQueryParameters3D.create(start_position, finish)
 	query.exclude = [get_rid()]
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit and hit.collider.has_method("take_damage"):
-		if hit.collider.has_method("set_combat_target"):
-			hit.collider.set_combat_target(self)
-		hit.collider.take_damage(35)
+	if hit.is_empty():
+		return
+	var target: Object = hit.get("collider")
+	if not is_instance_valid(target) or not target.has_method("take_damage"):
+		return
+	if target.has_method("set_combat_target"):
+		target.call("set_combat_target", self)
+	target.call("take_damage", get_attack_damage())
 
 func shoot() -> void:
-	if shoot_cooldown > 0.0 or ammo <= 0 or not active:
+	if not can_act() or shoot_cooldown > 0.0 or ammo <= 0:
 		return
-	if weapon_index < 0 or weapon_index >= weapon_damage.size() or weapon_index >= weapon_range.size() or weapon_index >= weapon_fire_delay.size() or weapon_index >= weapon_ammo.size():
+	if weapon_index < 0 or weapon_index >= weapon_names.size() or weapon_index >= weapon_damage.size() or weapon_index >= weapon_range.size() or weapon_index >= weapon_fire_delay.size() or weapon_index >= weapon_ammo.size():
+		return
+	if weapon_damage[weapon_index] <= 0 or not is_finite(weapon_range[weapon_index]) or weapon_range[weapon_index] <= 0.0 or not is_finite(weapon_fire_delay[weapon_index]) or weapon_fire_delay[weapon_index] <= 0.0:
 		return
 	if follow_camera == null and weapon_model == null:
 		return
@@ -958,10 +1146,12 @@ func shoot() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(muzzle_query)
 	var end_point: Vector3 = hit.position if not hit.is_empty() else aim_point
 	_show_shot_tracer(muzzle_position, end_point)
-	if not hit.is_empty() and hit.collider.has_method("take_damage"):
-		if hit.collider.has_method("set_combat_target"):
-			hit.collider.set_combat_target(self)
-		hit.collider.take_damage(weapon_damage[weapon_index])
+	if not hit.is_empty():
+		var target: Object = hit.get("collider")
+		if is_instance_valid(target) and target.has_method("take_damage"):
+			if target.has_method("set_combat_target"):
+				target.call("set_combat_target", self)
+			target.call("take_damage", weapon_damage[weapon_index])
 
 func switch_weapon() -> void:
 	if weapon_names.is_empty() or weapon_ammo.size() != weapon_names.size() or weapon_capacity.size() != weapon_names.size():
