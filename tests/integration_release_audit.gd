@@ -4,6 +4,7 @@ const REQUIRED_CORE_FILES := [
 	"res://scenes/main.tscn",
 	"res://scripts/world.gd",
 	"res://scripts/save_data_guard.gd",
+	"res://scripts/async_save_writer.gd",
 	"res://scripts/player.gd",
 	"res://scripts/vehicle.gd",
 	"res://scripts/world_map.gd",
@@ -31,6 +32,7 @@ const REQUIRED_INPUT_ACTIONS := [
 
 const REQUIRED_AUDIT_FILES := [
 	"res://tests/save_data_guard_audit.gd",
+	"res://tests/async_save_audit.gd",
 	"res://tests/map_audit.gd",
 	"res://tests/gameplay_audit.gd",
 	"res://tests/achievement_audit.gd",
@@ -40,6 +42,7 @@ const REQUIRED_AUDIT_FILES := [
 	"res://tests/mission_checkpoint_audit.gd",
 	"res://tests/mission_campaign_records_audit.gd",
 	"res://tests/mission_heist_branch_audit.gd",
+	"res://tests/mission_campaign_records_audit.gd",
 	"res://tests/mobile_performance_audit.gd",
 	"res://tests/fleet_audit.gd"
 ]
