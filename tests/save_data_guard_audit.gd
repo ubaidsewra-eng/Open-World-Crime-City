@@ -7,6 +7,10 @@ func _initialize() -> void:
 
 func _run_audit() -> void:
 	_expect(GUARD.safe_int(42, 0, 0, 100) == 42, "Valid integer was changed")
+	_expect(GUARD.safe_bool(true, false), "Valid true boolean was changed")
+	_expect(not GUARD.safe_bool(false, true), "Valid false boolean was changed")
+	_expect(not GUARD.safe_bool("true", false), "String was incorrectly accepted as a boolean")
+	_expect(GUARD.safe_bool(1, true), "Invalid boolean did not use fallback")
 	_expect(GUARD.safe_int(-50, 0, 0, 100) == 0, "Negative balance was not clamped")
 	_expect(GUARD.safe_int(500, 0, 0, 100) == 100, "Oversized integer was not clamped")
 	_expect(GUARD.safe_int("broken", 7, 0, 100) == 7, "Invalid integer type did not use fallback")
@@ -59,7 +63,7 @@ func _run_audit() -> void:
 	DirAccess.remove_absolute(backup_path)
 
 	if failures.is_empty():
-		print("SAVE DATA GUARD AUDIT PASSED: 22 defensive input and backup-recovery checks.")
+		print("SAVE DATA GUARD AUDIT PASSED: 26 defensive input and backup-recovery checks.")
 		quit(0)
 	else:
 		for failure in failures:
