@@ -31,6 +31,9 @@ func _initialize() -> void:
 func _run_audit() -> void:
 	var player = PLAYER_SCRIPT.new()
 	root.add_child(player)
+	if not InputMap.has_action("guard"):
+		_fail("Player guard input action is missing")
+		return
 	await process_frame
 
 	if not player.has_method("apply_character_preset") or not player.has_method("get_customization_data"):
