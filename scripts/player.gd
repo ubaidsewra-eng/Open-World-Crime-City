@@ -1166,6 +1166,8 @@ func apply_damage(amount: float, damage_type: String = "physical", source: Node 
 	_update_hit_flash()
 	damage_lock = 0.7
 	var total_applied := (shield_before - shield) + (armor_before - armor_rating) + float(health_loss)
+	if total_applied > 0.0:
+		cancel_reload()
 	damage_received.emit(maxf(0.0, total_applied), health_loss, safe_type, source)
 	if health <= 0:
 		player_died.emit()
@@ -1480,7 +1482,7 @@ func set_weapon(index: int) -> bool:
 
 
 func begin_reload() -> bool:
-	if not can_act() or is_reloading() or not is_reloading_possible():
+	if not can_act() or guarding or is_reloading() or not is_reloading_possible():
 		return false
 	if weapon_index < 0 or weapon_index >= weapon_reload_duration.size():
 		return false
