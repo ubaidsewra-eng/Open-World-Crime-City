@@ -11,6 +11,11 @@ static func safe_int(value: Variant, fallback: int, minimum: int, maximum: int) 
 	var number := int(value)
 	return clampi(number, minimum, maximum)
 
+static func safe_bool(value: Variant, fallback: bool = false) -> bool:
+	if typeof(value) != TYPE_BOOL:
+		return fallback
+	return value
+
 static func safe_float(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
 		return clampf(fallback, minimum, maximum)
