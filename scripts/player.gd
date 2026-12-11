@@ -236,6 +236,8 @@ func _apply_camera_look(delta: Vector2, sensitivity: float) -> void:
 	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - delta.y * safe_sensitivity, deg_to_rad(-65.0), deg_to_rad(35.0))
 
 func _physics_process(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
 	damage_lock = maxf(0.0, damage_lock - delta)
 	shield_regeneration_timer = maxf(0.0, shield_regeneration_timer - delta)
 	health_regeneration_timer = maxf(0.0, health_regeneration_timer - delta)
@@ -255,8 +257,6 @@ func _physics_process(delta: float) -> void:
 	hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
 	_update_hit_flash()
 	sprint_recovery_lockout = maxf(0.0, sprint_recovery_lockout - delta)
-	if not is_finite(delta) or delta <= 0.0:
-		return
 	_update_defensive_regeneration(delta)
 	if not active or not is_alive() or is_instance_valid(vehicle):
 		return
@@ -301,7 +301,7 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var has_move_input := direction.length_squared() > 0.01
-	var sprinting := has_move_input and Input.is_action_pressed("sprint") and stamina > 0.5 and sprint_recovery_lockout <= 0.0 and not crouching
+	var sprinting := has_move_input and Input.is_action_pressed("sprint") and stamina > 0.5 and sprint_recovery_lockout <= 0.0 and not crouching and not guarding
 	var target_speed := crouch_speed if crouching else (sprint_speed if sprinting else walk_speed)
 	var target_velocity := direction * target_speed
 	var acceleration := ground_acceleration
@@ -898,7 +898,10 @@ func _has_clear_interaction_line(target: Node3D) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [get_rid()]
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
-	return result.is_empty() or result.get("collider") == target
+	if result.is_empty():
+		return true
+	var hit_node := result.get("collider") as Node
+	return hit_node == target or _find_damage_receiver(hit_node) == target or _is_descendant_of(hit_node, target)
 
 # Stable public core API. These methods keep gameplay systems from modifying
 # player internals directly and make state changes straightforward to audit.
@@ -1366,7 +1369,7 @@ func add_reserve_ammo(amount: int, slot: int = -1) -> int:
 	return added
 
 func attack() -> void:
-	if not can_act() or is_reloading() or attack_cooldown > 0.0:
+	if not can_act() or guarding or is_reloading() or attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.55
 	if combo_window_timer <= 0.0:
@@ -1399,6 +1402,8 @@ func _perform_melee_sweep() -> void:
 		var receiver := _find_damage_receiver(hit.get("collider"))
 		if receiver == null:
 			continue
+		if not _has_clear_combat_line(receiver):
+			continue
 		var receiver_id := receiver.get_instance_id()
 		if damaged_ids.has(receiver_id):
 			continue
@@ -1422,8 +1427,34 @@ func _find_damage_receiver(candidate: Object) -> Node:
 		depth += 1
 	return null
 
+func _is_descendant_of(candidate: Node, ancestor: Node) -> bool:
+	if not is_instance_valid(candidate) or not is_instance_valid(ancestor):
+		return false
+	var current := candidate.get_parent()
+	var depth := 0
+	while current != null and depth < 16:
+		if current == ancestor:
+			return true
+		current = current.get_parent()
+		depth += 1
+	return false
+
+func _has_clear_combat_line(target: Node3D) -> bool:
+	if not is_instance_valid(target):
+		return false
+	var origin := global_position + Vector3.UP * clampf(melee_height, 0.2, 2.2)
+	var destination := target.global_position + Vector3.UP * 0.8
+	var query := PhysicsRayQueryParameters3D.create(origin, destination)
+	query.exclude = [get_rid()]
+	query.collision_mask = collision_mask
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return true
+	var hit_node := result.get("collider") as Node
+	return hit_node == target or _find_damage_receiver(hit_node) == target or _is_descendant_of(hit_node, target)
+
 func shoot() -> void:
-	if not can_act() or is_reloading() or shoot_cooldown > 0.0 or ammo <= 0:
+	if not can_act() or guarding or is_reloading() or shoot_cooldown > 0.0 or ammo <= 0:
 		return
 	if weapon_index < 0 or weapon_index >= weapon_names.size() or weapon_index >= weapon_damage.size() or weapon_index >= weapon_range.size() or weapon_index >= weapon_fire_delay.size() or weapon_index >= weapon_ammo.size():
 		return
@@ -1451,11 +1482,14 @@ func shoot() -> void:
 	var end_point: Vector3 = hit.position if not hit.is_empty() else aim_point
 	_show_shot_tracer(muzzle_position, end_point)
 	if not hit.is_empty():
-		var target: Object = hit.get("collider")
-		if is_instance_valid(target) and target.has_method("take_damage"):
+		var target := _find_damage_receiver(hit.get("collider"))
+		if target != null:
 			if target.has_method("set_combat_target"):
 				target.call("set_combat_target", self)
-			target.call("take_damage", weapon_damage[weapon_index])
+			if target.has_method("apply_damage"):
+				target.call("apply_damage", float(weapon_damage[weapon_index]), "bullet", self)
+			elif target.has_method("take_damage"):
+				target.call("take_damage", weapon_damage[weapon_index])
 
 func switch_weapon() -> void:
 	if weapon_names.is_empty() or weapon_ammo.size() != weapon_names.size() or weapon_capacity.size() != weapon_names.size():
