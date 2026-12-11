@@ -573,3 +573,7 @@ The drivable vehicle controller supports five selectable-by-configuration handli
 - Handbrake behavior is tuned for controlled rear-traction loss and drifting rather than acting like a second full-strength foot brake.
 - ABS now pulses under hard braking, and the handling model tracks wheel slip for traction-control and stability assistance.
 - Wet and adverse weather reduce grip; tyre wear and tyre condition continue to affect traction.
+
+## Player Core
+
+The on-foot controller includes buffered movement, melee collision sweeps, firearms, timed reloads, shield and armor defense, guarding and parrying, directional damage reactions, and shared keyboard/mobile actions. See [Player Core documentation](docs/player-core.md) for controls, system behavior, APIs, save integration, and validation instructions.
