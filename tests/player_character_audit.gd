@@ -127,11 +127,11 @@ func _run_audit() -> void:
 	if player.health != player.max_health:
 		_fail("Explicit health setter did not clamp to maximum health")
 		return
-	var death_events := 0
-	player.player_died.connect(func() -> void: death_events += 1)
+	var death_events := [0]
+	player.player_died.connect(func() -> void: death_events[0] += 1)
 	player.damage_lock = 0.0
 	player.take_damage(999999)
-	if death_events != 1 or player.health != player.max_health or player.global_position != player.respawn_position:
+	if death_events[0] != 1 or player.health != player.max_health or player.global_position != player.respawn_position:
 		_fail("Lethal damage did not emit death and restore the player at the respawn point")
 		return
 
