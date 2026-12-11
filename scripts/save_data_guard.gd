@@ -6,6 +6,8 @@ class_name CitySaveDataGuard
 static func safe_int(value: Variant, fallback: int, minimum: int, maximum: int) -> int:
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
 		return clampi(fallback, minimum, maximum)
+	if typeof(value) == TYPE_FLOAT and not is_finite(float(value)):
+		return clampi(fallback, minimum, maximum)
 	var number := int(value)
 	return clampi(number, minimum, maximum)
 
