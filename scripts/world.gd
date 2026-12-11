@@ -132,6 +132,7 @@ var achievement_label: Label
 var last_achievement_position := Vector3.ZERO
 var achievement_districts_seen: Array[String] = []
 var saved_packages: Array[int] = []
+var save_recovered_from_backup := false
 var package_label: Label
 var side_job_label: Label
 var activity_label: Label
@@ -383,6 +384,8 @@ func _ready() -> void:
 	_start_world_activities()
 	_start_gps()
 	_build_game_menu()
+	if save_recovered_from_backup:
+		_save_game()
 
 
 func _build_environment() -> void:
@@ -3299,12 +3302,20 @@ func _on_health_changed(value: int) -> void:
 
 func _load_save() -> void:
 	var save := ConfigFile.new()
-	if save.load("user://city_save.cfg") != OK:
-		return
+	var load_result := save.load("user://city_save.cfg")
+	if load_result != OK:
+		# The async writer keeps the last complete snapshot as .bak while promoting
+		# a new save. Recover it if the primary file is missing or incomplete.
+		var backup := ConfigFile.new()
+		if backup.load("user://city_save.cfg.bak") != OK:
+			return
+		save = backup
+		save_recovered_from_backup = true
+		push_warning("Recovered the last complete city save from its backup.")
 
 	# Keep backward compatibility with saves created before the schema marker.
-	var schema_version := GUARD.safe_int(save.get_value("meta", "schema_version", 1), 1, 1, 2)
-	if schema_version > 2:
+	var stored_schema: Variant = save.get_value("meta", "schema_version", 1)
+	if (typeof(stored_schema) == TYPE_INT or typeof(stored_schema) == TYPE_FLOAT) and int(stored_schema) > 2:
 		push_warning("Save file was created by a newer game version; loading supported fields only.")
 
 	cash_total = GUARD.safe_int(save.get_value("player", "cash", 0), 0, 0, 2000000000)
