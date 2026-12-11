@@ -579,7 +579,7 @@ func _run_audit() -> void:
 	var melee_blocker := StaticBody3D.new()
 	var blocker_shape := CollisionShape3D.new()
 	var blocker_sphere := SphereShape3D.new()
-	blocker_sphere.radius = 0.35
+	blocker_sphere.radius = 0.5
 	blocker_shape.shape = blocker_sphere
 	melee_blocker.add_child(blocker_shape)
 	root.add_child(melee_blocker)
