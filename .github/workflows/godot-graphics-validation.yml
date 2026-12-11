@@ -4,26 +4,40 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-graphics-validation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   headless-import-and-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: Godot 4.3 graphics and player validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    container:
+      image: barichello/godot-ci:4.3
     steps:
-      - name: Checkout
+      - name: Check out game source
         uses: actions/checkout@v4
-      - name: Install Godot 4.3
-        shell: bash
+
+      - name: Confirm Godot version and graphics audit
         run: |
-          curl --fail --location --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip \
-            --output /tmp/godot.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
-          echo "/tmp/godot" >> "$GITHUB_PATH"
-      - name: Import project and parse scripts
-        run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
-      - name: Run main scene smoke test
-        run: Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 180
-      - name: Audit optional graphics assets and player rig
-        run: Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/graphics_asset_audit.gd
+          godot --version
+          test -f tests/graphics_asset_audit.gd
+          test -f tests/player_character_audit.gd
+
+      - name: Run full engine, graphics and gameplay regression suite
+        run: bash tools/validate-godot.sh
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-4.3-graphics-validation-logs
+          path: .validation-logs/
+          if-no-files-found: warn
+          retention-days: 14
