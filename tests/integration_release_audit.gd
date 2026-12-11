@@ -97,6 +97,9 @@ func _run_audit() -> void:
 		if not world_source.contains(restore_marker):
 			_fail("Player saved state is not restored during spawn: " + restore_marker)
 			return
+	if not world_source.contains("SHIELD 100/100") or not world_source.contains("player.get_reload_ratio()"):
+		_fail("Live shield, armor and reload HUD feedback is missing")
+		return
 	var mobile_source := FileAccess.get_file_as_string("res://scripts/mobile_controls.gd")
 	if not mobile_source.contains("\"GUARD\", \"guard\""):
 		_fail("Dedicated mobile guard control is missing")
