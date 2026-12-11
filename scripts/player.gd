@@ -14,6 +14,11 @@ signal stamina_changed(value: float)
 signal movement_state_changed(state: String, horizontal_speed: float)
 signal interaction_available(target: Node, prompt: String)
 signal customization_changed(data: Dictionary)
+signal shield_changed(value: float, maximum: float)
+signal armor_changed(value: float)
+signal damage_received(amount: float, health_lost: int, damage_type: String, source: Node)
+signal guard_state_changed(guarding: bool)
+signal parry_succeeded(source: Node)
 
 @export var walk_speed := 6.0
 @export var sprint_speed := 9.0
@@ -109,6 +114,34 @@ var interaction_range := 3.0
 @export var maximum_fall_damage := 45
 @export var interaction_line_of_sight := false
 @export var interaction_vertical_tolerance := 2.5
+@export var max_shield := 100.0
+@export var shield_regeneration := 14.0
+@export var shield_regeneration_delay := 4.0
+@export var health_regeneration := 0.0
+@export var health_regeneration_delay := 8.0
+@export var armor_rating := 0.0
+@export var armor_maximum := 100.0
+@export var guard_damage_multiplier := 0.35
+@export var guard_stamina_per_second := 12.0
+@export var parry_window_duration := 0.22
+@export var parry_stamina_cost := 8.0
+@export var parry_damage_multiplier := 0.0
+@export var parry_stun_duration := 0.8
+@export var damage_resistances: Dictionary = {
+	"physical": 0.0,
+	"bullet": 0.0,
+	"melee": 0.0,
+	"explosive": 0.0,
+	"fall": 0.0
+}
+var shield := 100.0
+var shield_regeneration_timer := 0.0
+var health_regeneration_timer := 0.0
+var guarding := false
+var guard_timer := 0.0
+var parry_window_timer := 0.0
+var last_damage_type := "physical"
+var last_damage_source: Node
 var character_materials: Dictionary = {}
 var character_customization: Dictionary = {
 	"jacket": Color(0.055, 0.12, 0.24),
@@ -194,6 +227,10 @@ func _apply_camera_look(delta: Vector2, sensitivity: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	damage_lock = maxf(0.0, damage_lock - delta)
+	shield_regeneration_timer = maxf(0.0, shield_regeneration_timer - delta)
+	health_regeneration_timer = maxf(0.0, health_regeneration_timer - delta)
+	guard_timer = maxf(0.0, guard_timer - delta)
+	parry_window_timer = maxf(0.0, parry_window_timer - delta)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
@@ -207,10 +244,21 @@ func _physics_process(delta: float) -> void:
 	hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
 	_update_hit_flash()
 	sprint_recovery_lockout = maxf(0.0, sprint_recovery_lockout - delta)
-	if not active or not is_alive() or is_instance_valid(vehicle):
-		return
 	if not is_finite(delta) or delta <= 0.0:
 		return
+	_update_defensive_regeneration(delta)
+	if not active or not is_alive() or is_instance_valid(vehicle):
+		return
+	if InputMap.has_action("guard"):
+		if Input.is_action_pressed("guard"):
+			if not guarding:
+				start_guard()
+		else:
+			stop_guard()
+	if guarding:
+		_set_stamina(stamina - guard_stamina_per_second * delta)
+		if stamina <= 0.0:
+			stop_guard()
 
 	_set_crouch(Input.is_action_pressed("crouch"))
 	if Input.is_action_just_pressed("attack"):
@@ -778,8 +826,11 @@ func get_combat_readiness() -> float:
 		return 0.0
 	var health_part := get_health_ratio() * 0.4
 	var stamina_part := get_stamina_ratio() * 0.3
-	var ammo_part := 0.3 if has_ammo() else 0.0
-	return clampf(health_part + stamina_part + ammo_part, 0.0, 1.0)
+	var ammo_part := 0.2 if has_ammo() else 0.0
+	var shield_part := (shield / maxf(0.001, max_shield)) * 0.1 if max_shield > 0.0 else 0.0
+	var armor_part := (armor_rating / maxf(0.001, armor_maximum)) * 0.1 if armor_maximum > 0.0 else 0.0
+	var guard_part := 0.1 if guarding else 0.0
+	return clampf(health_part + stamina_part + ammo_part + shield_part + armor_part + guard_part, 0.0, 1.0)
 
 func is_dodging() -> bool:
 	return dodge_timer > 0.0
@@ -916,6 +967,11 @@ func respawn() -> void:
 	teleport_to(respawn_position)
 	set_health(maxi(1, max_health))
 	_set_stamina(max_stamina)
+	set_shield(max_shield)
+	set_armor(armor_maximum)
+	stop_guard()
+	shield_regeneration_timer = 0.0
+	health_regeneration_timer = 0.0
 	reset_movement_state()
 	clear_combat_cooldowns()
 	damage_lock = 0.0
@@ -956,6 +1012,7 @@ func clear_combat_cooldowns() -> void:
 func set_player_active(value: bool) -> void:
 	active = value
 	if not value:
+		stop_guard()
 		velocity = Vector3.ZERO
 		jump_buffer_timer = 0.0
 		dodge_timer = 0.0
@@ -1032,7 +1089,9 @@ func get_combat_snapshot() -> Dictionary:
 		"weapon": get_weapon_state(),
 		"attack_ready": attack_cooldown <= 0.0,
 		"shoot_ready": shoot_cooldown <= 0.0 and has_ammo(),
-		"damage_locked": damage_lock > 0.0
+		"damage_locked": damage_lock > 0.0,
+		"guarding": guarding,
+		"combat_readiness": get_combat_readiness()
 	}
 
 func get_player_snapshot() -> Dictionary:
@@ -1041,24 +1100,176 @@ func get_player_snapshot() -> Dictionary:
 		"position": global_position,
 		"health_ratio": get_health_ratio(),
 		"stamina_ratio": get_stamina_ratio(),
+		"defense": get_defense_snapshot(),
 		"movement": get_movement_snapshot(),
 		"combat": get_combat_snapshot()
 }
 
 func take_damage(amount: int) -> void:
-	# Reject invalid damage values; negative damage must never become free healing.
-	if amount <= 0 or damage_lock > 0.0 or health <= 0:
-		return
-	var safe_max_health := maxi(1, max_health)
-	health = maxi(0, health - mini(amount, safe_max_health))
-	hit_reaction_timer = 0.28
-	hit_flash_timer = 0.16
+	apply_damage(float(amount), "physical", null)
+
+func apply_damage(amount: float, damage_type: String = "physical", source: Node = null) -> Dictionary:
+	if not is_finite(amount) or amount <= 0.0 or damage_lock > 0.0 or not is_alive():
+		return {"accepted": false, "health_lost": 0, "shield_lost": 0.0, "armor_lost": 0.0}
+	var safe_type := damage_type.strip_edges().to_lower()
+	if safe_type.is_empty():
+		safe_type = "physical"
+	var resistance := clampf(float(damage_resistances.get(safe_type, 0.0)), -1.0, 0.9)
+	var incoming := amount * (1.0 - resistance)
+	var parried := guarding and parry_window_timer > 0.0 and source is Node3D and _is_source_in_front(source as Node3D)
+	if parried:
+		incoming *= clampf(parry_damage_multiplier, 0.0, 1.0)
+		parry_window_timer = 0.0
+		_set_stamina(stamina - minf(stamina, parry_stamina_cost))
+		parry_succeeded.emit(source)
+		if source.has_method("apply_stun"):
+			source.call("apply_stun", clampf(parry_stun_duration, 0.0, 5.0))
+	elif guarding and (not source is Node3D or _is_source_in_front(source as Node3D)):
+		incoming *= clampf(guard_damage_multiplier, 0.0, 1.0)
+	var shield_before := shield
+	var shield_absorbed := minf(shield, incoming)
+	if shield_absorbed > 0.0:
+		set_shield(shield - shield_absorbed)
+		incoming -= shield_absorbed
+		shield_regeneration_timer = maxf(shield_regeneration_timer, shield_regeneration_delay)
+	var armor_before := armor_rating
+	var armor_absorbed := minf(armor_rating, incoming)
+	if armor_absorbed > 0.0:
+		set_armor(armor_rating - armor_absorbed)
+		incoming -= armor_absorbed
+	var health_loss := mini(health, maxi(0, int(ceil(incoming))))
+	if health_loss > 0:
+		health -= health_loss
+		health_changed.emit(health)
+	health_regeneration_timer = maxf(health_regeneration_timer, health_regeneration_delay)
+	last_damage_type = safe_type
+	last_damage_source = source
+	hit_reaction_timer = 0.28 if health_loss > 0 else 0.12
+	hit_flash_timer = 0.16 if health_loss > 0 else 0.08
 	_update_hit_flash()
 	damage_lock = 0.7
-	health_changed.emit(health)
-	if health == 0:
+	var total_applied := amount - (shield_before - shield) - (armor_before - armor_rating)
+	damage_received.emit(maxf(0.0, total_applied), health_loss, safe_type, source)
+	if health <= 0:
 		player_died.emit()
 		respawn()
+	return {
+		"accepted": true,
+		"health_lost": health_loss,
+		"shield_lost": shield_before - shield,
+		"armor_lost": armor_before - armor_rating,
+		"parried": parried,
+		"remaining_health": health
+	}
+
+func _is_source_in_front(source: Node3D) -> bool:
+	if not is_instance_valid(source):
+		return false
+	var to_source := source.global_position - global_position
+	to_source.y = 0.0
+	if to_source.length_squared() < 0.0001:
+		return true
+	return global_transform.basis.z.dot(to_source.normalized()) < -0.15
+
+func start_guard() -> bool:
+	if not can_act() or guarding or stamina <= 0.0:
+		return false
+	guarding = true
+	guard_timer = 0.0
+	parry_window_timer = clampf(parry_window_duration, 0.0, 1.0)
+	guard_state_changed.emit(true)
+	return true
+
+func stop_guard() -> void:
+	if not guarding:
+		parry_window_timer = 0.0
+		return
+	guarding = false
+	guard_timer = 0.0
+	parry_window_timer = 0.0
+	guard_state_changed.emit(false)
+
+func _update_defensive_regeneration(delta: float) -> void:
+	if not guarding and shield_regeneration_timer <= 0.0 and shield < max_shield and shield_regeneration > 0.0:
+		set_shield(shield + shield_regeneration * delta)
+	if not guarding and health_regeneration_timer <= 0.0 and health_regeneration > 0.0 and health < max_health and is_alive():
+		var recovered := minf(float(max_health - health), health_regeneration * delta)
+		if recovered >= 1.0:
+			heal(int(floor(recovered)))
+
+func set_shield(value: float) -> void:
+	if not is_finite(value):
+		return
+	var next_value := clampf(value, 0.0, maxf(0.0, max_shield))
+	if is_equal_approx(next_value, shield):
+		return
+	shield = next_value
+	shield_changed.emit(shield, max_shield)
+
+func set_max_shield(value: float, refill: bool = false) -> bool:
+	if not is_finite(value) or value < 0.0:
+		return false
+	max_shield = clampf(value, 0.0, 100000.0)
+	set_shield(max_shield if refill else minf(shield, max_shield))
+	return true
+
+func set_armor(value: float) -> void:
+	if not is_finite(value):
+		return
+	var next_value := clampf(value, 0.0, maxf(0.0, armor_maximum))
+	if is_equal_approx(next_value, armor_rating):
+		return
+	armor_rating = next_value
+	armor_changed.emit(armor_rating)
+
+func set_armor_maximum(value: float, refill: bool = false) -> bool:
+	if not is_finite(value) or value < 0.0:
+		return false
+	armor_maximum = clampf(value, 0.0, 100000.0)
+	set_armor(armor_maximum if refill else minf(armor_rating, armor_maximum))
+	return true
+
+func repair_armor(amount: float) -> float:
+	if not is_finite(amount) or amount <= 0.0:
+		return 0.0
+	var before := armor_rating
+	set_armor(armor_rating + amount)
+	return armor_rating - before
+
+func set_damage_resistance(damage_type: String, resistance: float) -> bool:
+	var key := damage_type.strip_edges().to_lower()
+	if key.is_empty() or not is_finite(resistance):
+		return false
+	damage_resistances[key] = clampf(resistance, -1.0, 0.9)
+	return true
+
+func set_defense_tuning(shield_rate: float, shield_delay: float, health_rate: float, health_delay: float, armor_cap: float) -> bool:
+	for value in [shield_rate, shield_delay, health_rate, health_delay, armor_cap]:
+		if not is_finite(value):
+			return false
+	if shield_rate < 0.0 or shield_delay < 0.0 or health_rate < 0.0 or health_delay < 0.0 or armor_cap < 0.0:
+		return false
+	shield_regeneration = clampf(shield_rate, 0.0, 1000.0)
+	shield_regeneration_delay = clampf(shield_delay, 0.0, 120.0)
+	health_regeneration = clampf(health_rate, 0.0, 100.0)
+	health_regeneration_delay = clampf(health_delay, 0.0, 120.0)
+	return set_armor_maximum(armor_cap)
+
+func get_defense_snapshot() -> Dictionary:
+	return {
+		"shield": shield,
+		"max_shield": max_shield,
+		"shield_ratio": shield / maxf(0.001, max_shield),
+		"armor": armor_rating,
+		"armor_maximum": armor_maximum,
+		"guarding": guarding,
+		"parry_window": parry_window_timer,
+		"shield_regeneration_delay": shield_regeneration_timer,
+		"health_regeneration_delay": health_regeneration_timer
+	}
+
+func get_damage_resistance(damage_type: String) -> float:
+	return clampf(float(damage_resistances.get(damage_type.strip_edges().to_lower(), 0.0)), -1.0, 0.9)
 
 
 func heal(amount: int) -> int:
