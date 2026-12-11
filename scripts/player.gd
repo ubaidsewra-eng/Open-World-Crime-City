@@ -901,6 +901,8 @@ func _has_clear_interaction_line(target: Node3D) -> bool:
 	var destination := target.global_position + Vector3.UP * 0.8
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [get_rid()]
+	query.collision_mask = collision_mask
+	query.collide_with_areas = true
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
 		return true
@@ -1459,6 +1461,7 @@ func _has_clear_combat_line(target: Node3D) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(origin, destination)
 	query.exclude = [get_rid()]
 	query.collision_mask = collision_mask
+	query.collide_with_areas = true
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
 		return true
@@ -1485,11 +1488,15 @@ func shoot() -> void:
 	var aim_finish := aim_origin + aim_direction * weapon_range[weapon_index]
 	var aim_query := PhysicsRayQueryParameters3D.create(aim_origin, aim_finish)
 	aim_query.exclude = [get_rid()]
+	aim_query.collision_mask = collision_mask
+	aim_query.collide_with_areas = true
 	var aim_hit := get_world_3d().direct_space_state.intersect_ray(aim_query)
 	var aim_point: Vector3 = aim_hit.position if not aim_hit.is_empty() else aim_finish
 	# The camera chooses the target, while a second ray from the weapon prevents shots passing through nearby cover.
 	var muzzle_query := PhysicsRayQueryParameters3D.create(muzzle_position, aim_point)
 	muzzle_query.exclude = [get_rid()]
+	muzzle_query.collision_mask = collision_mask
+	muzzle_query.collide_with_areas = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(muzzle_query)
 	var end_point: Vector3 = hit.position if not hit.is_empty() else aim_point
 	_show_shot_tracer(muzzle_position, end_point)
