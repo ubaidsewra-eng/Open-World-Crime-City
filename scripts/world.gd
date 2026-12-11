@@ -3301,16 +3301,14 @@ func _on_health_changed(value: int) -> void:
 		health_label.text = "HEALTH: " + str(value)
 
 func _load_save() -> void:
-	var save := ConfigFile.new()
-	var load_result := save.load("user://city_save.cfg")
-	if load_result != OK:
-		# The async writer keeps the last complete snapshot as .bak while promoting
-		# a new save. Recover it if the primary file is missing or incomplete.
-		var backup := ConfigFile.new()
-		if backup.load("user://city_save.cfg.bak") != OK:
-			return
-		save = backup
-		save_recovered_from_backup = true
+	# The async writer keeps the last complete snapshot as .bak while promoting
+	# a new save. Prefer the primary file and recover the backup only when needed.
+	var recovery: Dictionary = GUARD.load_config_with_backup("user://city_save.cfg", "user://city_save.cfg.bak")
+	if not bool(recovery.get("ok", false)):
+		return
+	var save: ConfigFile = recovery["config"]
+	save_recovered_from_backup = bool(recovery.get("recovered", false))
+	if save_recovered_from_backup:
 		push_warning("Recovered the last complete city save from its backup.")
 
 	# Keep backward compatibility with saves created before the schema marker.
