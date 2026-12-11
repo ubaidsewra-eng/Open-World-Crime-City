@@ -137,6 +137,7 @@ var interaction_range := 3.0
 var shield := 100.0
 var shield_regeneration_timer := 0.0
 var health_regeneration_timer := 0.0
+var health_regeneration_accumulator := 0.0
 var guarding := false
 var guard_timer := 0.0
 var parry_window_timer := 0.0
@@ -972,6 +973,7 @@ func respawn() -> void:
 	stop_guard()
 	shield_regeneration_timer = 0.0
 	health_regeneration_timer = 0.0
+	health_regeneration_accumulator = 0.0
 	reset_movement_state()
 	clear_combat_cooldowns()
 	damage_lock = 0.0
@@ -1141,6 +1143,7 @@ func apply_damage(amount: float, damage_type: String = "physical", source: Node 
 	if health_loss > 0:
 		health -= health_loss
 		health_changed.emit(health)
+		health_regeneration_accumulator = 0.0
 	health_regeneration_timer = maxf(health_regeneration_timer, health_regeneration_delay)
 	last_damage_type = safe_type
 	last_damage_source = source
@@ -1148,7 +1151,7 @@ func apply_damage(amount: float, damage_type: String = "physical", source: Node 
 	hit_flash_timer = 0.16 if health_loss > 0 else 0.08
 	_update_hit_flash()
 	damage_lock = 0.7
-	var total_applied := amount - (shield_before - shield) - (armor_before - armor_rating)
+	var total_applied := (shield_before - shield) + (armor_before - armor_rating) + float(health_loss)
 	damage_received.emit(maxf(0.0, total_applied), health_loss, safe_type, source)
 	if health <= 0:
 		player_died.emit()
@@ -1193,9 +1196,11 @@ func _update_defensive_regeneration(delta: float) -> void:
 	if not guarding and shield_regeneration_timer <= 0.0 and shield < max_shield and shield_regeneration > 0.0:
 		set_shield(shield + shield_regeneration * delta)
 	if not guarding and health_regeneration_timer <= 0.0 and health_regeneration > 0.0 and health < max_health and is_alive():
-		var recovered := minf(float(max_health - health), health_regeneration * delta)
-		if recovered >= 1.0:
-			heal(int(floor(recovered)))
+		health_regeneration_accumulator += health_regeneration * delta
+		var whole_points := int(floor(health_regeneration_accumulator))
+		if whole_points > 0:
+			var restored := heal(whole_points)
+			health_regeneration_accumulator = maxf(0.0, health_regeneration_accumulator - float(restored))
 
 func set_shield(value: float) -> void:
 	if not is_finite(value):
