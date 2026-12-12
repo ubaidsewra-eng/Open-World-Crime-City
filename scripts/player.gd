@@ -312,8 +312,6 @@ func _physics_process(delta: float) -> void:
 	if has_move_input:
 		velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
 		velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
-		var target_rotation := atan2(-direction.x, -direction.z)
-		rotation.y = lerp_angle(rotation.y, target_rotation, minf(1.0, turn_speed * delta))
 	else:
 		var braking := ground_deceleration if is_on_floor() else air_acceleration * 0.35
 		velocity.x = move_toward(velocity.x, 0.0, braking * delta)
