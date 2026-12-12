@@ -80,3 +80,22 @@ A debug APK export or emulator install is not equivalent to physical-device read
 - Physical Android validation: **pending**
 
 The next progress increase should be earned through successful engine execution, resolved runtime defects, verified gameplay integration or demonstrated Android performance—not by adding feature counts alone.
+
+
+## Runner recovery probe — 12 December 2026
+
+A minimal workflow was added at `.github/workflows/godot-runner-probe.yml`. It has no project checkout or project-specific scripts; it only requests an `ubuntu-latest` hosted runner, prints a runner marker, installs Godot 4.3.0, and checks the Godot version. This isolates hosted-runner startup and the Godot setup action from the game's code.
+
+- Probe commit: `e68ff5d40632b6f3fe441228ca49cccea9e32dc6`
+- Probe run: `48931979960`
+- Job: `150496219103`
+- Result: failed before any steps; `runner_id: 0`, empty runner name, empty step list.
+- Interpretation: neither the shell marker nor Godot installation ran. This is still a pre-runner failure and does not diagnose the Godot setup action or game source.
+- Public GitHub status endpoint reported "All Systems Operational" when checked at 2026-12-12 03:25 UTC. This makes a broad active GitHub outage less likely, but does not rule out a private-repository/account billing or policy restriction.
+- The exact rejection reason is not exposed in the job metadata/logs available through the connected GitHub interface.
+
+### Required account-side check
+
+The GitHub account owner must open the failed probe run and inspect the run/job summary annotation, then check personal Settings → Billing and plans → Usage / Actions minutes and spending limit, and repository Settings → Actions → General for hosted-runner restrictions. Do not increase a spending limit or add payment details unless the owner explicitly chooses to do so.
+
+Runner probe workflow: `.github/workflows/godot-runner-probe.yml`.
