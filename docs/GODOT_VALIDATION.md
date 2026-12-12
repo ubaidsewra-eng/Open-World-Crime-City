@@ -1,33 +1,58 @@
-# Godot 4.3 validation environment
+# Godot 4.3 validation without paid GitHub Actions
 
-The project uses a pinned Godot 4.3 CI image so the engine version does not depend on a separate installer action.
+This repository includes a repeatable local validation script. You do **not** need GitHub Premium, a paid runner, or a larger Actions budget to work on the game source.
 
-## Run all checks locally with Docker
+## Requirements
 
-From the repository root:
+- Godot **4.3.x** (standard build; .NET is not required).
+- Bash-compatible shell.
+- A local clone of this repository.
 
-```bash
-docker run --rm \
-  -v "$PWD:/project" \
-  -w /project \
-  barichello/godot-ci:4.3 \
-  bash tools/validate-godot.sh
-```
+## Run the complete validation suite
 
-The validation script checks the engine version, imports the editor project, starts the main scene in headless mode, and runs the project regression audits. Logs are written to `.validation-logs/`.
-
-## Run with a locally installed Godot 4.3
+Open a terminal in the repository root and run:
 
 ```bash
 GODOT_BIN=godot bash tools/validate-godot.sh
 ```
 
-The executable must report a 4.3.x version. A different major/minor engine version is rejected to avoid false results.
+The script verifies the engine version, imports the project, starts the main scene headlessly, and runs all 16 configured regression audits. It stops on the first failing check and writes command output to `.validation-logs/`.
 
-## GitHub Actions
+If your Godot executable is named `godot4`, use:
 
-Both Godot workflows use `barichello/godot-ci:4.3` on `ubuntu-24.04` and call the same validation script. This removes duplicated install logic and makes the two workflows use the same engine environment. Each workflow uploads its logs even when validation fails.
+```bash
+GODOT_BIN=godot4 bash tools/validate-godot.sh
+```
 
-## Important limitation
+### Windows
 
-A workflow that fails before its first step has not run Godot and has not tested project code. If GitHub cannot allocate a hosted runner, the workflow must be retried or run locally with Docker. A successful workflow is required before claiming the project passed engine validation.
+Use Git Bash or WSL, open the repository folder, and run the same Bash command. If Godot is not on PATH, set `GODOT_BIN` to the executable path. In Git Bash, for example:
+
+```bash
+GODOT_BIN="/c/Program Files/Godot/Godot_v4.3-stable_win64.exe" bash tools/validate-godot.sh
+```
+
+Adjust the path to match the installed executable.
+
+## Optional Docker route
+
+If Docker is already installed, run:
+
+```bash
+docker run --rm -v "$PWD:/project" -w /project barichello/godot-ci:4.3 bash tools/validate-godot.sh
+```
+
+Docker is optional; installing it is not required if Godot 4.3 is already available locally.
+
+## GitHub Actions status and limits
+
+The repository's workflows request GitHub-hosted runners. The account currently has the Actions product budget set to **$0.00 with Usage blocked**, and the runner jobs have been rejected before their first step. This is an account billing/budget restriction, not a reason to delete repositories and not evidence of a game-code failure.
+
+No budget, payment method, repository, or workflow has been changed to bypass that restriction. Continue source work normally; use local validation when an environment with Godot 4.3 is available.
+
+## How to report results honestly
+
+- A successful script run means the listed headless checks passed in that local environment.
+- A failed script run must be diagnosed from its corresponding `.validation-logs/*.log` output.
+- A workflow that fails before its first step has **not** run Godot.
+- Headless checks do not replace visual play testing, Android export/install checks, or physical-device performance testing.
