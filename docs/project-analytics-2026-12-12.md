@@ -152,3 +152,26 @@ Post-commit static verification confirmed: the interaction path uses the helper;
 No Godot executable, GDScript linter, or Docker runtime is installed in the current execution environment. Therefore no engine parse, project import, headless startup, or runtime regression test was performed. Do not report this fix as runtime-tested. Continue with independent source debugging until a free Godot 4.3 runtime is available, then run `GODOT_BIN=godot bash tools/validate-godot.sh` and inspect the resulting logs.
 
 Progress percentages remain unchanged: overall 94% estimated; Player Core 99% estimated. The next increase requires successful engine execution and integrated gameplay verification.
+
+
+## Claude review follow-up — player orientation fix — 12 December 2026
+
+Claude's review identified that the player controller recalculated yaw from the movement vector every physics frame. The controller also calculates movement relative to the player's basis, while camera-look input owns the player yaw. Those two rotation owners conflict during lateral/backward movement and can produce unwanted turning.
+
+### Change committed
+- Removed the two movement-driven yaw lines from `scripts/player.gd`.
+- Camera-look remains responsible for player yaw.
+- Movement remains relative to the player's current basis, preserving camera-relative forward/back/strafe controls.
+- Commit: `bbfb2729c40131e84242e687178fe02ac75388a1`.
+
+### Remaining Claude findings
+- Muzzle-ray endpoint extension: not changed yet. The proposed 0.2 m extension needs a target/occlusion check so it does not accidentally register a collider beyond the camera-selected aim point.
+- Deferred mobile-controls insertion: not changed. The current source does not prove that direct root insertion is failing; inspect lifecycle and device behaviour before changing it.
+
+### Verification
+- Static source check: the movement-driven yaw assignment is absent; camera-look yaw remains present.
+- Godot runtime test: not executed. No Godot executable or available CI runner is established.
+- Player regression audit: not executed.
+- No claim of runtime confirmation is made.
+
+Progress estimates remain unchanged: overall 94%; Player Core 99%. The next increase requires Godot execution and integrated gameplay verification.
