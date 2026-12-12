@@ -356,8 +356,7 @@ func _physics_process(delta: float) -> void:
 					nearest = candidate
 					nearest_distance = distance
 			if nearest:
-				vehicle = nearest
-				nearest.enter_vehicle(self)
+				try_enter_vehicle(nearest)
 
 func _set_stamina(value: float) -> void:
 	var previous_stamina := stamina
@@ -916,6 +915,12 @@ func is_alive() -> bool:
 
 func can_act() -> bool:
 	return active and is_alive() and not is_instance_valid(vehicle)
+
+func try_enter_vehicle(target: CityVehicle) -> bool:
+	if target == null or not is_instance_valid(target) or not can_act() or target.driver != null:
+		return false
+	target.enter_vehicle(self)
+	return vehicle == target and target.driver == self
 
 func get_health_ratio() -> float:
 	return clampf(float(health) / float(maxi(1, max_health)), 0.0, 1.0)
