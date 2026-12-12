@@ -182,6 +182,37 @@ func _run_audit() -> void:
 		_fail("Lethal damage did not emit death and restore the player at the respawn point")
 		return
 
+	# Combat ray endpoint guard: blockers before the aim point remain valid,
+	# but unrelated colliders behind the selected point must never be hit.
+	var ray_start := Vector3.ZERO
+	var ray_end := Vector3(0.0, 0.0, -10.0)
+	var ray_target := TestMeleeTarget.new()
+	root.add_child(ray_target)
+	var ray_target_child := Node3D.new()
+	ray_target.add_child(ray_target_child)
+	var selected_ray_hit := {"collider": ray_target_child}
+	var endpoint_hit := {"collider": ray_target_child, "position": Vector3(0.0, 0.0, -10.1)}
+	if not player._is_valid_muzzle_hit(endpoint_hit, selected_ray_hit, ray_start, ray_end, 0.2):
+		_fail("Muzzle ray rejected a small endpoint precision hit on the selected target")
+		return
+	var unrelated_behind_target := Node3D.new()
+	root.add_child(unrelated_behind_target)
+	var unrelated_hit := {"collider": unrelated_behind_target, "position": Vector3(0.0, 0.0, -10.1)}
+	if player._is_valid_muzzle_hit(unrelated_hit, selected_ray_hit, ray_start, ray_end, 0.2):
+		_fail("Muzzle ray accepted an unrelated collider behind the camera-selected target")
+		return
+	var blocker_before_target := {"collider": unrelated_behind_target, "position": Vector3(0.0, 0.0, -8.0)}
+	if not player._is_valid_muzzle_hit(blocker_before_target, selected_ray_hit, ray_start, ray_end, 0.2):
+		_fail("Muzzle ray incorrectly ignored an obstruction before the selected aim point")
+		return
+	var excessive_endpoint_hit := {"collider": ray_target_child, "position": Vector3(0.0, 0.0, -10.25)}
+	if player._is_valid_muzzle_hit(excessive_endpoint_hit, selected_ray_hit, ray_start, ray_end, 0.2):
+		_fail("Muzzle ray accepted a selected-target hit beyond the endpoint tolerance")
+		return
+	ray_target.queue_free()
+	unrelated_behind_target.queue_free()
+	await process_frame
+
 	# Weapon inventory must reject invalid slots and never exceed bounded reserves.
 	if player.add_reserve_ammo(-10, 1) != 0 or player.add_reserve_ammo(5, 99) != 0:
 		_fail("Invalid reserve-ammo requests were accepted")

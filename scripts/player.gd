@@ -1458,6 +1458,39 @@ func _is_descendant_of(candidate: Node, ancestor: Node) -> bool:
 		depth += 1
 	return false
 
+func _same_shot_target(candidate: Variant, selected: Variant) -> bool:
+	if not is_instance_valid(candidate) or not is_instance_valid(selected):
+		return false
+	if candidate == selected:
+		return true
+	if not candidate is Node or not selected is Node:
+		return false
+	var candidate_node := candidate as Node
+	var selected_node := selected as Node
+	var candidate_receiver := _find_damage_receiver(candidate_node)
+	var selected_receiver := _find_damage_receiver(selected_node)
+	if candidate_receiver != null and candidate_receiver == selected_receiver:
+		return true
+	return _is_descendant_of(candidate_node, selected_node) or _is_descendant_of(selected_node, candidate_node)
+
+func _is_valid_muzzle_hit(hit: Dictionary, aim_hit: Dictionary, muzzle_position: Vector3, aim_point: Vector3, endpoint_tolerance: float = 0.2) -> bool:
+	if hit.is_empty():
+		return false
+	var segment := aim_point - muzzle_position
+	var segment_length := segment.length()
+	if segment_length <= 0.001:
+		return false
+	var direction := segment / segment_length
+	var hit_position: Vector3 = hit.get("position", muzzle_position)
+	var distance_along := (hit_position - muzzle_position).dot(direction)
+	if distance_along < 0.0:
+		return false
+	if distance_along <= segment_length + 0.01:
+		return true
+	if aim_hit.is_empty() or distance_along > segment_length + maxf(endpoint_tolerance, 0.0):
+		return false
+	return _same_shot_target(hit.get("collider"), aim_hit.get("collider"))
+
 func _has_clear_combat_line(target: Node3D) -> bool:
 	if not is_instance_valid(target):
 		return false
@@ -1498,11 +1531,19 @@ func shoot() -> void:
 	var aim_hit := get_world_3d().direct_space_state.intersect_ray(aim_query)
 	var aim_point: Vector3 = aim_hit.position if not aim_hit.is_empty() else aim_finish
 	# The camera chooses the target, while a second ray from the weapon prevents shots passing through nearby cover.
-	var muzzle_query := PhysicsRayQueryParameters3D.create(muzzle_position, aim_point)
+	# A tiny extension catches endpoint precision misses, but only the camera-selected target
+	# may be hit beyond the original aim point. Other colliders behind it are ignored.
+	var muzzle_direction := (aim_point - muzzle_position).normalized()
+	var muzzle_finish := aim_point
+	if not aim_hit.is_empty():
+		muzzle_finish += muzzle_direction * 0.2
+	var muzzle_query := PhysicsRayQueryParameters3D.create(muzzle_position, muzzle_finish)
 	muzzle_query.exclude = [get_rid()]
 	muzzle_query.collision_mask = collision_mask
 	muzzle_query.collide_with_areas = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(muzzle_query)
+	if not hit.is_empty() and not _is_valid_muzzle_hit(hit, aim_hit, muzzle_position, aim_point, 0.2):
+		hit = {}
 	var end_point: Vector3 = hit.position if not hit.is_empty() else aim_point
 	_show_shot_tracer(muzzle_position, end_point)
 	if not hit.is_empty():
