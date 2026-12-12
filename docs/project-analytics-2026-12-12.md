@@ -116,3 +116,18 @@ References:
 - https://docs.github.com/en/actions/concepts/billing-and-usage
 - https://docs.github.com/en/actions/how-tos/troubleshoot-workflows
 - https://github.com/orgs/community/discussions/215294
+
+
+## No-paid-CI operating decision — 12 December 2026
+
+The account-side GitHub billing page and failed-run annotation were inspected after the earlier runner-probe investigation. The run annotation explicitly states: "The job was not started because recent account payments have failed or your spending limit needs to be increased." The Actions budget is shown as **$0.00 / Usage blocked**. The account is on GitHub Free; the inspected monthly metered usage was $12.16 with $12.16 in included-usage discounts. No payment method, budget, or other billing setting was changed.
+
+The owner declined the proposed $1/month Actions budget and chose to continue without paid CI. Therefore:
+- Do not delete repositories, source files, or workflows to address this issue.
+- Do not make further billing changes or attempt to bypass the account restriction.
+- Continue code and documentation work through the existing repository connection.
+- Use the updated `docs/GODOT_VALIDATION.md` for no-paid local Godot 4.3 validation.
+- Treat hosted Actions as blocked until the account owner independently chooses to change that setting.
+- Keep runtime validation marked **not executed** until actual Godot logs from a successful local or hosted run are available.
+
+This operating choice does not reduce the feature implementation estimate by itself, but it keeps technical verification as an explicit release blocker. The overall 94% and Player Core 99% remain planning estimates, not test results.
