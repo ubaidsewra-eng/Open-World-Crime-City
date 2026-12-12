@@ -99,3 +99,20 @@ A minimal workflow was added at `.github/workflows/godot-runner-probe.yml`. It h
 The GitHub account owner must open the failed probe run and inspect the run/job summary annotation, then check personal Settings → Billing and plans → Usage / Actions minutes and spending limit, and repository Settings → Actions → General for hosted-runner restrictions. Do not increase a spending limit or add payment details unless the owner explicitly chooses to do so.
 
 Runner probe workflow: `.github/workflows/godot-runner-probe.yml`.
+
+
+## Follow-up diagnosis — one-step handoff
+
+A second independent minimal workflow run also failed before runner assignment:
+- Run `48931979960`; job `150496219103`; `runner_id=0`; `runner_name=""`; `steps=[]`.
+- The graphics workflow triggered by the analytics update also failed before steps: run `48932023416`; job `150496353550`; same empty-runner pattern.
+- The logs endpoint returned an empty response for the probe. No workflow-level failure message was available from the connected GitHub API.
+
+A current GitHub Community discussion dated 10 December 2026 describes the same pattern and notes that private-repository billing, exhausted included Actions minutes, failed payments or a zero spending limit are common causes. This is a diagnostic lead, not proof of this account's billing state. Official GitHub documentation confirms that private-repository hosted runner usage draws on included compute and then paid usage, and that billing errors should be reviewed when jobs fail to start.
+
+The workflow files cannot safely fix an account-level billing or policy rejection. No billing limit or payment setting has been changed. The next required action is a one-time GitHub sign-in through the connection card in chat so the repository/account settings and run annotations can be inspected. Once connected, inspect the run annotation, personal account Actions usage/budget/payment status, and repository Actions policy; only change a spending limit or payment method if the account owner explicitly chooses that.
+
+References:
+- https://docs.github.com/en/actions/concepts/billing-and-usage
+- https://docs.github.com/en/actions/how-tos/troubleshoot-workflows
+- https://github.com/orgs/community/discussions/215294
