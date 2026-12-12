@@ -53,7 +53,9 @@ func _run_audit() -> void:
 	var test_vehicle := VEHICLE_SCRIPT.new() as CityVehicle
 	root.add_child(test_vehicle)
 	await process_frame
-	test_vehicle.enter_vehicle(player)
+	if not player.try_enter_vehicle(test_vehicle):
+		_fail("Player vehicle-entry interaction failed before occupancy was established")
+		return
 	if test_vehicle.driver != player or player.vehicle != test_vehicle or player.can_act() or player.is_physics_processing():
 		_fail("Entering a vehicle did not establish the occupied-vehicle state")
 		return
