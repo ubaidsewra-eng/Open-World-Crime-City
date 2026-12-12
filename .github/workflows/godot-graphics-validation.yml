@@ -16,13 +16,18 @@ concurrency:
 jobs:
   headless-import-and-smoke:
     name: Godot 4.3 graphics and player validation
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - name: Check out game source
         uses: actions/checkout@v4
+
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: false
 
       - name: Confirm Godot version and graphics audit
         run: |
