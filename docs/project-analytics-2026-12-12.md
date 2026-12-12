@@ -131,3 +131,24 @@ The owner declined the proposed $1/month Actions budget and chose to continue wi
 - Keep runtime validation marked **not executed** until actual Godot logs from a successful local or hosted run are available.
 
 This operating choice does not reduce the feature implementation estimate by itself, but it keeps technical verification as an explicit release blocker. The overall 94% and Player Core 99% remain planning estimates, not test results.
+
+
+## Alternative source-debugging pass — 12 December 2026
+
+GitHub Actions remained unavailable because the Actions budget is $0.00 / Usage blocked. A separate source-level debugging pass inspected the player interaction path, vehicle entry contract, and player regression audit.
+
+### Defect found and corrected
+
+The player interaction code assigned `player.vehicle = nearest` immediately before calling `nearest.enter_vehicle(self)`. The vehicle entry method calls `player.can_act()`, and `can_act()` rejects a player with a valid vehicle reference. This made the normal interaction path self-reject before driver ownership could be established.
+
+Fixed in:
+- `b3bceb4d573bfcea1d1c8c8d665f8764db37cea0` — added `try_enter_vehicle()`, which validates the player and target before calling the vehicle entry method, then confirms both ownership references.
+- `b4c7bb6157d22924ab29898a6cc461d9de697b11` — changed the player interaction path to use the helper and updated the player regression audit to exercise that path.
+
+Post-commit static verification confirmed: the interaction path uses the helper; the premature assignment is absent; the helper checks the player's action state and target occupancy; the helper calls the vehicle entry method and verifies both ownership references; and the regression audit exercises the helper and still checks exit cleanup. These are source-level checks only.
+
+### Validation limitation
+
+No Godot executable, GDScript linter, or Docker runtime is installed in the current execution environment. Therefore no engine parse, project import, headless startup, or runtime regression test was performed. Do not report this fix as runtime-tested. Continue with independent source debugging until a free Godot 4.3 runtime is available, then run `GODOT_BIN=godot bash tools/validate-godot.sh` and inspect the resulting logs.
+
+Progress percentages remain unchanged: overall 94% estimated; Player Core 99% estimated. The next increase requires successful engine execution and integrated gameplay verification.
