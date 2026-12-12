@@ -1,0 +1,39 @@
+name: Godot runner availability probe
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/godot-runner-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-runner-probe
+  cancel-in-progress: false
+
+jobs:
+  godot-runner-probe:
+    name: Verify hosted runner and Godot 4.3 installation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Confirm hosted runner started
+        run: |
+          echo "RUNNER_ASSIGNED"
+          uname -a
+          df -h .
+
+      - name: Install Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Verify Godot executable
+        run: |
+          godot --version
+          godot --headless --version
