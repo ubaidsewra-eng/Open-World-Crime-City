@@ -578,8 +578,8 @@ func _run_audit() -> void:
 		_fail("Melee shape sweep did not damage the target collider")
 		return
 	# Physics guards must ignore invalid frame deltas without mutating timers.
-	var saved_attack_cooldown := player.attack_cooldown
-	var saved_stamina := player.stamina
+	var saved_attack_cooldown: float = player.attack_cooldown
+	var saved_stamina: float = player.stamina
 	player._physics_process(NAN)
 	if player.attack_cooldown != saved_attack_cooldown or player.stamina != saved_stamina:
 		_fail("Invalid physics delta changed player state")
