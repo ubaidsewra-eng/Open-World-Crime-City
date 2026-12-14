@@ -102,8 +102,8 @@ func _run_audit() -> void:
 
 	var player_persistence_fields := ["health", "stamina", "shield", "armor"]
 	for field in player_persistence_fields:
-		var save_key := "save.set_value(\"player\", \"" + field + "\""
-		var load_key := "save.get_value(\"player\", \"" + field + "\""
+		var save_key: String = "save.set_value(\"player\", \"" + field + "\""
+		var load_key: String = "save.get_value(\"player\", \"" + field + "\""
 		if not world_source.contains(save_key) or not world_source.contains(load_key):
 			_fail("Player defensive state is not saved and restored: " + field)
 			return
