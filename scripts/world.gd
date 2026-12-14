@@ -330,6 +330,12 @@ func _process(delta: float) -> void:
 	_update_police_radio(delta)
 
 func _ready() -> void:
+	# The scene root is still completing its child-setup phase while _ready runs.
+	# Defer world construction so its many add_child() calls run after that phase.
+	call_deferred("_initialize_world")
+
+
+func _initialize_world() -> void:
 	save_writer = preload("res://scripts/async_save_writer.gd").new()
 	_load_save()
 	_build_environment()
