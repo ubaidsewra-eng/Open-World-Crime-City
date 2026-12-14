@@ -336,6 +336,10 @@ func _ready() -> void:
 
 
 func _initialize_world() -> void:
+	# Wait one full frame after the deferred callback so the scene tree has
+	# completely finished its initial child-setup phase before bulk world nodes
+	# are attached. This avoids intermittent parent-busy add_child() failures.
+	await get_tree().process_frame
 	save_writer = preload("res://scripts/async_save_writer.gd").new()
 	_load_save()
 	_build_environment()
