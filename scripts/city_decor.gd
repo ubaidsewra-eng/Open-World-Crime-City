@@ -5,7 +5,10 @@ const BLOCK_SIZE := 40.0
 const CITY_SEED := 20261206
 
 func _ready() -> void:
-	_build_props()
+	# Defer child creation until this node has finished entering the scene tree.
+	# Building MultiMesh children directly inside _ready() can make Godot reject
+	# add_child() while the parent is still setting up its children.
+	call_deferred("_build_props")
 
 func _build_props() -> void:
 	var rng := RandomNumberGenerator.new()
