@@ -46,7 +46,7 @@ func _run_audit() -> void:
 	if manager.record_fps_sample(52.0) != 1:
 		_fail("Three consecutive high-FPS windows did not recover one tier")
 		return
-	var tier_before_invalid_sample := manager.quality_tier
+	var tier_before_invalid_sample: int = manager.quality_tier
 	manager.record_fps_sample(NAN)
 	if manager.quality_tier != tier_before_invalid_sample:
 		_fail("Invalid FPS sample changed the quality tier")
