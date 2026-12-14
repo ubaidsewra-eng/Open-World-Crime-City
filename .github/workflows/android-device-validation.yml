@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -85,6 +85,19 @@ jobs:
           path: build/android/OpenWorldCrimeCity-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish direct Android APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.2
+          name: Open World Crime City v0.1.2
+          body: |
+            Android ARM64 debug build of Open World Crime City.
+            Package: com.ubaidmalik.openworldcrimecity
+            Version: 0.1.2
+          files: build/android/OpenWorldCrimeCity-debug.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
 
       - name: Import project and run complete Godot regression suite
         run: bash tools/validate-godot.sh
