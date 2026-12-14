@@ -2896,7 +2896,7 @@ func _start_achievements() -> void:
 	achievement_label.position = Vector2(18, 236)
 	achievement_label.add_theme_font_size_override("font_size", 13)
 	achievement_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.28))
-	get_tree().root.add_child(achievement_label)
+	get_tree().root.add_child.call_deferred(achievement_label)
 
 func _on_achievement_unlocked(title: String, description: String, reward: int) -> void:
 	cash_total += reward
