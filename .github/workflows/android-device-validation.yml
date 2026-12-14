@@ -69,9 +69,6 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
 
-      - name: Import project and run complete Godot regression suite
-        run: bash tools/validate-godot.sh
-
       - name: Export ARM64 Android debug APK
         run: godot --headless --path . --export-debug "Android Debug" build/android/OpenWorldCrimeCity-debug.apk
 
@@ -88,6 +85,9 @@ jobs:
           path: build/android/OpenWorldCrimeCity-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Import project and run complete Godot regression suite
+        run: bash tools/validate-godot.sh
 
   emulator-install:
     needs: build-apk
