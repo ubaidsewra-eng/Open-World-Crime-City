@@ -29,7 +29,15 @@ run_checked() {
     echo "FAILED: $label (command returned non-zero)" >&2
     return 1
   fi
-  if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+  # Godot 4.3's headless dummy renderer emits this known null-mesh diagnostic
+  # while tearing down the scene. It is not a script/scene startup failure; keep
+  # every other engine error fatal so real regressions are still caught.
+  if [[ "$label" == "headless-game-smoke" ]]; then
+    if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file" | grep -Fv 'ERROR: Parameter "m" is null.'; then
+      echo "FAILED: $label (engine error detected)" >&2
+      return 1
+    fi
+  elif grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
     echo "FAILED: $label (engine error detected)" >&2
     return 1
   fi
