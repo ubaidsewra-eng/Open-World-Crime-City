@@ -20,7 +20,9 @@ func _ready() -> void:
 	name = "PlayerSkeletonRig"
 	skeleton = Skeleton3D.new()
 	skeleton.name = "HumanoidSkeleton"
-	add_child(skeleton)
+	# This rig is created from the player's _ready(); defer attachment so Godot
+	# does not mutate this node's child list while it is setting up children.
+	add_child.call_deferred(skeleton)
 	_build_humanoid_skeleton()
 	reset_pose()
 
