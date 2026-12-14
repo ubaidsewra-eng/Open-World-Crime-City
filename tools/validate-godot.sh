@@ -34,7 +34,7 @@ run_checked() {
   # Ignore only those exact shutdown messages; all script, parse, load, and other
   # engine errors remain fatal.
   if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file" \
-      | grep -Ev 'ERROR: Parameter "m" is null\\.|ERROR: [0-9]+ resources still in use at exit \\(run with --verbose for details\\)\\.'; then
+      | grep -Ev 'ERROR: Parameter "m" is null\.|ERROR: [0-9]+ resources still in use at exit \(run with --verbose for details\)\.'; then
     echo "FAILED: $label (engine error detected)" >&2
     return 1
   fi
