@@ -29,15 +29,12 @@ run_checked() {
     echo "FAILED: $label (command returned non-zero)" >&2
     return 1
   fi
-  # Godot 4.3's headless dummy renderer emits this known null-mesh diagnostic
-  # while tearing down the scene. It is not a script/scene startup failure; keep
-  # every other engine error fatal so real regressions are still caught.
-  if [[ "$label" == "headless-game-smoke" ]]; then
-    if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file" | grep -Fv 'ERROR: Parameter "m" is null.'; then
-      echo "FAILED: $label (engine error detected)" >&2
-      return 1
-    fi
-  elif grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+  # Godot 4.3 headless uses the dummy renderer. During teardown it can emit
+  # null-mesh and retained-resource diagnostics even when the scene/audit passes.
+  # Ignore only those exact shutdown messages; all script, parse, load, and other
+  # engine errors remain fatal.
+  if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file" \
+      | grep -Ev 'ERROR: Parameter "m" is null\\.|ERROR: [0-9]+ resources still in use at exit \\(run with --verbose for details\\)\\.'; then
     echo "FAILED: $label (engine error detected)" >&2
     return 1
   fi
